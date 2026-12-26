@@ -12,6 +12,9 @@
 #continue{margin-top:20px;background:#235545;border-color:#235545;color:white}#continue small{color:#e3eae4}
 #search{display:block;width:100%;min-height:48px;margin:0 0 14px;padding:8px 14px;font:inherit;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}#search::placeholder{color:#5b7469;opacity:1}
 #feedback:not(:empty){position:sticky;bottom:0;padding:10px 0;background:#f4f6f1}#letters td{padding:5px 14px 5px 0;vertical-align:top}#letters td:first-child{white-space:nowrap;font:1.15rem/1.4 Georgia,serif}
+.listen{background:white;border:1px solid #c8d3c9;border-radius:14px;padding:14px 17px;margin:0 0 16px}.listen select{width:100%;min-height:44px;padding:6px 10px;font:inherit;color:inherit;background:white;border:1px solid #aebfb5;border-radius:10px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.controls button{margin:0}.controls .action:first-child{flex:1;min-width:130px}
+#verseNow{margin:10px 0 0;white-space:pre-line;color:#234c3d}#verseNow:empty{display:none}.listen details{margin-top:12px}.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.options label{font-size:.94rem}.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.check input{flex:none;width:22px;height:22px;accent-color:#235545}
+#ordered li{padding:4px 0}#ordered li.heard{background:#e7efe7;border-radius:8px}.hear{min-width:44px;min-height:44px;margin-right:6px;border:1px solid #aebfb5;border-radius:50%;background:white;color:#235545}
 </style>
 <main><header><p class="sub" id="number"></p><h1 id="name"></h1><p id="summary"></p></header>
 <p class="note" id="storage" hidden>Dein Browser speichert den Fortschritt hier gerade nicht. Üben kannst du trotzdem.</p>
@@ -45,15 +48,31 @@
 <nav aria-label="Versbereich wählen" id="blocks"></nav>
 <section aria-labelledby="heading"><div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
 <p id="task"></p>
+<div class="listen" role="group" aria-label="Anhören">
+<select id="reciter" aria-label="Rezitator wählen"></select>
+<div class="controls"><button class="action" id="listen">▶ Anhören</button><button class="action secondary" id="previousVerse" aria-label="Vorheriger Vers" hidden>‹</button><button class="action secondary" id="nextVerse" aria-label="Nächster Vers" hidden>›</button><button class="action secondary" id="stop" hidden>Stopp</button></div>
+<p id="verseNow"></p>
+<p class="note" style="margin:10px 0 0">Ton von <a href="https://www.mp3quran.net/">mp3quran.net</a>, lädt erst beim Antippen.</p>
+<details><summary>Zum Auswendiglernen einstellen</summary>
+<div class="options">
+<label>Jeden Vers<select id="repeat"><option value="1">1 Mal</option><option value="2">2 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="10">10 Mal</option></select></label>
+<label>Ganzer Abschnitt<select id="rounds"><option value="1">1 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="0">endlos</option></select></label>
+<label>Nachsprechen<select id="gap"><option value="0">ohne Pause</option><option value="1">mit Pause</option><option value="1.5">lange Pause</option></select></label>
+<label>Tempo<select id="speed"><option value="0.75">langsam</option><option value="1">normal</option><option value="1.25">schneller</option></select></label>
+</div>
+<label class="check"><input type="checkbox" id="aloud">Richtig angetippte Karte vorlesen</label>
+<p class="note">Die Nachsprechpause ist so lang wie der Vers. Anhören braucht Internet: Dein Gerät verbindet sich dafür mit mp3quran.net und überträgt wie bei jedem Seitenaufruf deine IP-Adresse.</p>
+</details></div>
 <div id="cards"></div><p role="status" id="feedback"></p>
 <button class="action" id="learned" hidden>Ich kann den Vers auswendig</button><button class="action" id="next" hidden></button><button class="action secondary" id="retry">Neu mischen</button>
 <details id="help"><summary>Verse der Reihe nach lernen</summary><ol id="ordered"></ol></details>
 </section></div><footer id="footer"><a id="reference" href="https://quran.com/89">Verse auf Quran.com nachlesen und anhören</a></footer></main>
 <script src="suren.js"></script>
+<script src="player.js"></script>
 <script>
 'use strict';
 
-// 1. DATEN: Die Suren (suras) und Juz-Anfänge (juzStarts) stehen in suren.js.
+// 1. DATEN: Die Suren (suras) und Juz-Anfänge (juzStarts) stehen in suren.js, das Anhören steht in player.js.
 const width = 5; // So viele Verse hat ein Abschnitt höchstens.
 const lastSuraKey = 'verskarten.zuletzt';
 const element = id => document.getElementById(id);
@@ -174,6 +193,7 @@ function plain(text) {
   return text.normalize('NFD').toLowerCase().replace(/sch/g, 'sh').replace(/[^a-z0-9]/g, '');
 }
 function showHome(juzTab, juz) {
+  stop();
   element('home').hidden = false;
   element('practice').hidden = true;
   element('footer').hidden = true;
@@ -220,6 +240,7 @@ function showSuras() {
 
 // 7. ÜBEN: Sure öffnen, Abschnitt starten, Karte antippen.
 function openSura(selected, juz) {
+  stop();
   element('home').hidden = true;
   element('practice').hidden = false;
   element('footer').hidden = false;
@@ -258,6 +279,7 @@ function showCurrentBlock() {
   strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
 }
 function start(block) {
+  stop();
   state = newRound(block, state.done);
   covered = false;
   save();
@@ -277,6 +299,7 @@ function pick(index) {
   save();
   render();
   if (!finished) element('feedback').textContent = 'Richtig! Welcher Vers folgt?';
+  if (listen.aloud) play([state.block * width + index + 1], {once: true});
 }
 
 // 8. ANZEIGE: Zeichnet die Seite passend zum Zustand neu.
@@ -312,7 +335,12 @@ function render() {
   element('ordered').start = offset + 1;
   for (let i = 0; i < size; i++) {
     const item = document.createElement('li');
-    item.textContent = sura.verses[offset + i];
+    const hear = document.createElement('button');
+    hear.className = 'hear';
+    hear.textContent = '▶';
+    hear.setAttribute('aria-label', 'Vers ' + (offset + i + 1) + ' anhören');
+    hear.onclick = () => play([offset + i + 1]);
+    item.append(hear, sura.verses[offset + i]);
     element('ordered').append(item);
   }
   state.order.forEach((value,i) => {
@@ -331,6 +359,7 @@ function render() {
 function toggleCover() {
   covered = !covered;
   render();
+  if (playing) showPlayer(); // Verdeckt? Dann soll auch der Player den Text nicht verraten.
   element('cards').firstChild.focus();
 }
 
@@ -341,6 +370,7 @@ element('tabSuras').onclick = () => { location.hash = ''; };
 element('tabJuz').onclick = () => { location.hash = '#juz'; };
 element('search').oninput = showSuras;
 element('list').onclick = () => { listPosition[location.hash] = window.scrollY; };
+setupPlayer();
 history.scrollRestoration = 'manual';
 element('learned').onclick = () => pick(0);
 element('next').onclick = () => { start(state.block + 1); element('heading').scrollIntoView(); };
