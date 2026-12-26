@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verskarten</title>
+<meta name="theme-color" content="#173e35">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#152e29;font:1rem/1.5 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:28px 20px 52px}header{background:#173e35;color:#fff;padding:clamp(22px,5vw,40px);border-radius:24px;position:relative;overflow:hidden}header:after{content:"";position:absolute;right:-60px;bottom:-98px;width:210px;height:210px;border-radius:50%;border:1px solid #649486;box-shadow:0 0 0 18px #204a40,0 0 0 19px #527b6f,0 0 0 38px #204a40,0 0 0 39px #527b6f;pointer-events:none}header>*{position:relative;z-index:1}h1{font:normal clamp(3rem,9vw,4.7rem)/1 Georgia,serif;margin:14px 0 12px}header p{margin:0;color:#e3eae4}.sub{font-weight:600;letter-spacing:.04em}h2{font:normal 2rem/1.15 Georgia,serif;margin:0}nav{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 26px}button{font:inherit;cursor:pointer;color:inherit}nav button,.action{border:1px solid #aebfb5;background:transparent;border-radius:30px;padding:8px 13px;min-height:44px}nav button[aria-current=true],.action{color:white;background:#235545;border-color:#235545}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.note{font-size:.94rem;color:#436055}#cards{display:grid;gap:9px}.card{width:100%;display:flex;align-items:center;gap:15px;text-align:left;background:white;border:1px solid #c8d3c9;border-radius:14px;padding:14px 17px;font:1.26rem/1.45 Georgia,serif}.card span:first-child{background:#e8eee8;color:#37594b;border-radius:8px;min-width:32px;text-align:center;padding:4px;font:600 1rem/1.5 system-ui}.card:disabled{background:#e7efe7;color:#335546;opacity:1}.card:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.action{font-weight:600;margin:8px 6px 6px 0}.secondary{background:white;color:#235545}#feedback{min-height:1.5em;margin:12px 0;color:#234c3d;font-weight:600}summary{cursor:pointer;font-weight:600;padding:10px 0}details{margin-top:16px;border-top:1px solid #bfccc2}li{margin:6px 0}a{color:#235545}footer{margin-top:25px;font-size:.92rem}button[hidden]{display:none}.picker{display:block;margin:20px 0 0;font-weight:600}.picker select{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 12px;font:inherit;font-weight:400;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}select:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.covered span:last-child{color:#436055;font:1rem/1.5 system-ui,sans-serif}#storage{border-left:4px solid #ab6700;padding-left:12px}
+</style>
+<main><header><p class="sub" id="number"></p><h1 id="name"></h1><p id="summary"></p></header>
+<label class="picker">Sure wählen<select id="sura"></select></label>
+<p class="note" id="storage" hidden>Dein Browser speichert den Fortschritt hier gerade nicht. Üben kannst du trotzdem.</p>
+<nav aria-label="Versbereich wählen" id="blocks"></nav>
+<section aria-labelledby="heading"><div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
+<p id="task"></p>
+<div id="cards"></div><p role="status" id="feedback"></p>
+<button class="action" id="learned" hidden>Ich kann den Vers auswendig</button><button class="action" id="next" hidden></button><button class="action secondary" id="retry">Neu mischen</button>
+<details id="help"><summary>Verse der Reihe nach lernen</summary><ol id="ordered"></ol></details>
+</section><footer><a id="reference" href="https://quran.com/89">Verse auf Quran.com nachlesen und anhören</a></footer></main>
+<script>
+'use strict';
+
+// 1. DATEN: Jede Sure ist ein Objekt { ... } in dieser Liste.
+// Neue Sure? Einen Block kopieren und id, number, name und verses anpassen.
+// Die id gehört zum gespeicherten Fortschritt: später nicht mehr ändern.
+// Die Umschrift gibt die Versenden mit einer Lesepause wieder.
+const suras = [
+  {
+    id: 'al-fajr', number: 89, name: 'Al-Fajr',
+    verses: [
+      'Wal-fajr', 'Wa layālin ʿaschr', 'Wasch-schafʿi wal-watr', 'Wal-laili idhā yasr', 'Hal fī dhālika qasamul-lidhī ḥijr',
+      'Alam tara kaifa faʿala rabbuka biʿād', 'Irama dhātil-ʿimād', 'Allatī lam yukhlaq mithluhā fil-bilād', 'Wa thamūdal-ladhīna jābuṣ-ṣakhra bil-wād', 'Wa firʿauna dhil-autād',
+      'Alladhīna ṭaghau fil-bilād', 'Fa-aktharū fīhal-fasād', 'Fa-ṣabba ʿalaihim rabbuka sauṭa ʿadhāb', 'Inna rabbaka labil-mirṣād', 'Fa-ammal-insānu idhā mabtalāhu rabbuhū fa-akramahū wa naʿʿamahū fa-yaqūlu rabbī akraman',
+      'Wa ammā idhā mabtalāhu faqadara ʿalaihi rizqahū fa-yaqūlu rabbī ahānan', 'Kallā bal lā tukrimūnal-yatīm', 'Wa lā taḥāḍḍūna ʿalā ṭaʿāmil-miskīn', 'Wa taʾkulūnat-turātha aklal-lammā', 'Wa tuḥibbūnal-māla ḥubban jammā',
+      'Kallā idhā dukkatil-arḍu dakkan dakkā', 'Wa jāʾa rabbuka wal-malaku ṣaffan ṣaffā', 'Wa jīʾa yaumaʾidhim bi-jahannama yaumaʾidhiy yatadhakkarul-insānu wa annā lahudh-dhikrā', 'Yaqūlu yā laitanī qaddamtu li-ḥayātī', 'Fa-yaumaʾidhil-lā yuʿadhdhibu ʿadhābahū aḥad',
+      'Wa lā yūthiqu wathāqahū aḥad', 'Yā ayyatuhan-nafsul-muṭmaʾinna', 'Irjiʿī ilā rabbiki rāḍiyatam marḍiyya', 'Fadkhulī fī ʿibādī', 'Wadkhulī jannatī'
+    ]
+  },
+  {
+    id: 'an-nas', number: 114, name: 'An-Nās',
+    verses: [
+      'Qul aʿūdhu bi-rabbin-nās', 'Malikin-nās', 'Ilāhin-nās', 'Min scharril-waswāsil-khannās', 'Alladhī yuwaswisu fī ṣudūrin-nās',
+      'Minal-jinnati wan-nās'
+    ]
+  }
+];
+const width = 5; // So viele Verse hat ein Abschnitt höchstens.
+const lastSuraKey = 'verskarten.zuletzt';
+const element = id => document.getElementById(id);
+
+// 2. ZUSTAND: Das merkt sich die Seite, während du übst.
+let sura;            // die gewählte Sure
+let state;           // block = Abschnitt, order = Mischung, solved = richtige Karten, done = geschaffte Abschnitte
+let covered = false; // Ist der einzelne Vers gerade verdeckt?
+
+// 3. ABSCHNITTE: Alles wird aus der Verszahl berechnet, darum passt es für jede Sure.
+function blockCount() { return Math.ceil(sura.verses.length / width); }
+function blockSize(block) { return Math.min(width, sura.verses.length - block * width); }
+function range(block) {
+  const first = block * width + 1;
+  const last = block * width + blockSize(block);
+  return first === last ? String(first) : first + '–' + last;
+}
+function title(block) { return (blockSize(block) === 1 ? 'Vers ' : 'Verse ') + range(block); }
+
+function newRound(block, done) {
+  const order = Array.from({length: blockSize(block)}, (_,i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  if (order.every((value,i) => value === i)) order.reverse();
+  return {block, order, solved: 0, done};
+}
+
+// 4. SPEICHERN: Jede Sure hat ihren eigenen Schlüssel, z. B. "verskarten.an-nas.v1".
+function storageKey() { return 'verskarten.' + sura.id + '.v1'; }
+function save() {
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify(state));
+    localStorage.setItem(lastSuraKey, sura.id);
+    element('storage').hidden = true;
+  } catch { element('storage').hidden = false; }
+}
+function loadRound() {
+  try {
+    const s = JSON.parse(localStorage.getItem(storageKey()));
+    if (s && Number.isInteger(s.block) && s.block >= 0 && s.block < blockCount()) {
+      const size = blockSize(s.block);
+      const expected = Array.from({length: size}, (_,i) => i).join(',');
+      if (Number.isInteger(s.solved) && s.solved >= 0 && s.solved <= size &&
+          Array.isArray(s.order) && [...s.order].sort().join(',') === expected) {
+        // Ältere Speicherstände kennen "done" noch nicht.
+        const done = Array.isArray(s.done) ? s.done : [];
+        if (s.solved === size && !done.includes(s.block)) done.push(s.block);
+        return {block: s.block, order: s.order, solved: s.solved, done};
+      }
+    }
+  } catch {}
+  return newRound(0, []);
+}
+function lastSura() {
+  try {
+    const id = localStorage.getItem(lastSuraKey);
+    return suras.find(s => s.id === id) || suras[0];
+  } catch { return suras[0]; }
+}
+
+// 5. AKTIONEN: Sure öffnen, Abschnitt starten, Karte antippen.
+function openSura(selected) {
+  sura = selected;
+  state = loadRound();
+  covered = false;
+  save();
+  document.title = sura.name + ' · Verskarten';
+  element('sura').value = sura.id;
+  element('number').textContent = 'Verskarten · Sure ' + sura.number;
+  element('name').textContent = sura.name;
+  element('summary').textContent = sura.verses.length + ' Ayat in ' + blockCount() + (blockCount() === 1 ? ' Lernabschnitt' : ' Lernabschnitten');
+  element('help').open = false;
+  element('blocks').replaceChildren();
+  for (let i = 0; i < blockCount(); i++) {
+    const button = document.createElement('button');
+    button.onclick = () => { if (state.block !== i) start(i); };
+    element('blocks').append(button);
+  }
+  render();
+}
+function start(block) {
+  state = newRound(block, state.done);
+  covered = false;
+  save();
+  element('help').open = false;
+  render();
+}
+function pick(index) {
+  if (index !== state.solved) {
+    element('feedback').textContent = 'Vers ' + (state.block * width + state.solved + 1) + ' kommt jetzt. Versuch eine andere Karte.';
+    return;
+  }
+  state.solved++;
+  const finished = state.solved === blockSize(state.block);
+  if (finished && !state.done.includes(state.block)) state.done.push(state.block);
+  covered = false;
+  save();
+  render();
+  if (!finished) element('feedback').textContent = 'Richtig! Welcher Vers folgt?';
+}
+
+// 6. ANZEIGE: Zeichnet die Seite passend zum Zustand neu.
+function render() {
+  const offset = state.block * width;
+  const size = blockSize(state.block);
+  const single = size === 1; // Ein einzelner Vers wird gelernt statt sortiert.
+  const done = state.solved === size;
+  const last = state.block === blockCount() - 1;
+  element('heading').textContent = title(state.block);
+  element('count').textContent = single ? (done ? 'gelernt' : 'noch offen') : state.solved + ' von ' + size;
+  element('task').textContent = single
+    ? 'Lies den Vers laut. Tippe auf die Karte, um ihn zu verdecken, und sag ihn auswendig auf.'
+    : 'Tippe die Verse in der richtigen Reihenfolge an.';
+  [...element('blocks').children].forEach((b,i) => {
+    const finished = state.done.includes(i);
+    b.textContent = range(i) + (finished ? ' ✓' : '');
+    b.setAttribute('aria-label', title(i) + (finished ? ', geschafft' : ''));
+    b.setAttribute('aria-current', String(i === state.block));
+  });
+  element('feedback').textContent = done
+    ? title(state.block) + (single ? ' gelernt.' : ' richtig sortiert.') + (last ? ' Das war der letzte Abschnitt.' : '')
+    : '';
+  element('learned').hidden = !single || done;
+  element('next').hidden = !done || last;
+  if (!last) element('next').textContent = 'Weiter: ' + title(state.block + 1);
+  element('retry').hidden = single && !done;
+  element('retry').textContent = done ? 'Abschnitt wiederholen' : 'Neu mischen';
+  element('reference').href = 'https://quran.com/' + sura.number + '/' + (offset + 1);
+  element('help').hidden = single;
+  element('cards').replaceChildren();
+  element('ordered').replaceChildren();
+  element('ordered').start = offset + 1;
+  for (let i = 0; i < size; i++) {
+    const item = document.createElement('li');
+    item.textContent = sura.verses[offset + i];
+    element('ordered').append(item);
+  }
+  state.order.forEach((value,i) => {
+    const card = document.createElement('button');
+    card.className = 'card' + (covered ? ' covered' : '');
+    card.disabled = value < state.solved;
+    const mark = document.createElement('span');
+    mark.textContent = card.disabled || single ? String(offset + value + 1) : String.fromCharCode(65+i);
+    const line = document.createElement('span');
+    line.textContent = covered ? 'Verdeckt. Tippe zum Aufdecken.' : sura.verses[offset + value];
+    card.append(mark, line);
+    card.onclick = single ? toggleCover : () => pick(value);
+    element('cards').append(card);
+  });
+}
+function toggleCover() {
+  covered = !covered;
+  render();
+  element('cards').firstChild.focus();
+}
+
+// 7. START: Auswahl füllen, Knöpfe verbinden, zuletzt geübte Sure öffnen.
+for (const s of suras) element('sura').append(new Option(s.number + ' · ' + s.name, s.id));
+element('sura').onchange = event => openSura(suras.find(s => s.id === event.target.value));
+element('learned').onclick = () => pick(0);
+element('next').onclick = () => start(state.block + 1);
+element('retry').onclick = () => start(state.block);
+openSura(lastSura());
+
+// 8. OFFLINE: Den Helfer aus sw.js anmelden. Er speichert die Seite auf dem Gerät.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></html>
