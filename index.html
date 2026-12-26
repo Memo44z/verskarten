@@ -1,32 +1,70 @@
 <!doctype html>
 <html lang="de">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Verskarten</title>
 <meta name="theme-color" content="#173e35">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#152e29;font:1rem/1.5 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:28px 20px 52px}header{background:#173e35;color:#fff;padding:clamp(22px,5vw,40px);border-radius:24px;position:relative;overflow:hidden}header:after{content:"";position:absolute;right:-60px;bottom:-98px;width:210px;height:210px;border-radius:50%;border:1px solid #649486;box-shadow:0 0 0 18px #204a40,0 0 0 19px #527b6f,0 0 0 38px #204a40,0 0 0 39px #527b6f;pointer-events:none}header>*{position:relative;z-index:1}h1{font:normal clamp(3rem,9vw,4.7rem)/1 Georgia,serif;margin:14px 0 12px}header p{margin:0;color:#e3eae4}.sub{font-weight:600;letter-spacing:.04em}h2{font:normal 2rem/1.15 Georgia,serif;margin:0}nav{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 26px}button{font:inherit;cursor:pointer;color:inherit}nav button,.action{border:1px solid #aebfb5;background:transparent;border-radius:30px;padding:8px 13px;min-height:44px}nav button[aria-current=true],.action{color:white;background:#235545;border-color:#235545}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.note{font-size:.94rem;color:#436055}#cards{display:grid;gap:9px}.card{width:100%;display:flex;align-items:center;gap:15px;text-align:left;background:white;border:1px solid #c8d3c9;border-radius:14px;padding:14px 17px;font:1.26rem/1.45 Georgia,serif}.card span:first-child{background:#e8eee8;color:#37594b;border-radius:8px;min-width:32px;text-align:center;padding:4px;font:600 1rem/1.5 system-ui}.card:disabled{background:#e7efe7;color:#335546;opacity:1}.card:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.action{font-weight:600;margin:8px 6px 6px 0}.secondary{background:white;color:#235545}#feedback{min-height:1.5em;margin:12px 0;color:#234c3d;font-weight:600}summary{cursor:pointer;font-weight:600;padding:10px 0}details{margin-top:16px;border-top:1px solid #bfccc2}li{margin:6px 0}a{color:#235545}footer{margin-top:25px;font-size:.92rem}button[hidden]{display:none}.picker{display:block;margin:20px 0 0;font-weight:600}.picker select{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 12px;font:inherit;font-weight:400;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}select:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.covered span:last-child{color:#436055;font:1rem/1.5 system-ui,sans-serif}#storage{border-left:4px solid #ab6700;padding-left:12px}
-[hidden]{display:none!important}.back{display:inline-block;min-height:44px;padding:9px 0;margin:0 0 6px;font-weight:600;text-decoration:none}a:focus-visible,input:focus-visible{outline:3px solid #ab6700;outline-offset:2px}
-.strip{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 10px}.strip button{flex:none}
-.list{display:grid;gap:9px}.row{display:flex;align-items:center;gap:15px;min-height:64px;padding:11px 17px;background:white;border:1px solid #c8d3c9;border-radius:14px;color:inherit;text-decoration:none}.row b{flex:none;min-width:42px;padding:4px;border-radius:8px;background:#e8eee8;color:#37594b;text-align:center;font-weight:600}.row span{flex:1;min-width:0;font:1.26rem/1.3 Georgia,serif}.row small{display:block;font:.94rem/1.4 system-ui,sans-serif;color:#436055}.row em{flex:none;font-style:normal;font-size:.94rem;color:#234c3d;font-weight:600}
-#continue{margin-top:20px;background:#235545;border-color:#235545;color:white}#continue small{color:#e3eae4}
-#search{display:block;width:100%;min-height:48px;margin:0 0 14px;padding:8px 14px;font:inherit;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}#search::placeholder{color:#5b7469;opacity:1}
-#feedback:not(:empty){position:sticky;bottom:0;padding:10px 0;background:#f4f6f1}#letters td{padding:5px 14px 5px 0;vertical-align:top}#letters td:first-child{white-space:nowrap;font:1.15rem/1.4 Georgia,serif}
-.listen{background:white;border:1px solid #c8d3c9;border-radius:14px;padding:14px 17px;margin:0 0 16px}.listen select{width:100%;min-height:44px;padding:6px 10px;font:inherit;color:inherit;background:white;border:1px solid #aebfb5;border-radius:10px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.controls button{margin:0}.controls .action:first-child{flex:1;min-width:130px}
-#verseNow{margin:10px 0 0;white-space:pre-line;color:#234c3d}#verseNow:empty{display:none}.listen details{margin-top:12px}.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.options label{font-size:.94rem}.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.check input{flex:none;width:22px;height:22px;accent-color:#235545}
-#ordered li{padding:4px 0}#ordered li.heard{background:#e7efe7;border-radius:8px}.hear{min-width:44px;min-height:44px;margin-right:6px;border:1px solid #aebfb5;border-radius:50%;background:white;color:#235545}
-</style>
-<main><header><p class="sub" id="number"></p><h1 id="name"></h1><p id="summary"></p></header>
+<script>
+// Die Farben schon vor dem ersten Zeichnen setzen, damit nichts aufblitzt.
+try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('verskarten.einstellungen')).theme; } catch {}
+document.documentElement.dataset.theme ||= 'auto';
+</script>
+<link rel="stylesheet" href="style.css?v=2">
+<main>
+<header id="header"><h1 id="name"></h1><p id="summary"></p></header>
 <p class="note" id="storage" hidden>Dein Browser speichert den Fortschritt hier gerade nicht. Üben kannst du trotzdem.</p>
 
-<section id="home" hidden aria-label="Übersicht">
-<a class="row" id="continue" hidden></a>
-<nav aria-label="Kategorie wählen"><button id="tabSuras">Suren</button><button id="tabJuz">Juz</button></nav>
+<!-- HAUPTMENÜ -->
+<section id="menu" hidden aria-label="Hauptmenü">
+<div class="today">
+<div id="goalRing"><span><b id="goalNumber"></b></span></div>
+<div><p id="goalText"></p><p id="dueText"></p><p class="note" id="streakText"></p></div>
+<div class="begin"><button class="action" id="begin"></button><p class="note" id="beginText"></p></div>
+</div>
+<h2>Lernmethoden</h2>
+<p class="note" id="methodsText"></p>
+<div class="tiles" id="methods"></div>
+<details><summary>So lernst du einen Abschnitt</summary><ol>
+<li><b>Anhören:</b> Hör die Verse mehrmals und sprich leise mit. Im Player hilft die Nachsprechpause.</li>
+<li><b>Reihenfolge:</b> Sortiere die Karten, bis es ohne Fehler klappt.</li>
+<li><b>Nächster Vers, Lücken, Paare:</b> So wird aus Wiedererkennen langsam Können.</li>
+<li><b>Aufsagen:</b> Erst frei aus dem Kopf zeigt, ob es sitzt.</li>
+<li><b>Wiederholen:</b> Die Seite sagt dir, wann. Die Pausen werden immer länger: 1, 3, 7, 14, 30, 60 Tage.</li>
+</ol></details>
+</section>
+
+<!-- SUREN UND JUZ -->
+<section id="lists" hidden aria-label="Suren und Juz">
+<nav class="pills" aria-label="Kategorie wählen"><button id="tabSuras">Suren</button><button id="tabJuz">Juz</button></nav>
 <a class="back" id="allJuz" href="#juz" hidden>‹ Alle Juz</a>
 <input type="search" id="search" aria-label="Sure suchen" placeholder="Suchen, z. B. Nas oder 114" autocomplete="off">
 <div class="list" id="list"></div>
 <p class="note" id="empty" hidden>Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.</p>
-<details><summary>So liest du die Umschrift</summary><table id="letters"><tbody>
+</section>
+
+<!-- STATISTIK -->
+<section id="statistics" hidden aria-label="Statistik">
+<p id="noStats">Hier siehst du deinen Fortschritt, sobald du die erste Runde geschafft hast.</p>
+<div id="statsBody">
+<div class="figures" id="figures"></div>
+<div class="panel"><h2>Letzte 14 Tage</h2><p id="dayText" role="status"></p><div id="days"></div><p class="note" id="goalLine"></p></div>
+<div class="panel"><h2>Wie fest sitzt es?</h2><div class="bar" id="firmness"></div><ul class="legend" id="firmnessText"></ul>
+<p class="note">„Sitzt“ heißt Stufe 4 oder höher. Dahin kommst du nur mit freiem Aufsagen.</p></div>
+<div class="panel" id="hardBox"><h2>Schwierige Verse</h2><div class="list" id="hardList"></div></div>
+<div class="panel"><h2>Deine Suren</h2><div id="suraBars"></div></div>
+<div class="panel"><h2>30 Juz</h2><div id="juzGrid"></div></div>
+<div class="panel" id="methodStats"><h2>Methoden</h2><table><thead><tr><th scope="col">Methode</th><th scope="col">Runden</th><th scope="col">Sofort richtig</th></tr></thead><tbody id="methodRows"></tbody></table></div>
+</div>
+</section>
+
+<!-- MEHR -->
+<section id="more" hidden aria-label="Mehr">
+<div class="panel"><h2>Aussehen und Ziel</h2><div class="fields">
+<label>Farben<select id="set-theme"><option value="auto">wie das Gerät</option><option value="hell">Grün</option><option value="sand">Sand</option><option value="nacht">Nacht</option></select></label>
+<label>Schriftgröße<select id="set-size"><option value="1">normal</option><option value="1.15">groß</option><option value="1.3">sehr groß</option></select></label>
+<label>Tagesziel<select id="set-goal"><option value="5">5 Verse</option><option value="10">10 Verse</option><option value="20">20 Verse</option><option value="40">40 Verse</option></select></label>
+</div></div>
+<div class="panel"><h2>So liest du die Umschrift</h2><table id="letters"><tbody>
 <tr><td>ā ī ū</td><td>langer Vokal</td></tr>
 <tr><td>ʿ</td><td>ʿAin: gepresster Laut tief aus der Kehle</td></tr>
 <tr><td>ʾ</td><td>Hamza: kurzer Stopp wie in „be-achten“</td></tr>
@@ -40,21 +78,34 @@
 <tr><td>ṣ ḍ ṭ ẓ</td><td>dumpfe, kräftige Laute</td></tr>
 <tr><td>t·h</td><td>der Punkt trennt: t und h einzeln sprechen</td></tr>
 <tr><td>mir rabbihim</td><td>Angleichung (Tajwīd): geschrieben, wie es klingt, hier für „min rabbihim“</td></tr>
-</tbody></table><p class="note">Am besten hörst du die Laute bei einer Lehrkraft oder in einer Aufnahme.</p></details>
+</tbody></table><p class="note">Am besten hörst du die Laute bei einer Lehrkraft oder in einer Aufnahme.</p></div>
+<div class="panel"><h2>So zählt die Seite</h2><ul>
+<li>Jeder Abschnitt steigt von Stufe 0 bis 6. Dafür darfst du höchstens einen Vers nicht sofort wissen, bei weniger als vier Versen keinen.</li>
+<li>Eine Stufe steigt nur am Wiederholungstag. Mehrmals am selben Tag üben hilft dir, zählt aber nicht doppelt.</li>
+<li>Bis Stufe 3 reicht jede Methode. Danach zählt nur noch das Aufsagen.</li>
+<li>Klappt eine Wiederholung nicht, geht es zwei Stufen zurück und morgen weiter.</li>
+</ul></div>
+<div class="panel"><h2>Sicherung</h2><p>Dein Lernstand liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel vor einem Handywechsel.</p>
+<button class="action" id="export">Sicherung speichern</button><label class="action secondary file">Sicherung laden<input type="file" id="import" accept="application/json,.json"></label><p id="backupText" role="status"></p></div>
+<p class="note">Kostenlos und ohne Werbung. Quellen und Code stehen auf <a href="https://github.com/Memo44z/verskarten">GitHub</a>.</p>
 </section>
-<div id="practice" hidden>
-<a class="back" id="back" href="#">‹ Übersicht</a>
-<label class="picker" style="margin-top:0">Sure wählen<select id="sura"></select></label>
-<nav aria-label="Versbereich wählen" id="blocks"></nav>
-<section aria-labelledby="heading"><div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
+
+<!-- ÜBEN -->
+<section id="practice" hidden aria-labelledby="heading">
+<a class="back" id="back" href="#suren">‹ Suren</a>
+<label class="picker">Sure wählen<select id="sura"></select></label>
+<nav class="pills" aria-label="Versbereich wählen" id="blocks"></nav>
+<div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
+<p class="note" id="level"></p>
+<nav class="pills strip" aria-label="Lernmethode wählen" id="methodTabs"></nav>
 <p id="task"></p>
-<div class="listen" role="group" aria-label="Anhören">
+<div class="listen" id="listenBox" role="group" aria-label="Anhören">
 <select id="reciter" aria-label="Rezitator wählen"></select>
 <div class="controls"><button class="action" id="listen">▶ Anhören</button><button class="action secondary" id="previousVerse" aria-label="Vorheriger Vers" hidden>‹</button><button class="action secondary" id="nextVerse" aria-label="Nächster Vers" hidden>›</button><button class="action secondary" id="stop" hidden>Stopp</button></div>
 <p id="verseNow"></p>
 <p class="note" style="margin:10px 0 0">Ton von <a href="https://www.mp3quran.net/">mp3quran.net</a>, lädt erst beim Antippen.</p>
 <details><summary>Zum Auswendiglernen einstellen</summary>
-<div class="options">
+<div class="fields">
 <label>Jeden Vers<select id="repeat"><option value="1">1 Mal</option><option value="2">2 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="10">10 Mal</option></select></label>
 <label>Ganzer Abschnitt<select id="rounds"><option value="1">1 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="0">endlos</option></select></label>
 <label>Nachsprechen<select id="gap"><option value="0">ohne Pause</option><option value="1">mit Pause</option><option value="1.5">lange Pause</option></select></label>
@@ -63,321 +114,24 @@
 <label class="check"><input type="checkbox" id="aloud">Richtig angetippte Karte vorlesen</label>
 <p class="note">Die Nachsprechpause ist so lang wie der Vers. Anhören braucht Internet: Dein Gerät verbindet sich dafür mit mp3quran.net und überträgt wie bei jedem Seitenaufruf deine IP-Adresse.</p>
 </details></div>
-<div id="cards"></div><p role="status" id="feedback"></p>
-<button class="action" id="learned" hidden>Ich kann den Vers auswendig</button><button class="action" id="next" hidden></button><button class="action secondary" id="retry">Neu mischen</button>
+<div id="exercise"></div>
+<p role="status" id="feedback"></p>
+<button class="action secondary" id="retry">Neu mischen</button>
+<div class="panel" id="result" hidden><h2 id="resultHeading" tabindex="-1"></h2><p id="resultText"></p><div id="resultButtons"></div></div>
 <details id="help"><summary>Verse der Reihe nach lernen</summary><ol id="ordered"></ol></details>
-</section></div><footer id="footer"><a id="reference" href="https://quran.com/89">Verse auf Quran.com nachlesen und anhören</a></footer></main>
-<script src="suren.js"></script>
-<script src="player.js"></script>
-<script>
-'use strict';
-
-// 1. DATEN: Die Suren (suras) und Juz-Anfänge (juzStarts) stehen in suren.js, das Anhören steht in player.js.
-const width = 5; // So viele Verse hat ein Abschnitt höchstens.
-const lastSuraKey = 'verskarten.zuletzt';
-const element = id => document.getElementById(id);
-
-// 2. ZUSTAND: Das merkt sich die Seite, während du übst.
-let sura;            // die gewählte Sure
-let state;           // block = Abschnitt, order = Mischung, solved = richtige Karten, done = geschaffte Abschnitte
-let covered = false; // Ist der einzelne Vers gerade verdeckt?
-
-// 3. ABSCHNITTE: Alles wird aus der Verszahl berechnet, darum passt es für jede Sure.
-function blockCount(s = sura) { return Math.ceil(s.verses.length / width); }
-function blockSize(block, s = sura) { return Math.min(width, s.verses.length - block * width); }
-function range(block, s = sura) {
-  const first = block * width + 1;
-  const last = block * width + blockSize(block, s);
-  return first === last ? String(first) : first + '–' + last;
-}
-function title(block, s = sura) { return (blockSize(block, s) === 1 ? 'Vers ' : 'Verse ') + range(block, s); }
-
-// Ein Juz besteht aus Teilen: {sura, from, to}. Er endet dort, wo der nächste beginnt.
-function juzParts(juz) {
-  const [firstSura, firstVerse] = juzStarts[juz - 1];
-  const [nextSura, nextVerse] = juzStarts[juz] || [suras.length + 1, 1];
-  const parts = [];
-  for (const s of suras) {
-    if (s.number < firstSura || s.number > nextSura) continue;
-    const from = s.number === firstSura ? firstVerse : 1;
-    const to = s.number === nextSura ? nextVerse - 1 : s.verses.length;
-    if (from <= to) parts.push({sura: s, from, to});
-  }
-  return parts;
-}
-
-function newRound(block, done) {
-  const order = Array.from({length: blockSize(block)}, (_,i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  if (order.every((value,i) => value === i)) order.reverse();
-  return {block, order, solved: 0, done};
-}
-
-// 4. SPEICHERN: Jede Sure hat ihren eigenen Schlüssel, z. B. "verskarten.an-nas.v1".
-function storageKey(s) { return 'verskarten.' + s.id + '.v1'; }
-function save() {
-  try {
-    localStorage.setItem(storageKey(sura), JSON.stringify(state));
-    localStorage.setItem(lastSuraKey, sura.id);
-    element('storage').hidden = true;
-  } catch { element('storage').hidden = false; }
-}
-// Liest den Stand einer Sure. Ohne gültigen Stand kommt null zurück.
-function readRound(s) {
-  try {
-    const r = JSON.parse(localStorage.getItem(storageKey(s)));
-    if (r && Number.isInteger(r.block) && r.block >= 0 && r.block < blockCount(s)) {
-      const size = blockSize(r.block, s);
-      const expected = Array.from({length: size}, (_,i) => i).join(',');
-      if (Number.isInteger(r.solved) && r.solved >= 0 && r.solved <= size &&
-          Array.isArray(r.order) && [...r.order].sort().join(',') === expected) {
-        // Ältere Speicherstände kennen "done" noch nicht.
-        const done = Array.isArray(r.done) ? r.done : [];
-        if (r.solved === size && !done.includes(r.block)) done.push(r.block);
-        return {block: r.block, order: r.order, solved: r.solved, done};
-      }
-    }
-  } catch {}
-  return null;
-}
-function lastSura() {
-  try {
-    const id = localStorage.getItem(lastSuraKey);
-    return suras.find(s => s.id === id);
-  } catch { return undefined; }
-}
-
-// 5. WEGWEISER: Der Teil der Adresse nach # bestimmt, was du siehst.
-//    (leer) = Suren, #juz = alle Juz, #juz-30 = ein Juz, #sure-89 = üben, #juz-30-sure-89 = üben und zurück zum Juz
-//    So funktioniert auch die Zurück-Geste auf dem Handy.
-const listPosition = {};
-function route() {
-  const [, juzText, suraText] = location.hash.match(/^#(?:juz-(\d+))?-?(?:sure-(\d+))?$/) || [];
-  const juz = juzStarts[juzText - 1] ? Number(juzText) : 0;
-  const selected = suras[suraText - 1];
-  if (selected) openSura(selected, juz);
-  else showHome(juz || location.hash === '#juz', juz);
-  // Zurück in der Liste? Dann wieder an die Stelle, an der du sie verlassen hast.
-  window.scrollTo(0, selected ? 0 : listPosition[location.hash] || 0);
-}
-
-// 6. HOME-SCREEN: Listen für Suren und Juz.
-function row(target, number, name, info, progress) {
-  const link = document.createElement('a');
-  link.className = 'row';
-  link.href = target;
-  const badge = document.createElement('b');
-  badge.textContent = number;
-  const text = document.createElement('span');
-  const small = document.createElement('small');
-  small.textContent = info;
-  text.append(name, small);
-  link.append(badge, text);
-  if (progress) {
-    const mark = document.createElement('em');
-    mark.textContent = progress;
-    link.append(mark);
-  }
-  return link;
-}
-function progress(s) {
-  const round = readRound(s);
-  if (!round || !round.done.length) return '';
-  return round.done.length === blockCount(s) ? '✓ geschafft' : round.done.length + ' von ' + blockCount(s) + ' ✓';
-}
-// Für die Suche: "An-Nās" wird zu "annas", damit du keine Sonderzeichen tippen musst.
-function plain(text) {
-  return text.normalize('NFD').toLowerCase().replace(/sch/g, 'sh').replace(/[^a-z0-9]/g, '');
-}
-function showHome(juzTab, juz) {
-  stop();
-  element('home').hidden = false;
-  element('practice').hidden = true;
-  element('footer').hidden = true;
-  const parts = juz ? juzParts(juz) : [];
-  const heading = juz ? 'Juz ' + juz : 'Verskarten';
-  document.title = juz ? heading + ' · Verskarten' : heading;
-  element('number').textContent = juz ? 'Verskarten' : 'Quran Vers für Vers lernen';
-  element('name').textContent = heading;
-  element('summary').textContent = juz ? place(parts[0], 'from') + ' bis ' + place(parts[parts.length - 1], 'to') : '114 Suren · 30 Juz';
-  element('tabSuras').setAttribute('aria-current', String(!juzTab));
-  element('tabJuz').setAttribute('aria-current', String(Boolean(juzTab)));
-  element('allJuz').hidden = !juz;
-  element('search').hidden = Boolean(juzTab);
-  element('empty').hidden = true;
-
-  const last = lastSura();
-  element('continue').hidden = !last || Boolean(juz);
-  if (last) {
-    const round = readRound(last);
-    const link = row('#sure-' + last.number, last.number, last.name, 'Weiterlernen' + (round ? ': ' + title(round.block, last) : ''), '');
-    element('continue').href = link.href;
-    element('continue').replaceChildren(...link.childNodes);
-  }
-
-  if (juz) {
-    element('list').replaceChildren(...parts.map(p =>
-      row('#juz-' + juz + '-sure-' + p.sura.number, p.sura.number, p.sura.name, 'Verse ' + p.from + '–' + p.to, progress(p.sura))));
-  } else if (juzTab) {
-    element('list').replaceChildren(...juzStarts.map((_,i) => {
-      const all = juzParts(i + 1);
-      const count = all.length + (all.length === 1 ? ' Sure' : ' Suren');
-      return row('#juz-' + (i + 1), i + 1, i === 29 ? 'Juz ʿAmma' : 'Juz ' + (i + 1), count + ' · ab ' + place(all[0], 'from'), '');
-    }));
-  } else showSuras();
-}
-function place(part, side) { return part.sura.name + ' ' + part[side]; }
-function showSuras() {
-  const query = plain(element('search').value);
-  const found = suras.filter(s => !query || String(s.number) === query || plain(s.name).includes(query));
-  element('list').replaceChildren(...found.map(s =>
-    row('#sure-' + s.number, s.number, s.name, s.verses.length + ' Ayat', progress(s))));
-  element('empty').hidden = found.length > 0;
-}
-
-// 7. ÜBEN: Sure öffnen, Abschnitt starten, Karte antippen.
-function openSura(selected, juz) {
-  stop();
-  element('home').hidden = true;
-  element('practice').hidden = false;
-  element('footer').hidden = false;
-  element('back').href = juz ? '#juz-' + juz : '#';
-  element('back').textContent = juz ? '‹ Juz ' + juz : '‹ Übersicht';
-  sura = selected;
-  state = readRound(sura) || newRound(0, []);
-  const part = juz && juzParts(juz).find(p => p.sura === sura);
-  if (part) {
-    // Aus einem Juz geöffnet: in den passenden Abschnitt springen, falls du gerade woanders bist.
-    const firstBlock = Math.floor((part.from - 1) / width);
-    const lastBlock = Math.floor((part.to - 1) / width);
-    if (state.block < firstBlock || state.block > lastBlock) state = newRound(firstBlock, state.done);
-  }
-  covered = false;
-  save();
-  document.title = sura.name + ' · Verskarten';
-  element('sura').value = sura.id;
-  element('number').textContent = 'Verskarten · Sure ' + sura.number;
-  element('name').textContent = sura.name;
-  element('summary').textContent = sura.verses.length + ' Ayat in ' + blockCount() + (blockCount() === 1 ? ' Lernabschnitt' : ' Lernabschnitten');
-  element('help').open = false;
-  element('blocks').replaceChildren();
-  element('blocks').className = blockCount() > 12 ? 'strip' : ''; // Lange Suren: seitlich wischen.
-  for (let i = 0; i < blockCount(); i++) {
-    const button = document.createElement('button');
-    button.onclick = () => { if (state.block !== i) start(i); };
-    element('blocks').append(button);
-  }
-  render();
-  showCurrentBlock();
-}
-function showCurrentBlock() {
-  const strip = element('blocks');
-  const button = strip.children[state.block];
-  strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
-}
-function start(block) {
-  stop();
-  state = newRound(block, state.done);
-  covered = false;
-  save();
-  element('help').open = false;
-  render();
-  showCurrentBlock();
-}
-function pick(index) {
-  if (index !== state.solved) {
-    element('feedback').textContent = 'Vers ' + (state.block * width + state.solved + 1) + ' kommt jetzt. Versuch eine andere Karte.';
-    return;
-  }
-  state.solved++;
-  const finished = state.solved === blockSize(state.block);
-  if (finished && !state.done.includes(state.block)) state.done.push(state.block);
-  covered = false;
-  save();
-  render();
-  if (!finished) element('feedback').textContent = 'Richtig! Welcher Vers folgt?';
-  if (listen.aloud) play([state.block * width + index + 1], {once: true});
-}
-
-// 8. ANZEIGE: Zeichnet die Seite passend zum Zustand neu.
-function render() {
-  const offset = state.block * width;
-  const size = blockSize(state.block);
-  const single = size === 1; // Ein einzelner Vers wird gelernt statt sortiert.
-  const done = state.solved === size;
-  const last = state.block === blockCount() - 1;
-  element('heading').textContent = title(state.block);
-  element('count').textContent = single ? (done ? 'gelernt' : 'noch offen') : state.solved + ' von ' + size;
-  element('task').textContent = single
-    ? 'Lies den Vers laut. Tippe auf die Karte, um ihn zu verdecken, und sag ihn auswendig auf.'
-    : 'Tippe die Verse in der richtigen Reihenfolge an.';
-  [...element('blocks').children].forEach((b,i) => {
-    const finished = state.done.includes(i);
-    b.textContent = range(i) + (finished ? ' ✓' : '');
-    b.setAttribute('aria-label', title(i) + (finished ? ', geschafft' : ''));
-    b.setAttribute('aria-current', String(i === state.block));
-  });
-  element('feedback').textContent = done
-    ? title(state.block) + (single ? ' gelernt.' : ' richtig sortiert.') + (last ? ' Das war der letzte Abschnitt.' : '')
-    : '';
-  element('learned').hidden = !single || done;
-  element('next').hidden = !done || last;
-  if (!last) element('next').textContent = 'Weiter: ' + title(state.block + 1);
-  element('retry').hidden = single && !done;
-  element('retry').textContent = done ? 'Abschnitt wiederholen' : 'Neu mischen';
-  element('reference').href = 'https://quran.com/' + sura.number + '/' + (offset + 1);
-  element('help').hidden = single;
-  element('cards').replaceChildren();
-  element('ordered').replaceChildren();
-  element('ordered').start = offset + 1;
-  for (let i = 0; i < size; i++) {
-    const item = document.createElement('li');
-    const hear = document.createElement('button');
-    hear.className = 'hear';
-    hear.textContent = '▶';
-    hear.setAttribute('aria-label', 'Vers ' + (offset + i + 1) + ' anhören');
-    hear.onclick = () => play([offset + i + 1]);
-    item.append(hear, sura.verses[offset + i]);
-    element('ordered').append(item);
-  }
-  state.order.forEach((value,i) => {
-    const card = document.createElement('button');
-    card.className = 'card' + (covered ? ' covered' : '');
-    card.disabled = value < state.solved;
-    const mark = document.createElement('span');
-    mark.textContent = card.disabled || single ? String(offset + value + 1) : String.fromCharCode(65+i);
-    const line = document.createElement('span');
-    line.textContent = covered ? 'Verdeckt. Tippe zum Aufdecken.' : sura.verses[offset + value];
-    card.append(mark, line);
-    card.onclick = single ? toggleCover : () => pick(value);
-    element('cards').append(card);
-  });
-}
-function toggleCover() {
-  covered = !covered;
-  render();
-  if (playing) showPlayer(); // Verdeckt? Dann soll auch der Player den Text nicht verraten.
-  element('cards').firstChild.focus();
-}
-
-// 9. START: Auswahl füllen, Knöpfe verbinden, passende Ansicht zeigen.
-for (const s of suras) element('sura').append(new Option(s.number + ' · ' + s.name, s.id));
-element('sura').onchange = event => { location.hash = '#sure-' + suras.find(s => s.id === event.target.value).number; };
-element('tabSuras').onclick = () => { location.hash = ''; };
-element('tabJuz').onclick = () => { location.hash = '#juz'; };
-element('search').oninput = showSuras;
-element('list').onclick = () => { listPosition[location.hash] = window.scrollY; };
-setupPlayer();
-history.scrollRestoration = 'manual';
-element('learned').onclick = () => pick(0);
-element('next').onclick = () => { start(state.block + 1); element('heading').scrollIntoView(); };
-element('retry').onclick = () => { start(state.block); element('heading').scrollIntoView(); };
-window.onhashchange = route;
-route();
-
-// 10. OFFLINE: Den Helfer aus sw.js anmelden. Er speichert die Seite auf dem Gerät.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-</script></html>
+<p><a id="reference" href="https://quran.com/114">Verse auf Quran.com nachlesen</a></p>
+</section>
+</main>
+<nav id="tabs" aria-label="Hauptbereiche">
+<a href="#" data-page="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Menü</a>
+<a href="#suren" data-page="lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zm0 0v13"/></svg>Suren</a>
+<a href="#statistik" data-page="statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Statistik</a>
+<a href="#mehr" data-page="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Mehr</a>
+</nav>
+<script src="suren.js?v=2"></script>
+<script src="lernen.js?v=2"></script>
+<script src="anhoeren.js?v=2"></script>
+<script src="methoden.js?v=2"></script>
+<script src="seiten.js?v=2"></script>
+<script src="app.js?v=2"></script>
+</html>

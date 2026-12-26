@@ -1,17 +1,38 @@
 # Verskarten
 
-Eine kostenlose Lernseite, um die Reihenfolge der Ayat auswendig zu lernen: Verse als Karten mischen und selbst in die richtige Reihenfolge bringen.
+Eine kostenlose Lernseite, um den Quran Vers für Vers auswendig zu lernen: mit sechs Lernmethoden, geplanten Wiederholungen und Statistik.
 
 **Seite öffnen:** https://memo44z.github.io/verskarten/
 
 ## So funktioniert es
 
-- Der Home-Screen zeigt alle 114 Suren oder die 30 Juz. Mit der Suche findest du eine Sure auch ohne Sonderzeichen, zum Beispiel „nas“.
+- Das Hauptmenü zeigt dein Tagesziel und was heute dran ist. „Jetzt lernen“ öffnet den passenden Abschnitt mit der passenden Methode.
+- Unter „Suren“ stehen alle 114 Suren und die 30 Juz. Die Suche geht auch ohne Sonderzeichen, zum Beispiel „nas“.
 - Jede Sure ist in Abschnitte von bis zu fünf Versen geteilt: erst 1–5, dann 6–10 und so weiter.
-- Innerhalb eines Abschnitts sind die Karten gemischt. Du tippst sie in der richtigen Reihenfolge an.
-- Bleibt am Ende ein einzelner Vers übrig, verdeckst du ihn und sagst ihn auswendig auf.
-- Dein Fortschritt wird für jede Sure einzeln gespeichert, nur auf deinem Gerät.
-- Nach dem ersten Öffnen läuft die Seite auch offline, nur das Anhören braucht Internet.
+- Dein Fortschritt liegt nur auf deinem Gerät. Unter „Mehr“ kannst du ihn als Datei sichern.
+- Nach dem ersten Öffnen läuft die Seite auch offline, nur der Ton braucht Internet.
+
+## Lernmethoden
+
+| Methode | Was du tust |
+|---|---|
+| Reihenfolge | gemischte Karten der Reihe nach antippen |
+| Nächster Vers | erkennen, wie es weitergeht |
+| Lücken | das fehlende Wort finden |
+| Paare | Versanfang und Versende verbinden |
+| Hören | einen vorgetragenen Vers erkennen |
+| Aufsagen | frei aus dem Kopf aufsagen, bei Bedarf mit Tipps |
+
+## Wiederholungen
+
+Jeder Abschnitt hat eine Stufe von 0 bis 6. Je höher die Stufe, desto länger die Pause: 1, 3, 7, 14, 30, 60 Tage.
+
+- Geschafft ist eine Runde mit höchstens einem Patzer, bei weniger als vier Versen ohne Patzer.
+- Die Stufe steigt nur am Wiederholungstag. Früher üben hilft, zählt aber nicht doppelt.
+- Bis Stufe 3 reicht jede Methode, darüber zählt nur das Aufsagen.
+- Klappt eine fällige Wiederholung nicht, geht es zwei Stufen zurück (nicht unter Stufe 1) und morgen weiter.
+
+Die Pausen sind ein einfacher Plan zum Behalten. Sie ersetzen keine Wiederholung (Murādschaʿa) mit einer Lehrkraft.
 
 ## Anhören
 
@@ -35,9 +56,14 @@ Die Umschrift ist eine Lernhilfe und ersetzt weder den arabischen Text noch das 
 
 ## Dateien
 
-- `index.html`: Aussehen und Übung
+- `index.html`: Aufbau der Seite
+- `style.css`: Aussehen und Farbwelten
+- `app.js`: verbindet alles, Wegweiser und Üben
+- `lernen.js`: Lernlogik mit Stufen, Wiederholungen und Speicher
+- `methoden.js`: die sechs Lernmethoden
+- `seiten.js`: Hauptmenü, Listen, Statistik, Einstellungen
+- `anhoeren.js`: Rezitatoren und Anhören
 - `suren.js`: alle Verse und die Anfänge der Juz
-- `player.js`: Rezitatoren und Anhören
 - `sw.js`: hält die Seite aktuell und offline verfügbar
 - `manifest.webmanifest` und `icon-*.png`: Name und Symbol für den Home-Bildschirm
 

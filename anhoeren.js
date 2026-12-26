@@ -22,17 +22,15 @@ const reciters = [
 const listenKey = 'verskarten.anhoeren';
 const listen = {reciter: 89, repeat: 1, rounds: 1, gap: 0, speed: 1, aloud: false};
 function loadListen() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(listenKey)) || {};
-    // Nur Werte übernehmen, die es in der Auswahl wirklich gibt.
-    for (const key of ['reciter', 'repeat', 'rounds', 'gap', 'speed']) {
-      if ([...element(key).options].some(o => Number(o.value) === saved[key])) listen[key] = saved[key];
-    }
-    listen.aloud = saved.aloud === true;
-  } catch {}
+  const saved = readStore(listenKey);
+  // Nur Werte übernehmen, die es in der Auswahl wirklich gibt.
+  for (const key of ['reciter', 'repeat', 'rounds', 'gap', 'speed']) {
+    if ([...element(key).options].some(o => Number(o.value) === saved[key])) listen[key] = saved[key];
+  }
+  listen.aloud = saved.aloud === true;
 }
 function saveListen() {
-  try { localStorage.setItem(listenKey, JSON.stringify(listen)); } catch {}
+  writeStore(listenKey, listen);
 }
 
 // 3. ZEITMARKEN: Pro Sure gibt es eine Audiodatei und eine Liste [Vers, Anfang, Ende] in Millisekunden.
@@ -63,11 +61,11 @@ audio.preload = 'none';
 let playing = null; // {verses, index, repeat, round, timings, part, status …}; null = nichts läuft
 let timer;
 
-// from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen
-async function play(verses, {from = verses[0], once = false} = {}) {
+// from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
+async function play(verses, {from = verses[0], once = false, secret = false} = {}) {
   stop();
   const reciter = reciters.find(r => r.id === listen.reciter);
-  const mine = playing = {verses, once, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura, reciter};
+  const mine = playing = {verses, once, secret, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura, reciter};
   const source = 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(sura.number).padStart(3, '0') + '.mp3';
   if (audio.src !== source || audio.error) audio.src = source; // nach einem Fehler neu laden
   // Das iPhone erlaubt Ton nur direkt beim Antippen. Darum starten wir sofort, aber stumm,
@@ -182,14 +180,14 @@ function showPlayer() {
   if (!playing) { element('verseNow').textContent = ''; return; }
   if (status === 'loading') { element('verseNow').textContent = 'Wird geladen …'; return; }
   const verse = playing.verses[playing.index];
-  const label = verse === 0 ? 'Basmala' : 'Vers ' + verse;
+  const label = playing.secret ? 'Welcher Vers ist das?' : verse === 0 ? 'Basmala' : 'Vers ' + verse;
   const extra = [];
   if (verse !== 0 && listen.repeat > 1 && !playing.once) extra.push(playing.repeat + '. von ' + listen.repeat + ' Mal');
   if (listen.rounds !== 1 && !playing.once) extra.push('Runde ' + playing.round);
   if (status === 'gap') extra.push('jetzt du');
-  element('verseNow').textContent = [label, ...extra].join(' · ') + (verse && !covered ? '\n' + playing.sura.verses[verse - 1] : '');
+  element('verseNow').textContent = [label, ...extra].join(' · ') + (verse && !playing.secret && !textHidden() ? '\n' + playing.sura.verses[verse - 1] : '');
   const item = element('ordered').children[verse - state.block * width - 1];
-  if (verse && item) item.classList.add('heard');
+  if (verse && item && !playing.secret) item.classList.add('heard');
   // Titel und Tasten auf dem Sperrbildschirm
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
     navigator.mediaSession.metadata = new MediaMetadata({title: playing.sura.name + ' · ' + label, artist: playing.reciter.name, album: 'Verskarten'});
@@ -208,7 +206,7 @@ function setupPlayer() {
       if (key === 'speed') { audio.playbackRate = listen.speed; watch(); }
       else if (key === 'reciter' && playing) {
         // gleich mit der neuen Stimme weiter, beim selben Vers
-        play(playing.verses.filter(v => v !== 0), {from: playing.verses[playing.index] || 1, once: playing.once});
+        play(playing.verses.filter(v => v !== 0), {from: playing.verses[playing.index] || 1, once: playing.once, secret: playing.secret});
       }
       else if (playing && playing.timings) showPlayer();
     };

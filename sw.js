@@ -1,8 +1,14 @@
 // Service Worker: Ein kleiner Helfer zwischen Seite und Internet.
 // Mit Internet holt er die neueste Version und legt eine Kopie ab.
 // Ohne Internet zeigt er die abgelegte Kopie.
-const CACHE = 'verskarten-v1';
-const FILES = ['./', 'suren.js', 'player.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+//
+// ?v=2 ist die Versionsnummer. Bei größeren Umbauten hier und in index.html hochzählen,
+// damit bei langsamem Internet nie alte und neue Dateien gemischt werden.
+const CACHE = 'verskarten-v2';
+const FILES = [
+  './', 'style.css?v=2', 'suren.js?v=2', 'lernen.js?v=2', 'anhoeren.js?v=2', 'methoden.js?v=2', 'seiten.js?v=2', 'app.js?v=2',
+  'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -12,7 +18,18 @@ self.addEventListener('install', event => {
   );
 });
 
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+// Alte Kopien aufräumen. Dein Lernstand liegt woanders und bleibt erhalten.
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith('verskarten-') && name !== CACHE) await caches.delete(name);
+    }
+    const keep = FILES.map(file => new URL(file, self.registration.scope).href);
+    const cache = await caches.open(CACHE);
+    for (const request of await cache.keys()) if (!keep.includes(request.url)) await cache.delete(request);
+    await self.clients.claim();
+  })());
+});
 
 self.addEventListener('fetch', event => {
   const request = event.request;
@@ -22,13 +39,15 @@ self.addEventListener('fetch', event => {
 
 async function newestOrSaved(request) {
   const cache = await caches.open(CACHE);
-  const saved = await cache.match(request, {ignoreSearch: true});
+  // Die Startseite heißt immer gleich, egal was hinter ? steht.
+  const address = request.mode === 'navigate' ? self.registration.scope : request.url;
+  const saved = await cache.match(address);
   try {
     // Bei sehr langsamem Internet nach 4 Sekunden die Kopie nehmen.
     const signal = saved ? AbortSignal.timeout(4000) : undefined;
-    const response = await fetch(request.url, {cache: 'no-cache', signal});
+    const response = await fetch(address, {cache: 'no-cache', signal});
     if (!response.ok) return saved || response;
-    if (saved) await cache.put(request.url.split('?')[0], response.clone());
+    await cache.put(address, response.clone());
     return response;
   } catch {
     return saved || Response.error();
