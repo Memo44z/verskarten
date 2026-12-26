@@ -15,7 +15,7 @@ Eine kostenlose Lernseite, um die Reihenfolge der Ayat auswendig zu lernen: Vers
 
 ## Zur Umschrift
 
-Die lateinische Umschrift wurde mit festen Regeln aus dem vokalisierten arabischen Text (Lesart Ḥafṣ) abgeleitet und mit einer zweiten, unabhängigen Umschrift Wort für Wort verglichen. Sie wurde noch nicht von einer Lehrkraft geprüft.
+Die lateinische Umschrift wurde mit festen Regeln aus dem vokalisierten arabischen Text (Lesart Ḥafṣ) abgeleitet und per Skript mit den Umschriften von Quran.com, DieGebetszeiten.de und Tanzil verglichen. Abweichungen wurden einzeln oder nach Gruppen durchgesehen. Sie wurde noch nicht von einer Lehrkraft geprüft.
 
 - Das Versende steht mit Lesepause, innerhalb des Verses wird durchgelesen.
 - Angleichungen (Tajwīd) sind so geschrieben, wie sie klingen: „mir rabbihim“ für „min rabbihim“.
@@ -33,3 +33,4 @@ Die Umschrift ist eine Lernhilfe und ersetzt weder den arabischen Text noch das 
 ## Quellen
 
 - Arabischer Text: [The Noble Qur'an Encyclopedia](https://quranenc.com/), Vergleichsumschrift: [Tanzil](https://tanzil.net/trans/), beide über das Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0)
+- Zum Vergleich: [Quran.com](https://quran.com/) (jedes Wort, auch lange und kurze Vokale) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/) (Konsonanten). Von dort wurde kein Text übernommen.

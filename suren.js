@@ -1346,7 +1346,7 @@ const suras = [
       'Yaḥlifūna billāhi lakum li-yurḍūkum wallāhu wa rasūluhū aḥaqqu ay yurḍūhu in kānū muʾminīn',
       'Alam yaʿlamū annahū may yuḥādidillāha wa rasūlahū fa-anna lahū nāra jahannama khālidan fīhā dhālikal-khizyul-ʿaẓīm',
       'Yaḥdharul-munāfiqūna an tunazzala ʿalaihim sūratun tunabbiʾuhum bi-mā fī qulūbihim qulistahziʾū innallāha mukhrijum mā taḥdharūn',
-      'Wa laʾin saʾaltahum la-yaqūlunna innamā kunnā nakhūḍu wa nalʿabu qul abillahi wa āyātihī wa rasūlihī kuntum tastahziʾūn',
+      'Wa laʾin saʾaltahum la-yaqūlunna innamā kunnā nakhūḍu wa nalʿabu qul abillāhi wa āyātihī wa rasūlihī kuntum tastahziʾūn',
       'Lā taʿtadhirū qad kafartum baʿda īmānikum in naʿfu ʿan ṭāʾifatim minkum nuʿadhdhib ṭāʾifatam bi-annahum kānū mujrimīn',
       'Al-munāfiqūna wal-munāfiqātu baʿḍuhum mim baʿḍiy yaʾmurūna bil-munkari wa yanhauna ʿanil-maʿrūfi wa yaqbiḍūna aidiyahum nasullāha fa-nasiyahum innal-munāfiqīna humul-fāsiqūn',
       'Waʿadallāhul-munāfiqīna wal-munāfiqāti wal-kuffāra nāra jahannama khālidīna fīhā hiya ḥasbuhum wa laʿanahumullāhu wa lahum ʿadhābum muqīm',
