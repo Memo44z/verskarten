@@ -9,62 +9,116 @@
 try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('verskarten.einstellungen')).theme; } catch {}
 document.documentElement.dataset.theme ||= 'auto';
 </script>
-<link rel="stylesheet" href="style.css?v=2">
-<main>
-<header id="header"><h1 id="name"></h1><p id="summary"></p></header>
-<p class="note" id="storage" hidden>Dein Browser speichert den Fortschritt hier gerade nicht. Üben kannst du trotzdem.</p>
+<link rel="stylesheet" href="style.css?v=3">
 
-<!-- HAUPTMENÜ -->
-<section id="menu" hidden aria-label="Hauptmenü">
-<div class="today">
-<div id="goalRing"><span><b id="goalNumber"></b></span></div>
-<div><p id="goalText"></p><p id="dueText"></p><p class="note" id="streakText"></p></div>
-<div class="begin"><button class="action" id="begin"></button><p class="note" id="beginText"></p></div>
-</div>
-<h2>Lernmethoden</h2>
-<p class="note" id="methodsText"></p>
-<div class="tiles" id="methods"></div>
-<details><summary>So lernst du einen Abschnitt</summary><ol>
-<li><b>Anhören:</b> Hör die Verse mehrmals und sprich leise mit. Im Player hilft die Nachsprechpause.</li>
-<li><b>Reihenfolge:</b> Sortiere die Karten, bis es ohne Fehler klappt.</li>
-<li><b>Nächster Vers, Lücken, Paare:</b> So wird aus Wiedererkennen langsam Können.</li>
-<li><b>Aufsagen:</b> Erst frei aus dem Kopf zeigt, ob es sitzt.</li>
-<li><b>Wiederholen:</b> Die Seite sagt dir, wann. Die Pausen werden immer länger: 1, 3, 7, 14, 30, 60 Tage.</li>
-</ol></details>
+<header id="bar" hidden><button id="back" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1 id="heading"></h1><p id="sub"></p></div></header>
+<main>
+
+<!-- START -->
+<section id="view-start" hidden>
+<div class="hero"><a class="gear" href="#mehr" aria-label="Einstellungen und Hilfe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
+<h1>Verskarten</h1><p>Quran Vers für Vers auswendig lernen</p>
+<div class="goal"><div class="ring" id="goalRing"><span><b id="goalNumber"></b></span></div><p><b id="goalText"></b><span id="streakText"></span></p></div></div>
+<div class="tiles" id="tiles"></div>
+<div id="next"></div>
 </section>
 
-<!-- SUREN UND JUZ -->
-<section id="lists" hidden aria-label="Suren und Juz">
-<nav class="pills" aria-label="Kategorie wählen"><button id="tabSuras">Suren</button><button id="tabJuz">Juz</button></nav>
-<a class="back" id="allJuz" href="#juz" hidden>‹ Alle Juz</a>
+<!-- LERNEN: Methoden, Liste, Abschnitte, Übung -->
+<section id="view-methods" hidden><div id="methodGroups"></div></section>
+
+<section id="view-list" hidden>
+<nav class="switch" id="listTabs" aria-label="Suren oder Juz"><a id="tabSuras">Suren</a><a id="tabJuz">Juz</a></nav>
 <input type="search" id="search" aria-label="Sure suchen" placeholder="Suchen, z. B. Nas oder 114" autocomplete="off">
 <div class="list" id="list"></div>
 <p class="note" id="empty" hidden>Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.</p>
 </section>
 
-<!-- STATISTIK -->
-<section id="statistics" hidden aria-label="Statistik">
-<p id="noStats">Hier siehst du deinen Fortschritt, sobald du die erste Runde geschafft hast.</p>
-<div id="statsBody">
-<div class="figures" id="figures"></div>
-<div class="panel"><h2>Letzte 14 Tage</h2><p id="dayText" role="status"></p><div id="days"></div><p class="note" id="goalLine"></p></div>
-<div class="panel"><h2>Wie fest sitzt es?</h2><div class="bar" id="firmness"></div><ul class="legend" id="firmnessText"></ul>
-<p class="note">„Sitzt“ heißt Stufe 4 oder höher. Dahin kommst du nur mit freiem Aufsagen.</p></div>
-<div class="panel" id="hardBox"><h2>Schwierige Verse</h2><div class="list" id="hardList"></div></div>
+<section id="view-sections" hidden>
+<div class="panel"><div class="lead"><span id="sectionsIcon"></span><p><span id="sectionsText"></span><br><b id="sectionsDone"></b></p></div>
+<i class="thin" id="sectionsBar"></i>
+<a class="action wide" id="sectionsStart"></a>
+<p class="links"><a id="sectionsListen">Vorher anhören</a><a id="sectionsNotes">Notizen</a></p></div>
+<p class="note" id="sectionsHint" hidden>Du sagst alles bis zum Ende der Sure am Stück auf. Wähle, wo du anfängst. Aufhören kannst du jederzeit.</p>
+<div class="list" id="sections"></div>
+</section>
+
+<section id="view-exercise" hidden>
+<div class="exerciseBar"><button id="close" aria-label="Übung beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><progress id="done" value="0" max="5" aria-label="Fortschritt"></progress><span id="count"></span></div>
+<p class="note place"><b id="exerciseName"></b> · <span id="exercisePlace"></span></p>
+<p id="exerciseTask"></p>
+<div id="exercise"></div>
+<div id="sheet" hidden><p id="sheetText" role="status"></p><button class="action" id="sheetNext">Weiter</button></div>
+</section>
+
+<!-- ANHÖREN -->
+<section id="view-listen" hidden>
+<div class="panel player">
+<label>Rezitator<select id="reciter"></select></label>
+<div class="controls"><button id="previousVerse" aria-label="Vorheriger Vers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14l-9-7zM6 5v14"/></svg></button><button id="listen" aria-label="Abspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="iconPlay" d="M8 5v14l11-7z"/><path class="iconPause" d="M8 5v14M16 5v14"/></svg></button><button id="nextVerse" aria-label="Nächster Vers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l9-7zM18 5v14"/></svg></button><button id="stop" aria-label="Stopp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button></div>
+<p id="verseNow" role="status"></p>
+<div class="fields"><label>Von<select id="range-from"></select></label><label>Bis<select id="range-to"></select></label></div>
+<details><summary>Zum Auswendiglernen einstellen</summary><div class="fields">
+<label>Jeden Vers<select id="repeat"><option value="1">1 Mal</option><option value="2">2 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="10">10 Mal</option></select></label><label>Ganzer Bereich<select id="rounds"><option value="1">1 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="0">endlos</option></select></label><label>Nachsprechen<select id="gap"><option value="0">ohne Pause</option><option value="1">mit Pause</option><option value="1.5">lange Pause</option></select></label><label>Tempo<select id="speed"><option value="0.75">langsam</option><option value="1">normal</option><option value="1.25">schneller</option></select></label></div>
+<p class="note">Die Nachsprechpause ist so lang wie der Vers.</p></details>
+</div>
+<p class="note">Tippe einen Vers an, um dort zu starten.</p>
+<ol id="ordered"></ol>
+<p class="note">Der Ton kommt von <a href="https://www.mp3quran.net/">mp3quran.net</a> und braucht Internet. Erst beim Abspielen verbindet sich dein Gerät dorthin und überträgt wie bei jedem Seitenaufruf deine IP-Adresse. <a id="reference">Sure auf Quran.com nachlesen</a></p>
+</section>
+
+<!-- AKTUELLER STAND -->
+<section id="view-state" hidden>
+<div class="panel"><h2 id="dueHeading"></h2><p id="dueText"></p><button class="action wide" id="dueStart">Jetzt wiederholen</button><div class="list" id="dueList"></div></div>
+<div id="freshBox"><h2>Als Nächstes neu</h2><div id="fresh"></div></div>
+<div class="panel" id="comingBox"><h2>Die nächsten 7 Tage</h2><ul class="lines" id="coming"></ul></div>
+<div id="stateBody">
+<div class="panel"><h2>Wie fest sitzt es?</h2><p id="totalText"></p><div class="bar" id="firmness"></div><ul class="legend" id="firmnessText"></ul><p class="note">„Sitzt“ heißt Stufe 4 oder höher. Dahin kommst du nur mit freiem Aufsagen.</p></div>
 <div class="panel"><h2>Deine Suren</h2><div id="suraBars"></div></div>
 <div class="panel"><h2>30 Juz</h2><div id="juzGrid"></div></div>
-<div class="panel" id="methodStats"><h2>Methoden</h2><table><thead><tr><th scope="col">Methode</th><th scope="col">Runden</th><th scope="col">Sofort richtig</th></tr></thead><tbody id="methodRows"></tbody></table></div>
 </div>
 </section>
 
-<!-- MEHR -->
-<section id="more" hidden aria-label="Mehr">
+<!-- STATISTIK -->
+<section id="view-statistics" hidden>
+<p class="panel" id="noStats">Hier siehst du deine Zahlen, sobald du die erste Runde geschafft hast.</p>
+<div id="statsBody">
+<div class="figures" id="figures"></div>
+<div class="panel"><h2>Letzte 14 Tage</h2><p id="dayText" role="status"></p><div id="days"></div><p class="note" id="goalLine"></p></div>
+<div class="panel"><h2>Etappenziele</h2><ul id="milestones"></ul></div>
+<div class="panel" id="hardBox"><h2>Schwierige Verse</h2><div class="list" id="hardList"></div></div>
+<div class="panel"><h2>Methoden</h2><table><thead><tr><th scope="col">Methode</th><th scope="col">Runden</th><th scope="col">Sofort richtig</th></tr></thead><tbody id="methodRows"></tbody></table></div>
+</div>
+</section>
+
+<!-- NOTIZEN -->
+<section id="view-notes" hidden>
+<a class="action wide" id="newNote">Neue Notiz</a>
+<input type="search" id="noteSearch" aria-label="Notizen durchsuchen" placeholder="Notizen durchsuchen" autocomplete="off">
+<div class="list" id="noteList"></div>
+<p class="note" id="noNotes"></p>
+</section>
+<section id="view-note" hidden>
+<div class="fields"><label>Sure<select id="noteSura"><option value="0">Allgemein</option></select></label><label id="noteVerseBox">Vers<select id="noteVerse"></select></label></div>
+<p class="verse" id="noteQuote"></p>
+<textarea id="noteText" rows="9" aria-label="Notiz" placeholder="Zum Beispiel: Vers 3 und 5 sind gleich, dazwischen steht „ʿabattum“."></textarea>
+<p class="note" id="noteState" role="status"></p>
+<div class="stack"><button class="action" id="noteDone">Fertig</button><button class="action secondary" id="noteDelete">Notiz löschen</button></div>
+</section>
+
+<!-- EINSTELLUNGEN UND HILFE -->
+<section id="view-mehr" hidden>
 <div class="panel"><h2>Aussehen und Ziel</h2><div class="fields">
 <label>Farben<select id="set-theme"><option value="auto">wie das Gerät</option><option value="hell">Grün</option><option value="sand">Sand</option><option value="nacht">Nacht</option></select></label>
 <label>Schriftgröße<select id="set-size"><option value="1">normal</option><option value="1.15">groß</option><option value="1.3">sehr groß</option></select></label>
 <label>Tagesziel<select id="set-goal"><option value="5">5 Verse</option><option value="10">10 Verse</option><option value="20">20 Verse</option><option value="40">40 Verse</option></select></label>
-</div></div>
-<div class="panel"><h2>So liest du die Umschrift</h2><table id="letters"><tbody>
+</div><label class="check"><input type="checkbox" id="aloud">Bei „Reihenfolge“ richtige Karten vorlesen (braucht Internet)</label></div>
+<div class="panel"><h2>So lernst du einen Abschnitt</h2><ol>
+<li><b>Anhören:</b> mehrmals hören und leise mitsprechen.</li>
+<li><b>Erkennen:</b> mit Reihenfolge, Paare oder Hören anfangen.</li>
+<li><b>Erinnern:</b> mit Nächster Vers, Lücken und Vers bauen festigen.</li>
+<li><b>Können:</b> frei aufsagen, am Ende die ganze Sure.</li>
+<li><b>Wiederholen:</b> Unter „Aktueller Stand“ steht, was wann dran ist.</li></ol></div>
+<div class="panel"><h2>So liest du die Umschrift</h2><div class="panel"><h2>So liest du die Umschrift</h2><table id="letters"><tbody>
 <tr><td>ā ī ū</td><td>langer Vokal</td></tr>
 <tr><td>ʿ</td><td>ʿAin: gepresster Laut tief aus der Kehle</td></tr>
 <tr><td>ʾ</td><td>Hamza: kurzer Stopp wie in „be-achten“</td></tr>
@@ -79,59 +133,33 @@ document.documentElement.dataset.theme ||= 'auto';
 <tr><td>t·h</td><td>der Punkt trennt: t und h einzeln sprechen</td></tr>
 <tr><td>mir rabbihim</td><td>Angleichung (Tajwīd): geschrieben, wie es klingt, hier für „min rabbihim“</td></tr>
 </tbody></table><p class="note">Am besten hörst du die Laute bei einer Lehrkraft oder in einer Aufnahme.</p></div>
+<p class="note">Am besten hörst du die Laute bei einer Lehrkraft oder in einer Aufnahme.</p></div>
 <div class="panel"><h2>So zählt die Seite</h2><ul>
-<li>Jeder Abschnitt steigt von Stufe 0 bis 6. Dafür darfst du höchstens einen Vers nicht sofort wissen, bei weniger als vier Versen keinen.</li>
-<li>Eine Stufe steigt nur am Wiederholungstag. Mehrmals am selben Tag üben hilft dir, zählt aber nicht doppelt.</li>
-<li>Bis Stufe 3 reicht jede Methode. Danach zählt nur noch das Aufsagen.</li>
-<li>Klappt eine Wiederholung nicht, geht es zwei Stufen zurück und morgen weiter.</li>
-</ul></div>
-<div class="panel"><h2>Sicherung</h2><p>Dein Lernstand liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel vor einem Handywechsel.</p>
-<button class="action" id="export">Sicherung speichern</button><label class="action secondary file">Sicherung laden<input type="file" id="import" accept="application/json,.json"></label><p id="backupText" role="status"></p></div>
+<li>Jeder Abschnitt steigt von Stufe 0 bis 6. Die Pausen werden dabei länger: 1, 3, 7, 14, 30, 60 Tage.</li>
+<li>Geschafft heißt: höchstens ein Vers nicht sofort gewusst, bei weniger als vier Versen keiner.</li>
+<li>Eine Stufe steigt nur am Wiederholungstag. Öfter üben hilft dir, zählt aber nicht doppelt.</li>
+<li>Bis Stufe 3 reicht jede Methode. Danach zählt nur noch „Aufsagen“ oder „Ganze Sure“.</li>
+<li>Klappt eine Wiederholung nicht, geht es bis zu zwei Stufen zurück und morgen weiter.</li></ul></div>
+<div class="panel"><h2>Sicherung</h2><p>Lernstand und Notizen liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel vor einem Handywechsel.</p>
+<div class="stack"><button class="action" id="export">Sicherung speichern</button><label class="action secondary file">Sicherung laden<input type="file" id="import" accept="application/json,.json"></label></div><p id="backupText" role="status"></p></div>
 <p class="note">Kostenlos und ohne Werbung. Quellen und Code stehen auf <a href="https://github.com/Memo44z/verskarten">GitHub</a>.</p>
 </section>
-
-<!-- ÜBEN -->
-<section id="practice" hidden aria-labelledby="heading">
-<a class="back" id="back" href="#suren">‹ Suren</a>
-<label class="picker">Sure wählen<select id="sura"></select></label>
-<nav class="pills" aria-label="Versbereich wählen" id="blocks"></nav>
-<div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
-<p class="note" id="level"></p>
-<nav class="pills strip" aria-label="Lernmethode wählen" id="methodTabs"></nav>
-<p id="task"></p>
-<div class="listen" id="listenBox" role="group" aria-label="Anhören">
-<select id="reciter" aria-label="Rezitator wählen"></select>
-<div class="controls"><button class="action" id="listen">▶ Anhören</button><button class="action secondary" id="previousVerse" aria-label="Vorheriger Vers" hidden>‹</button><button class="action secondary" id="nextVerse" aria-label="Nächster Vers" hidden>›</button><button class="action secondary" id="stop" hidden>Stopp</button></div>
-<p id="verseNow"></p>
-<p class="note" style="margin:10px 0 0">Ton von <a href="https://www.mp3quran.net/">mp3quran.net</a>, lädt erst beim Antippen.</p>
-<details><summary>Zum Auswendiglernen einstellen</summary>
-<div class="fields">
-<label>Jeden Vers<select id="repeat"><option value="1">1 Mal</option><option value="2">2 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="10">10 Mal</option></select></label>
-<label>Ganzer Abschnitt<select id="rounds"><option value="1">1 Mal</option><option value="3">3 Mal</option><option value="5">5 Mal</option><option value="0">endlos</option></select></label>
-<label>Nachsprechen<select id="gap"><option value="0">ohne Pause</option><option value="1">mit Pause</option><option value="1.5">lange Pause</option></select></label>
-<label>Tempo<select id="speed"><option value="0.75">langsam</option><option value="1">normal</option><option value="1.25">schneller</option></select></label>
-</div>
-<label class="check"><input type="checkbox" id="aloud">Richtig angetippte Karte vorlesen</label>
-<p class="note">Die Nachsprechpause ist so lang wie der Vers. Anhören braucht Internet: Dein Gerät verbindet sich dafür mit mp3quran.net und überträgt wie bei jedem Seitenaufruf deine IP-Adresse.</p>
-</details></div>
-<div id="exercise"></div>
-<p role="status" id="feedback"></p>
-<button class="action secondary" id="retry">Neu mischen</button>
-<div class="panel" id="result" hidden><h2 id="resultHeading" tabindex="-1"></h2><p id="resultText"></p><div id="resultButtons"></div></div>
-<details id="help"><summary>Verse der Reihe nach lernen</summary><ol id="ordered"></ol></details>
-<p><a id="reference" href="https://quran.com/114">Verse auf Quran.com nachlesen</a></p>
-</section>
 </main>
+
 <nav id="tabs" aria-label="Hauptbereiche">
-<a href="#" data-page="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Menü</a>
-<a href="#suren" data-page="lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zm0 0v13"/></svg>Suren</a>
-<a href="#statistik" data-page="statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Statistik</a>
-<a href="#mehr" data-page="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Mehr</a>
+<a href="#" data-page="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+<a href="#lernen" data-page="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5M21 9v5"/></svg>Lernen</a>
+<a href="#stand" data-page="stand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>Stand</a>
+<a href="#statistik" data-page="statistik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Statistik</a>
+<a href="#notizen" data-page="notizen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5"/></svg>Notizen</a>
 </nav>
-<script src="suren.js?v=2"></script>
-<script src="lernen.js?v=2"></script>
-<script src="anhoeren.js?v=2"></script>
-<script src="methoden.js?v=2"></script>
-<script src="seiten.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="suren.js?v=3"></script>
+<script src="werkzeug.js?v=3"></script>
+<script src="lernen.js?v=3"></script>
+<script src="anhoeren.js?v=3"></script>
+<script src="methoden.js?v=3"></script>
+<script src="notizen.js?v=3"></script>
+<script src="statistik.js?v=3"></script>
+<script src="seiten.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </html>

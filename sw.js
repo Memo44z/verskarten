@@ -2,11 +2,12 @@
 // Mit Internet holt er die neueste Version und legt eine Kopie ab.
 // Ohne Internet zeigt er die abgelegte Kopie.
 //
-// ?v=2 ist die Versionsnummer. Bei größeren Umbauten hier und in index.html hochzählen,
+// ?v=3 ist die Versionsnummer. Bei größeren Umbauten hier und in index.html hochzählen,
 // damit bei langsamem Internet nie alte und neue Dateien gemischt werden.
-const CACHE = 'verskarten-v2';
+const CACHE = 'verskarten-v3';
 const FILES = [
-  './', 'style.css?v=2', 'suren.js?v=2', 'lernen.js?v=2', 'anhoeren.js?v=2', 'methoden.js?v=2', 'seiten.js?v=2', 'app.js?v=2',
+  './', 'style.css?v=3', 'suren.js?v=3', 'werkzeug.js?v=3', 'lernen.js?v=3', 'anhoeren.js?v=3',
+  'methoden.js?v=3', 'notizen.js?v=3', 'statistik.js?v=3', 'seiten.js?v=3', 'app.js?v=3',
   'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
 ];
 

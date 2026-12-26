@@ -15,7 +15,10 @@ const reciters = [
   {id: 51, folder: 'abdulbasit-abdulsamad/r3', name: 'Abdulbasit Abdussamad'},
   {id: 107, folder: 'muhammad-minshawi/r1', name: 'Muhammad al-Minschawi'},
   {id: 113, folder: 'mahmoud-husary/r1', name: 'Mahmud al-Husary'},
-  {id: 283, folder: 'mahmoud-husary/r6', name: 'Mahmud al-Husary, langsam mit Pausen'},
+  {id: 125, folder: 'maher-muaiqly/r3', name: 'Maher al-Muaiqly', style: 'Mudschawwad: langsam und melodisch'},
+  {id: 49, folder: 'abdulbasit-abdulsamad/r1', name: 'Abdulbasit Abdussamad', style: 'Mudschawwad: langsam und melodisch'},
+  {id: 114, folder: 'mahmoud-husary/r2', name: 'Mahmud al-Husary', style: 'Mudschawwad: langsam und melodisch'},
+  {id: 283, folder: 'mahmoud-husary/r6', name: 'Mahmud al-Husary', style: 'Muʿallim: mit Pausen zum Nachsprechen'},
 ];
 
 // 2. EINSTELLUNGEN: Werden wie der Lernfortschritt nur auf deinem Gerät gespeichert.
@@ -62,11 +65,11 @@ let playing = null; // {verses, index, repeat, round, timings, part, status …}
 let timer;
 
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
-async function play(verses, {from = verses[0], once = false, secret = false} = {}) {
+async function play(s, verses, {from = verses[0], once = false, secret = false} = {}) {
   stop();
   const reciter = reciters.find(r => r.id === listen.reciter);
-  const mine = playing = {verses, once, secret, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura, reciter};
-  const source = 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(sura.number).padStart(3, '0') + '.mp3';
+  const mine = playing = {verses, once, secret, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
+  const source = 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(s.number).padStart(3, '0') + '.mp3';
   if (audio.src !== source || audio.error) audio.src = source; // nach einem Fehler neu laden
   // Das iPhone erlaubt Ton nur direkt beim Antippen. Darum starten wir sofort, aber stumm,
   // und schalten den Ton ein, sobald wir an der richtigen Stelle sind.
@@ -74,7 +77,7 @@ async function play(verses, {from = verses[0], once = false, secret = false} = {
   const started = audio.play();
   showPlayer();
   try {
-    const [timings] = await Promise.all([loadTimings(reciter, sura.number), started]);
+    const [timings] = await Promise.all([loadTimings(reciter, s.number), started]);
     if (playing !== mine) return;
     mine.timings = timings;
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme einzeln vorkommt.
@@ -86,9 +89,9 @@ async function play(verses, {from = verses[0], once = false, secret = false} = {
   } catch (error) {
     if (playing !== mine) return;
     stop();
-    element('verseNow').textContent = error.name === 'NotAllowedError' ? 'Tippe noch einmal auf „Anhören“.'
+    say(error.name === 'NotAllowedError' ? 'Tippe noch einmal auf Abspielen.'
       : navigator.onLine ? 'Die Aufnahme lässt sich gerade nicht laden. Versuch es später oder mit einem anderen Rezitator.'
-      : 'Zum Anhören brauchst du Internet. Üben geht auch offline.';
+      : 'Dafür brauchst du Internet. Die anderen Methoden gehen auch offline.');
   }
 }
 // Spielt den aktuellen Vers. jump = an den Anfang springen, sonst läuft die Aufnahme einfach weiter.
@@ -149,7 +152,7 @@ function stop() {
   showPlayer();
 }
 function toggle() {
-  if (!playing) return play(sectionVerses());
+  if (!playing) return play(listenTo.sura, listenRange());
   if (playing.status === 'loading') return stop();
   if (playing.status === 'paused') {
     // Mitten im Vers einfach weiterspielen. Nach einer Nachsprechpause neu ansetzen.
@@ -165,38 +168,80 @@ function skip(step) {
   playing.repeat = 1;
   playPart(true);
 }
-function sectionVerses() {
-  const first = state.block * width + 1;
-  return Array.from({length: blockSize(state.block)}, (_,i) => first + i);
-}
-
 // 5. ANZEIGE
+// Meldungen erscheinen im Bereich „Anhören“ und in der Übung „Hören“.
+function say(text) {
+  for (const id of ['verseNow', 'hearState']) if (element(id)) element(id).textContent = text;
+}
 function showPlayer() {
   const status = playing ? playing.status : 'off';
   const active = status === 'playing' || status === 'gap' || status === 'loading';
-  element('listen').textContent = active ? '❚❚ Pause' : status === 'paused' ? '▶ Weiter' : '▶ Anhören';
-  element('previousVerse').hidden = element('nextVerse').hidden = element('stop').hidden = !playing;
-  document.querySelectorAll('#ordered li').forEach(item => item.classList.remove('heard'));
-  if (!playing) { element('verseNow').textContent = ''; return; }
-  if (status === 'loading') { element('verseNow').textContent = 'Wird geladen …'; return; }
+  element('listen').classList.toggle('on', active);
+  element('listen').setAttribute('aria-label', active ? 'Pause' : 'Abspielen');
+  element('previousVerse').disabled = element('nextVerse').disabled = element('stop').disabled = !playing;
+  for (const item of element('ordered').children) item.classList.remove('heard');
+  if (!playing) return say('');
+  if (status === 'loading') return say('Wird geladen …');
   const verse = playing.verses[playing.index];
   const label = playing.secret ? 'Welcher Vers ist das?' : verse === 0 ? 'Basmala' : 'Vers ' + verse;
   const extra = [];
   if (verse !== 0 && listen.repeat > 1 && !playing.once) extra.push(playing.repeat + '. von ' + listen.repeat + ' Mal');
   if (listen.rounds !== 1 && !playing.once) extra.push('Runde ' + playing.round);
   if (status === 'gap') extra.push('jetzt du');
-  element('verseNow').textContent = [label, ...extra].join(' · ') + (verse && !playing.secret && !textHidden() ? '\n' + playing.sura.verses[verse - 1] : '');
-  const item = element('ordered').children[verse - state.block * width - 1];
-  if (verse && item && !playing.secret) item.classList.add('heard');
+  say([label, ...extra].join(' · '));
+  const item = element('ordered').children[verse - 1];
+  if (verse && item && !playing.secret) {
+    item.classList.add('heard');
+    if (playing.shown !== verse) item.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    playing.shown = verse;
+  }
   // Titel und Tasten auf dem Sperrbildschirm
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
     navigator.mediaSession.metadata = new MediaMetadata({title: playing.sura.name + ' · ' + label, artist: playing.reciter.name, album: 'Verskarten'});
   }
 }
 
-// 6. VERBINDEN: Wird einmal beim Start der Seite aufgerufen.
+// 6. BEREICH „ANHÖREN“: Sure öffnen und Verse von … bis … wählen
+let listenTo = {sura: suras[113], from: 1, to: 6};
+function listenRange() { return Array.from({length: listenTo.to - listenTo.from + 1}, (_, i) => listenTo.from + i); }
+function showListen(s, from = 1, to = s.verses.length) {
+  listenTo = {sura: s, from, to};
+  for (const key of ['from', 'to']) {
+    const select = element('range-' + key);
+    select.replaceChildren(...s.verses.map((_, i) => new Option('Vers ' + (i + 1), i + 1)));
+    select.value = listenTo[key];
+    select.onchange = () => {
+      stop();
+      listenTo[key] = Number(select.value);
+      // „bis“ darf nicht vor „von“ liegen. Dann rückt die andere Grenze mit.
+      if (listenTo.from > listenTo.to) listenTo[key === 'from' ? 'to' : 'from'] = listenTo[key];
+      showRange();
+    };
+  }
+  element('ordered').replaceChildren(...s.verses.map((text, i) => make('li', {}, make('button', {onclick: () => playFrom(i + 1)}, make('b', {}, String(i + 1)), make('span', {}, text)))));
+  showRange();
+  showPlayer();
+}
+function showRange() {
+  element('range-from').value = listenTo.from;
+  element('range-to').value = listenTo.to;
+  [...element('ordered').children].forEach((item, i) => item.classList.toggle('outside', i + 1 < listenTo.from || i + 1 > listenTo.to));
+}
+// Tippst du einen Vers an, geht es dort los. Außerhalb des Bereichs wird nur dieser Vers gespielt.
+function playFrom(verse) {
+  const range = listenRange();
+  if (range.includes(verse)) play(listenTo.sura, range, {from: verse});
+  else play(listenTo.sura, [verse]);
+}
+
+// 7. VERBINDEN: Wird einmal beim Start der Seite aufgerufen.
 function setupPlayer() {
-  for (const r of reciters) element('reciter').append(new Option(r.name, r.id));
+  const styles = [...new Set(reciters.map(r => r.style))];
+  for (const style of styles) {
+    const group = make('optgroup', {label: style || 'Murattal: ruhig und gleichmäßig'});
+    group.append(...reciters.filter(r => r.style === style).map(r => new Option(r.name, r.id)));
+    element('reciter').append(group);
+  }
   loadListen();
   for (const key of ['reciter', 'repeat', 'rounds', 'gap', 'speed']) {
     element(key).value = listen[key];
@@ -206,7 +251,7 @@ function setupPlayer() {
       if (key === 'speed') { audio.playbackRate = listen.speed; watch(); }
       else if (key === 'reciter' && playing) {
         // gleich mit der neuen Stimme weiter, beim selben Vers
-        play(playing.verses.filter(v => v !== 0), {from: playing.verses[playing.index] || 1, once: playing.once, secret: playing.secret});
+        play(playing.sura, playing.verses.filter(v => v !== 0), {from: playing.verses[playing.index] || 1, once: playing.once, secret: playing.secret});
       }
       else if (playing && playing.timings) showPlayer();
     };
@@ -221,7 +266,7 @@ function setupPlayer() {
   audio.addEventListener('error', () => {
     if (!playing || playing.status === 'loading') return; // Beim Laden kümmert sich play() darum.
     stop();
-    element('verseNow').textContent = 'Die Verbindung ist abgebrochen. Tippe noch einmal auf „Anhören“.';
+    say('Die Verbindung ist abgebrochen. Tippe noch einmal auf Abspielen.');
   });
   // Pausiert das Gerät selbst (Anruf, Kopfhörer raus), soll der Knopf das auch zeigen.
   audio.addEventListener('pause', () => { if (playing && playing.status === 'playing' && audio.paused && !audio.ended) pause(); });
