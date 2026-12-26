@@ -2,7 +2,7 @@
 // Mit Internet holt er die neueste Version und legt eine Kopie ab.
 // Ohne Internet zeigt er die abgelegte Kopie.
 const CACHE = 'verskarten-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const FILES = ['./', 'suren.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

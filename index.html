@@ -6,44 +6,54 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#152e29;font:1rem/1.5 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:28px 20px 52px}header{background:#173e35;color:#fff;padding:clamp(22px,5vw,40px);border-radius:24px;position:relative;overflow:hidden}header:after{content:"";position:absolute;right:-60px;bottom:-98px;width:210px;height:210px;border-radius:50%;border:1px solid #649486;box-shadow:0 0 0 18px #204a40,0 0 0 19px #527b6f,0 0 0 38px #204a40,0 0 0 39px #527b6f;pointer-events:none}header>*{position:relative;z-index:1}h1{font:normal clamp(3rem,9vw,4.7rem)/1 Georgia,serif;margin:14px 0 12px}header p{margin:0;color:#e3eae4}.sub{font-weight:600;letter-spacing:.04em}h2{font:normal 2rem/1.15 Georgia,serif;margin:0}nav{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 26px}button{font:inherit;cursor:pointer;color:inherit}nav button,.action{border:1px solid #aebfb5;background:transparent;border-radius:30px;padding:8px 13px;min-height:44px}nav button[aria-current=true],.action{color:white;background:#235545;border-color:#235545}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.note{font-size:.94rem;color:#436055}#cards{display:grid;gap:9px}.card{width:100%;display:flex;align-items:center;gap:15px;text-align:left;background:white;border:1px solid #c8d3c9;border-radius:14px;padding:14px 17px;font:1.26rem/1.45 Georgia,serif}.card span:first-child{background:#e8eee8;color:#37594b;border-radius:8px;min-width:32px;text-align:center;padding:4px;font:600 1rem/1.5 system-ui}.card:disabled{background:#e7efe7;color:#335546;opacity:1}.card:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.action{font-weight:600;margin:8px 6px 6px 0}.secondary{background:white;color:#235545}#feedback{min-height:1.5em;margin:12px 0;color:#234c3d;font-weight:600}summary{cursor:pointer;font-weight:600;padding:10px 0}details{margin-top:16px;border-top:1px solid #bfccc2}li{margin:6px 0}a{color:#235545}footer{margin-top:25px;font-size:.92rem}button[hidden]{display:none}.picker{display:block;margin:20px 0 0;font-weight:600}.picker select{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 12px;font:inherit;font-weight:400;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}select:focus-visible{outline:3px solid #ab6700;outline-offset:2px}.covered span:last-child{color:#436055;font:1rem/1.5 system-ui,sans-serif}#storage{border-left:4px solid #ab6700;padding-left:12px}
+[hidden]{display:none!important}.back{display:inline-block;min-height:44px;padding:9px 0;margin:0 0 6px;font-weight:600;text-decoration:none}a:focus-visible,input:focus-visible{outline:3px solid #ab6700;outline-offset:2px}
+.strip{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 10px}.strip button{flex:none}
+.list{display:grid;gap:9px}.row{display:flex;align-items:center;gap:15px;min-height:64px;padding:11px 17px;background:white;border:1px solid #c8d3c9;border-radius:14px;color:inherit;text-decoration:none}.row b{flex:none;min-width:42px;padding:4px;border-radius:8px;background:#e8eee8;color:#37594b;text-align:center;font-weight:600}.row span{flex:1;min-width:0;font:1.26rem/1.3 Georgia,serif}.row small{display:block;font:.94rem/1.4 system-ui,sans-serif;color:#436055}.row em{flex:none;font-style:normal;font-size:.94rem;color:#234c3d;font-weight:600}
+#continue{margin-top:20px;background:#235545;border-color:#235545;color:white}#continue small{color:#e3eae4}
+#search{display:block;width:100%;min-height:48px;margin:0 0 14px;padding:8px 14px;font:inherit;color:inherit;background:white;border:1px solid #aebfb5;border-radius:14px}#search::placeholder{color:#5b7469;opacity:1}
+#feedback:not(:empty){position:sticky;bottom:0;padding:10px 0;background:#f4f6f1}#letters td{padding:5px 14px 5px 0;vertical-align:top}#letters td:first-child{white-space:nowrap;font:1.15rem/1.4 Georgia,serif}
 </style>
 <main><header><p class="sub" id="number"></p><h1 id="name"></h1><p id="summary"></p></header>
-<label class="picker">Sure wählen<select id="sura"></select></label>
 <p class="note" id="storage" hidden>Dein Browser speichert den Fortschritt hier gerade nicht. Üben kannst du trotzdem.</p>
+
+<section id="home" hidden aria-label="Übersicht">
+<a class="row" id="continue" hidden></a>
+<nav aria-label="Kategorie wählen"><button id="tabSuras">Suren</button><button id="tabJuz">Juz</button></nav>
+<a class="back" id="allJuz" href="#juz" hidden>‹ Alle Juz</a>
+<input type="search" id="search" aria-label="Sure suchen" placeholder="Suchen, z. B. Nas oder 114" autocomplete="off">
+<div class="list" id="list"></div>
+<p class="note" id="empty" hidden>Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.</p>
+<details><summary>So liest du die Umschrift</summary><table id="letters"><tbody>
+<tr><td>ā ī ū</td><td>langer Vokal</td></tr>
+<tr><td>ʿ</td><td>ʿAin: gepresster Laut tief aus der Kehle</td></tr>
+<tr><td>ʾ</td><td>Hamza: kurzer Stopp wie in „be-achten“</td></tr>
+<tr><td>ḥ</td><td>scharf gehauchtes h</td></tr>
+<tr><td>kh / gh</td><td>wie „ch“ in „Bach“ / wie ein nicht gerolltes „r“</td></tr>
+<tr><td>th / dh</td><td>wie englisch „think“ / „this“</td></tr>
+<tr><td>j</td><td>wie „dsch“ in „Dschungel“</td></tr>
+<tr><td>z / s</td><td>weiches s wie in „Sonne“ / scharfes s wie in „Haus“</td></tr>
+<tr><td>w / y</td><td>wie englisch „we“ / „yes“</td></tr>
+<tr><td>q</td><td>k ganz hinten im Rachen</td></tr>
+<tr><td>ṣ ḍ ṭ ẓ</td><td>dumpfe, kräftige Laute</td></tr>
+<tr><td>t·h</td><td>der Punkt trennt: t und h einzeln sprechen</td></tr>
+<tr><td>mir rabbihim</td><td>Angleichung (Tajwīd): geschrieben, wie es klingt, hier für „min rabbihim“</td></tr>
+</tbody></table><p class="note">Am besten hörst du die Laute bei einer Lehrkraft oder in einer Aufnahme.</p></details>
+</section>
+<div id="practice" hidden>
+<a class="back" id="back" href="#">‹ Übersicht</a>
+<label class="picker" style="margin-top:0">Sure wählen<select id="sura"></select></label>
 <nav aria-label="Versbereich wählen" id="blocks"></nav>
 <section aria-labelledby="heading"><div class="top"><h2 id="heading"></h2><span class="note" id="count"></span></div>
 <p id="task"></p>
 <div id="cards"></div><p role="status" id="feedback"></p>
 <button class="action" id="learned" hidden>Ich kann den Vers auswendig</button><button class="action" id="next" hidden></button><button class="action secondary" id="retry">Neu mischen</button>
 <details id="help"><summary>Verse der Reihe nach lernen</summary><ol id="ordered"></ol></details>
-</section><footer><a id="reference" href="https://quran.com/89">Verse auf Quran.com nachlesen und anhören</a></footer></main>
+</section></div><footer id="footer"><a id="reference" href="https://quran.com/89">Verse auf Quran.com nachlesen und anhören</a></footer></main>
+<script src="suren.js"></script>
 <script>
 'use strict';
 
-// 1. DATEN: Jede Sure ist ein Objekt { ... } in dieser Liste.
-// Neue Sure? Einen Block kopieren und id, number, name und verses anpassen.
-// Die id gehört zum gespeicherten Fortschritt: später nicht mehr ändern.
-// Die Umschrift gibt die Versenden mit einer Lesepause wieder.
-const suras = [
-  {
-    id: 'al-fajr', number: 89, name: 'Al-Fajr',
-    verses: [
-      'Wal-fajr', 'Wa layālin ʿaschr', 'Wasch-schafʿi wal-watr', 'Wal-laili idhā yasr', 'Hal fī dhālika qasamul-lidhī ḥijr',
-      'Alam tara kaifa faʿala rabbuka biʿād', 'Irama dhātil-ʿimād', 'Allatī lam yukhlaq mithluhā fil-bilād', 'Wa thamūdal-ladhīna jābuṣ-ṣakhra bil-wād', 'Wa firʿauna dhil-autād',
-      'Alladhīna ṭaghau fil-bilād', 'Fa-aktharū fīhal-fasād', 'Fa-ṣabba ʿalaihim rabbuka sauṭa ʿadhāb', 'Inna rabbaka labil-mirṣād', 'Fa-ammal-insānu idhā mabtalāhu rabbuhū fa-akramahū wa naʿʿamahū fa-yaqūlu rabbī akraman',
-      'Wa ammā idhā mabtalāhu faqadara ʿalaihi rizqahū fa-yaqūlu rabbī ahānan', 'Kallā bal lā tukrimūnal-yatīm', 'Wa lā taḥāḍḍūna ʿalā ṭaʿāmil-miskīn', 'Wa taʾkulūnat-turātha aklal-lammā', 'Wa tuḥibbūnal-māla ḥubban jammā',
-      'Kallā idhā dukkatil-arḍu dakkan dakkā', 'Wa jāʾa rabbuka wal-malaku ṣaffan ṣaffā', 'Wa jīʾa yaumaʾidhim bi-jahannama yaumaʾidhiy yatadhakkarul-insānu wa annā lahudh-dhikrā', 'Yaqūlu yā laitanī qaddamtu li-ḥayātī', 'Fa-yaumaʾidhil-lā yuʿadhdhibu ʿadhābahū aḥad',
-      'Wa lā yūthiqu wathāqahū aḥad', 'Yā ayyatuhan-nafsul-muṭmaʾinna', 'Irjiʿī ilā rabbiki rāḍiyatam marḍiyya', 'Fadkhulī fī ʿibādī', 'Wadkhulī jannatī'
-    ]
-  },
-  {
-    id: 'an-nas', number: 114, name: 'An-Nās',
-    verses: [
-      'Qul aʿūdhu bi-rabbin-nās', 'Malikin-nās', 'Ilāhin-nās', 'Min scharril-waswāsil-khannās', 'Alladhī yuwaswisu fī ṣudūrin-nās',
-      'Minal-jinnati wan-nās'
-    ]
-  }
-];
+// 1. DATEN: Die Suren (suras) und Juz-Anfänge (juzStarts) stehen in suren.js.
 const width = 5; // So viele Verse hat ein Abschnitt höchstens.
 const lastSuraKey = 'verskarten.zuletzt';
 const element = id => document.getElementById(id);
@@ -54,14 +64,28 @@ let state;           // block = Abschnitt, order = Mischung, solved = richtige K
 let covered = false; // Ist der einzelne Vers gerade verdeckt?
 
 // 3. ABSCHNITTE: Alles wird aus der Verszahl berechnet, darum passt es für jede Sure.
-function blockCount() { return Math.ceil(sura.verses.length / width); }
-function blockSize(block) { return Math.min(width, sura.verses.length - block * width); }
-function range(block) {
+function blockCount(s = sura) { return Math.ceil(s.verses.length / width); }
+function blockSize(block, s = sura) { return Math.min(width, s.verses.length - block * width); }
+function range(block, s = sura) {
   const first = block * width + 1;
-  const last = block * width + blockSize(block);
+  const last = block * width + blockSize(block, s);
   return first === last ? String(first) : first + '–' + last;
 }
-function title(block) { return (blockSize(block) === 1 ? 'Vers ' : 'Verse ') + range(block); }
+function title(block, s = sura) { return (blockSize(block, s) === 1 ? 'Vers ' : 'Verse ') + range(block, s); }
+
+// Ein Juz besteht aus Teilen: {sura, from, to}. Er endet dort, wo der nächste beginnt.
+function juzParts(juz) {
+  const [firstSura, firstVerse] = juzStarts[juz - 1];
+  const [nextSura, nextVerse] = juzStarts[juz] || [suras.length + 1, 1];
+  const parts = [];
+  for (const s of suras) {
+    if (s.number < firstSura || s.number > nextSura) continue;
+    const from = s.number === firstSura ? firstVerse : 1;
+    const to = s.number === nextSura ? nextVerse - 1 : s.verses.length;
+    if (from <= to) parts.push({sura: s, from, to});
+  }
+  return parts;
+}
 
 function newRound(block, done) {
   const order = Array.from({length: blockSize(block)}, (_,i) => i);
@@ -74,42 +98,142 @@ function newRound(block, done) {
 }
 
 // 4. SPEICHERN: Jede Sure hat ihren eigenen Schlüssel, z. B. "verskarten.an-nas.v1".
-function storageKey() { return 'verskarten.' + sura.id + '.v1'; }
+function storageKey(s) { return 'verskarten.' + s.id + '.v1'; }
 function save() {
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(state));
+    localStorage.setItem(storageKey(sura), JSON.stringify(state));
     localStorage.setItem(lastSuraKey, sura.id);
     element('storage').hidden = true;
   } catch { element('storage').hidden = false; }
 }
-function loadRound() {
+// Liest den Stand einer Sure. Ohne gültigen Stand kommt null zurück.
+function readRound(s) {
   try {
-    const s = JSON.parse(localStorage.getItem(storageKey()));
-    if (s && Number.isInteger(s.block) && s.block >= 0 && s.block < blockCount()) {
-      const size = blockSize(s.block);
+    const r = JSON.parse(localStorage.getItem(storageKey(s)));
+    if (r && Number.isInteger(r.block) && r.block >= 0 && r.block < blockCount(s)) {
+      const size = blockSize(r.block, s);
       const expected = Array.from({length: size}, (_,i) => i).join(',');
-      if (Number.isInteger(s.solved) && s.solved >= 0 && s.solved <= size &&
-          Array.isArray(s.order) && [...s.order].sort().join(',') === expected) {
+      if (Number.isInteger(r.solved) && r.solved >= 0 && r.solved <= size &&
+          Array.isArray(r.order) && [...r.order].sort().join(',') === expected) {
         // Ältere Speicherstände kennen "done" noch nicht.
-        const done = Array.isArray(s.done) ? s.done : [];
-        if (s.solved === size && !done.includes(s.block)) done.push(s.block);
-        return {block: s.block, order: s.order, solved: s.solved, done};
+        const done = Array.isArray(r.done) ? r.done : [];
+        if (r.solved === size && !done.includes(r.block)) done.push(r.block);
+        return {block: r.block, order: r.order, solved: r.solved, done};
       }
     }
   } catch {}
-  return newRound(0, []);
+  return null;
 }
 function lastSura() {
   try {
     const id = localStorage.getItem(lastSuraKey);
-    return suras.find(s => s.id === id) || suras[0];
-  } catch { return suras[0]; }
+    return suras.find(s => s.id === id);
+  } catch { return undefined; }
 }
 
-// 5. AKTIONEN: Sure öffnen, Abschnitt starten, Karte antippen.
-function openSura(selected) {
+// 5. WEGWEISER: Der Teil der Adresse nach # bestimmt, was du siehst.
+//    (leer) = Suren, #juz = alle Juz, #juz-30 = ein Juz, #sure-89 = üben, #juz-30-sure-89 = üben und zurück zum Juz
+//    So funktioniert auch die Zurück-Geste auf dem Handy.
+const listPosition = {};
+function route() {
+  const [, juzText, suraText] = location.hash.match(/^#(?:juz-(\d+))?-?(?:sure-(\d+))?$/) || [];
+  const juz = juzStarts[juzText - 1] ? Number(juzText) : 0;
+  const selected = suras[suraText - 1];
+  if (selected) openSura(selected, juz);
+  else showHome(juz || location.hash === '#juz', juz);
+  // Zurück in der Liste? Dann wieder an die Stelle, an der du sie verlassen hast.
+  window.scrollTo(0, selected ? 0 : listPosition[location.hash] || 0);
+}
+
+// 6. HOME-SCREEN: Listen für Suren und Juz.
+function row(target, number, name, info, progress) {
+  const link = document.createElement('a');
+  link.className = 'row';
+  link.href = target;
+  const badge = document.createElement('b');
+  badge.textContent = number;
+  const text = document.createElement('span');
+  const small = document.createElement('small');
+  small.textContent = info;
+  text.append(name, small);
+  link.append(badge, text);
+  if (progress) {
+    const mark = document.createElement('em');
+    mark.textContent = progress;
+    link.append(mark);
+  }
+  return link;
+}
+function progress(s) {
+  const round = readRound(s);
+  if (!round || !round.done.length) return '';
+  return round.done.length === blockCount(s) ? '✓ geschafft' : round.done.length + ' von ' + blockCount(s) + ' ✓';
+}
+// Für die Suche: "An-Nās" wird zu "annas", damit du keine Sonderzeichen tippen musst.
+function plain(text) {
+  return text.normalize('NFD').toLowerCase().replace(/sch/g, 'sh').replace(/[^a-z0-9]/g, '');
+}
+function showHome(juzTab, juz) {
+  element('home').hidden = false;
+  element('practice').hidden = true;
+  element('footer').hidden = true;
+  const parts = juz ? juzParts(juz) : [];
+  const heading = juz ? 'Juz ' + juz : 'Verskarten';
+  document.title = juz ? heading + ' · Verskarten' : heading;
+  element('number').textContent = juz ? 'Verskarten' : 'Quran Vers für Vers lernen';
+  element('name').textContent = heading;
+  element('summary').textContent = juz ? place(parts[0], 'from') + ' bis ' + place(parts[parts.length - 1], 'to') : '114 Suren · 30 Juz';
+  element('tabSuras').setAttribute('aria-current', String(!juzTab));
+  element('tabJuz').setAttribute('aria-current', String(Boolean(juzTab)));
+  element('allJuz').hidden = !juz;
+  element('search').hidden = Boolean(juzTab);
+  element('empty').hidden = true;
+
+  const last = lastSura();
+  element('continue').hidden = !last || Boolean(juz);
+  if (last) {
+    const round = readRound(last);
+    const link = row('#sure-' + last.number, last.number, last.name, 'Weiterlernen' + (round ? ': ' + title(round.block, last) : ''), '');
+    element('continue').href = link.href;
+    element('continue').replaceChildren(...link.childNodes);
+  }
+
+  if (juz) {
+    element('list').replaceChildren(...parts.map(p =>
+      row('#juz-' + juz + '-sure-' + p.sura.number, p.sura.number, p.sura.name, 'Verse ' + p.from + '–' + p.to, progress(p.sura))));
+  } else if (juzTab) {
+    element('list').replaceChildren(...juzStarts.map((_,i) => {
+      const all = juzParts(i + 1);
+      const count = all.length + (all.length === 1 ? ' Sure' : ' Suren');
+      return row('#juz-' + (i + 1), i + 1, i === 29 ? 'Juz ʿAmma' : 'Juz ' + (i + 1), count + ' · ab ' + place(all[0], 'from'), '');
+    }));
+  } else showSuras();
+}
+function place(part, side) { return part.sura.name + ' ' + part[side]; }
+function showSuras() {
+  const query = plain(element('search').value);
+  const found = suras.filter(s => !query || String(s.number) === query || plain(s.name).includes(query));
+  element('list').replaceChildren(...found.map(s =>
+    row('#sure-' + s.number, s.number, s.name, s.verses.length + ' Ayat', progress(s))));
+  element('empty').hidden = found.length > 0;
+}
+
+// 7. ÜBEN: Sure öffnen, Abschnitt starten, Karte antippen.
+function openSura(selected, juz) {
+  element('home').hidden = true;
+  element('practice').hidden = false;
+  element('footer').hidden = false;
+  element('back').href = juz ? '#juz-' + juz : '#';
+  element('back').textContent = juz ? '‹ Juz ' + juz : '‹ Übersicht';
   sura = selected;
-  state = loadRound();
+  state = readRound(sura) || newRound(0, []);
+  const part = juz && juzParts(juz).find(p => p.sura === sura);
+  if (part) {
+    // Aus einem Juz geöffnet: in den passenden Abschnitt springen, falls du gerade woanders bist.
+    const firstBlock = Math.floor((part.from - 1) / width);
+    const lastBlock = Math.floor((part.to - 1) / width);
+    if (state.block < firstBlock || state.block > lastBlock) state = newRound(firstBlock, state.done);
+  }
   covered = false;
   save();
   document.title = sura.name + ' · Verskarten';
@@ -119,12 +243,19 @@ function openSura(selected) {
   element('summary').textContent = sura.verses.length + ' Ayat in ' + blockCount() + (blockCount() === 1 ? ' Lernabschnitt' : ' Lernabschnitten');
   element('help').open = false;
   element('blocks').replaceChildren();
+  element('blocks').className = blockCount() > 12 ? 'strip' : ''; // Lange Suren: seitlich wischen.
   for (let i = 0; i < blockCount(); i++) {
     const button = document.createElement('button');
     button.onclick = () => { if (state.block !== i) start(i); };
     element('blocks').append(button);
   }
   render();
+  showCurrentBlock();
+}
+function showCurrentBlock() {
+  const strip = element('blocks');
+  const button = strip.children[state.block];
+  strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
 }
 function start(block) {
   state = newRound(block, state.done);
@@ -132,6 +263,7 @@ function start(block) {
   save();
   element('help').open = false;
   render();
+  showCurrentBlock();
 }
 function pick(index) {
   if (index !== state.solved) {
@@ -147,7 +279,7 @@ function pick(index) {
   if (!finished) element('feedback').textContent = 'Richtig! Welcher Vers folgt?';
 }
 
-// 6. ANZEIGE: Zeichnet die Seite passend zum Zustand neu.
+// 8. ANZEIGE: Zeichnet die Seite passend zum Zustand neu.
 function render() {
   const offset = state.block * width;
   const size = blockSize(state.block);
@@ -202,14 +334,20 @@ function toggleCover() {
   element('cards').firstChild.focus();
 }
 
-// 7. START: Auswahl füllen, Knöpfe verbinden, zuletzt geübte Sure öffnen.
+// 9. START: Auswahl füllen, Knöpfe verbinden, passende Ansicht zeigen.
 for (const s of suras) element('sura').append(new Option(s.number + ' · ' + s.name, s.id));
-element('sura').onchange = event => openSura(suras.find(s => s.id === event.target.value));
+element('sura').onchange = event => { location.hash = '#sure-' + suras.find(s => s.id === event.target.value).number; };
+element('tabSuras').onclick = () => { location.hash = ''; };
+element('tabJuz').onclick = () => { location.hash = '#juz'; };
+element('search').oninput = showSuras;
+element('list').onclick = () => { listPosition[location.hash] = window.scrollY; };
+history.scrollRestoration = 'manual';
 element('learned').onclick = () => pick(0);
-element('next').onclick = () => start(state.block + 1);
-element('retry').onclick = () => start(state.block);
-openSura(lastSura());
+element('next').onclick = () => { start(state.block + 1); element('heading').scrollIntoView(); };
+element('retry').onclick = () => { start(state.block); element('heading').scrollIntoView(); };
+window.onhashchange = route;
+route();
 
-// 8. OFFLINE: Den Helfer aus sw.js anmelden. Er speichert die Seite auf dem Gerät.
+// 10. OFFLINE: Den Helfer aus sw.js anmelden. Er speichert die Seite auf dem Gerät.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></html>
