@@ -5,9 +5,9 @@ import {unfinishedRun} from '../runde.js';
 import {methods} from '../aufgaben.js';
 import {reciters} from '../anhoeren.js';
 import {saveState, state} from '../speicher.js';
-import {hideHint, isHidden} from '../vorlieben.js';
+import {hideHint, isHidden, prefs} from '../vorlieben.js';
 import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
-import {count, dayName, dayNumber, drawing, icon, make, minutesText, sum} from '../werkzeug.js';
+import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, sum} from '../werkzeug.js';
 import {noteList} from './notizen.js';
 import {row, thin} from './bausteine.js';
 
@@ -37,9 +37,10 @@ function hero(today) {
     const label = dayName(day, {weekday: 'long'}) + ': ' + (day > today ? 'kommt noch' : d.plan ? 'Tagesplan geschafft' : d.rounds ? 'geübt' : saved.includes(day) ? 'Schutztag' : 'nicht geübt');
     return make('li', {class: day === today ? 'today' : ''}, make('span', {class: 'star ' + kind, role: 'img', 'aria-label': label}), make('small', {'aria-hidden': 'true'}, dayName(day, {weekday: 'short'}).slice(0, 2)));
   });
+  const hijri = prefs.hijri !== 'aus' && hijriDate(today, Number(prefs.hijri));
   return make('header', {class: 'hero'},
     make('a', {class: 'gear', href: '#mehr', 'aria-label': 'Einstellungen und Hilfe'}, drawing('mehr')),
-    make('p', {class: 'date'}, dayName(today, {weekday: 'long', day: 'numeric', month: 'long'})),
+    make('p', {class: 'date'}, make('span', {}, dayName(today, {weekday: 'long', day: 'numeric', month: 'long'})), ' ', hijri && make('span', {class: 'hijri'}, hijri)),
     make('h1', {}, 'As-salāmu ʿalaikum'),
     make('div', {class: 'streak'}, drawing('flamme'),
       make('p', {}, make('b', {}, days ? count(days, 'Tag', 'Tage') + ' in Folge' : 'Heute beginnt deine Serie'),

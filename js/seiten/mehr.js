@@ -12,7 +12,7 @@ import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
 
-export const version = '4.0';
+export const version = '4.1';
 const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
@@ -41,7 +41,9 @@ export function morePage(way, go) {
       pref('arabic', 'Arabischer Text', [['an', 'zeigen'], ['aus', 'ausblenden']]),
       pref('meaning', 'Bedeutung auf Deutsch', [['an', 'zeigen'], ['aus', 'ausblenden']]),
       pref('script', 'Schrift in den Übungen', [['umschrift', 'Umschrift'], ['arabisch', 'Arabisch']]),
-      pref('voice', 'Verse in Lektionen vorlesen', [['aus', 'nur beim Antippen'], ['an', 'von selbst']]))),
+      pref('hijri', 'Islamisches Datum', [['0', 'anzeigen'], ['-1', 'anzeigen, 1 Tag früher'], ['1', 'anzeigen, 1 Tag später'], ['aus', 'ausblenden']]),
+      pref('voice', 'Verse in Lektionen vorlesen', [['aus', 'nur beim Antippen'], ['an', 'von selbst']])),
+      make('p', {class: 'note'}, 'Das islamische Datum folgt dem Kalender Umm al-Qura und wechselt hier um Mitternacht. Weicht es von deiner Moschee ab, verschiebe es um einen Tag.')),
     reminderPanel(),
     fold('So lernst du am besten', make('ul', {},
       make('li', {}, make('b', {}, 'Abrufen statt nur lesen: '), 'Sich selbst abzufragen gehört zu den zwei wirksamsten Lernmethoden der Forschung.'),

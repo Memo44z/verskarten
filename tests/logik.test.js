@@ -268,3 +268,12 @@ test('Prüfung: fragt nur Gelerntes, nichts doppelt, und verteilt sich auf die S
     for (const step of steps) assert.equal(step.verses[0], step.verse + 1);
   }
 });
+
+test('Islamisches Datum: bekannte Tage, Verschiebung und Monatswechsel', async () => {
+  const {hijriDate} = await import('../js/werkzeug.js');
+  const day = text => Date.parse(text) / 86400000;
+  assert.equal(hijriDate(day('2026-12-27')), '18. Radschab 1448');
+  assert.equal(hijriDate(day('2027-02-08')), '1. Ramadan 1448');
+  assert.equal(hijriDate(day('2027-02-08'), -1), hijriDate(day('2027-02-07')));
+  for (let d = day('2026-01-01'); d < day('2060-01-01'); d++) assert.match(hijriDate(d), /^([1-9]|[12]\d|30)\. \D+ 1[45]\d\d$/);
+});

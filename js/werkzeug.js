@@ -34,6 +34,17 @@ export function dayNumber(date = new Date()) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
 export const dayName = (day, options) => new Date(day * 86400000).toLocaleDateString('de-DE', {timeZone: 'UTC', ...options});
+// Islamisches Datum nach dem Kalender Umm al-Qura, den der Browser schon kennt.
+// Der Monatsbeginn kann je nach Land abweichen, darum lässt sich das Datum um einen Tag verschieben.
+const hijriMonths = ['Muharram', 'Safar', 'Rabīʿ al-awwal', 'Rabīʿ ath-thānī', 'Dschumādā l-ūlā', 'Dschumādā th-thāniya', 'Radschab', 'Schaʿbān', 'Ramadan', 'Schawwāl', 'Dhū l-Qaʿda', 'Dhū l-Hiddscha'];
+export function hijriDate(day, shift = 0) {
+  try {
+    const format = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'});
+    if (!format.resolvedOptions().calendar.startsWith('islamic')) return ''; // sehr alter Browser: lieber nichts als etwas Falsches
+    const part = Object.fromEntries(format.formatToParts(new Date((day + shift) * 86400000)).map(({type, value}) => [type, parseInt(value, 10)]));
+    return part.day + '. ' + hijriMonths[part.month - 1] + ' ' + part.year;
+  } catch { return ''; }
+}
 export function whenText(day, today = dayNumber()) {
   const days = day - today;
   return days <= 0 ? 'heute' : days === 1 ? 'morgen' : 'in ' + days + ' Tagen';

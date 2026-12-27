@@ -9,9 +9,10 @@ export const choices = {
   script: ['umschrift', 'arabisch'], // Schrift in den Übungen
   arabic: ['an', 'aus'],             // arabischer Text beim Kennenlernen und Anhören
   meaning: ['an', 'aus'],            // Bedeutung auf Deutsch
+  hijri: ['0', '-1', '1', 'aus'],    // islamisches Datum: um wie viele Tage verschoben?
   voice: ['aus', 'an'],              // Verse in Lektionen von selbst vorlesen
 };
-export const prefs = {theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', voice: 'aus', method: 'reihenfolge', hints: []};
+export const prefs = {theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', voice: 'aus', hijri: '0', method: 'reihenfolge', hints: []};
 
 export function loadPrefs() {
   const saved = readStore(key);

@@ -129,12 +129,13 @@ tbody tr+tr>*{border-top:1px solid var(--line)}
 
 /* 6. HEUTE */
 .hero{position:relative;margin:env(safe-area-inset-top) 0 14px;padding:20px 20px 16px;border-radius:28px;overflow:hidden;color:var(--bar-ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='white' stroke-opacity='.09'%3E%3Cpath d='M18 18h36v36H18zM36 10.5 61.5 36 36 61.5 10.5 36z'/%3E%3Cpath d='M36 0v10.5M36 61.5V72M0 36h10.5M61.5 36H72'/%3E%3C/svg%3E") center/72px,linear-gradient(150deg,var(--bar),var(--hero))}
-.hero .date{padding-right:54px;color:var(--bar-muted);font-size:.94rem}
+.hero .date{display:flex;flex-wrap:wrap;gap:0 14px;padding-right:54px;color:var(--bar-muted);font-size:.94rem}
 .hero h1{font-size:clamp(1.8rem,7.4vw,2.6rem);line-height:1.15;margin:2px 0 14px}
 .gear{position:absolute;top:16px;right:14px;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:var(--bar-ink);background:#fff2}
 .streak{display:flex;align-items:center;gap:12px}
 .streak>.drawing{width:46px;height:46px;border-radius:15px;background:#fff2;color:#ffd27a}
 .streak p span{display:block;color:var(--bar-muted);font-size:.94rem}
+.hero .hijri{color:#fff}
 .week{display:flex;justify-content:space-between;gap:4px;max-width:420px;margin:16px 0 0;padding:0;list-style:none}
 .week li{display:grid;justify-items:center;gap:3px;flex:1;margin:0;padding:6px 0 4px;border-radius:12px}
 .week .today{background:#ffffff24}

@@ -255,7 +255,7 @@ const parts = {
     copyApp(folder); await context.addInitScript(inPage); await page.goto(site.url); await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero'));
     const state = await page.evaluate(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
     assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
-    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.includes('verskarten-4.0.0') && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 114; });
+    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 114; });
     for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
     assert.ok(await complete(), 'alle Dateien und Texte liegen offline bereit');
     // unterbrochenes Laden geht beim nächsten Start weiter
