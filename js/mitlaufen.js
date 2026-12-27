@@ -17,7 +17,7 @@ const placeOf = (s, verse) => verse === 0 ? [1, 1] : [s.number, verse]; // Die B
 
 // s = Sure, root = der Teil der Seite, in dem die Verse stehen
 // linesOf(verse) = die Zeilen mit dem Text dieses Verses, arabisch (lang="ar") und Umschrift
-// onWord(teil) = wird bei jedem neuen Wort gerufen
+// onWord(teile) = wird bei jedem neuen Wort gerufen, mit dem Wort in jeder dieser Zeilen
 export function follow(s, root, linesOf, onWord = () => {}) {
   const split = new WeakMap(); // Zeile → ihre Wörter
   let marked = [];
@@ -52,7 +52,7 @@ export function follow(s, root, linesOf, onWord = () => {}) {
     for (const part of marked) part.classList.remove('spoken');
     marked = word ? linesOf(verse).map(line => wordsOf(line, verse)[word - 1]).filter(Boolean) : [];
     for (const part of marked) part.classList.add('spoken');
-    if (marked.length) onWord(marked[0]);
+    if (marked.length) onWord(marked);
   }
   function loop() {
     if (!root.isConnected) return; // Die Seite ist weg, also aufhören.

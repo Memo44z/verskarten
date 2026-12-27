@@ -6,7 +6,7 @@ import {follow} from '../mitlaufen.js';
 import {arabicOf, loadTexts, meaningOf} from '../texte.js';
 import {todaysPlan} from '../plan.js';
 import {prefs, setPref} from '../vorlieben.js';
-import {count, make, rangeText} from '../werkzeug.js';
+import {count, element, make, rangeText} from '../werkzeug.js';
 import {listPage} from './lernen.js';
 
 export function listenPage(way) {
@@ -48,11 +48,29 @@ export function listenPage(way) {
   // Der Vers, der gerade läuft, wird hervorgehoben und ins Bild geholt.
   let shown = -1; // 0 ist die Basmala, -1 heißt: gerade keiner
   let looking = false; // Du hast selbst gescrollt. Dann bleibt die Seite bis zum nächsten Vers stehen.
-  const bring = node => node.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  const space = () => { // der freie Platz zwischen Kopfzeile und Player
+    const upper = Math.max(0, element('bar').getBoundingClientRect().bottom);
+    return {upper, height: element('player').getBoundingClientRect().top - upper};
+  };
+  const bring = node => { // Ist etwas nicht ganz zu sehen, kommt es ins obere Drittel.
+    const {top, height} = node.getBoundingClientRect();
+    const free = space();
+    if (top >= free.upper && top + height <= free.upper + free.height) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({top: top - free.upper - Math.max(8, (free.height - height) / 3), behavior: calm ? 'auto' : 'smooth'});
+  };
+  const verseNode = verse => verse ? list.children[verse - 1] : basmala;
+  // Passt ein langer Vers nicht ins Bild, folgt die Seite dem Wort in der Schrift, mit der du lernst.
+  const followWord = parts => {
+    if (looking || shown < 0) return;
+    const node = verseNode(shown);
+    if (node.offsetHeight <= space().height) return bring(node);
+    bring(parts.find(part => (part.parentNode.lang === 'ar') === (prefs.script === 'arabisch')) || parts[0]);
+  };
   const show = now => {
     const verse = now && now.sura === s && now.status !== 'loading' ? now.verses[now.index] : -1;
     [...list.children].forEach((item, i) => item.classList.toggle('heard', i + 1 === verse));
-    if (verse >= 0 && verse !== shown) { looking = false; bring(verse ? list.children[verse - 1] : basmala); }
+    if (verse >= 0 && verse !== shown) { looking = false; bring(verseNode(verse)); }
     shown = verse;
   };
   const linesOf = verse => [...(verse ? verseButtons[verse - 1] : basmala).querySelectorAll('.arabic, .verse')];
@@ -96,7 +114,7 @@ export function listenPage(way) {
       showRange(true);
       onPlayer(show);
       for (const name of ['wheel', 'touchmove']) list.addEventListener(name, () => { looking = true; }, {passive: true});
-      loadTexts(s, suras[0]).then(() => { showTexts(); follow(s, list, linesOf, word => { if (!looking) bring(word); }); });
+      loadTexts(s, suras[0]).then(() => { showTexts(); follow(s, list, linesOf, followWord); });
     },
   };
 }

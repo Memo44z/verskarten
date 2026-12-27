@@ -280,9 +280,10 @@ test('Islamisches Datum: bekannte Tage, Verschiebung und Monatswechsel', async (
 });
 
 test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden', async () => {
-  const {readTimes} = await import('../js/anhoeren.js');
+  const {readTimes, reciters, verseTimes} = await import('../js/anhoeren.js');
   assert.deepEqual(readTimes('120 60 72 2:45 80').map(t => [t.word, t.start, t.end]), [[1, 1.2, 1.8], [2, 1.8, 2.52], [2, 2.52, 2.97], [3, 2.97, 3.77]]);
   const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+  const counts = {};
   for (const s of suras) {
     const file = String(s.number).padStart(3, '0') + '.json';
     const starts = read('zeiten/umschrift/' + file).map(line => line.split(' ').map(Number));
@@ -292,9 +293,26 @@ test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden',
       // Pausenzeichen sind keine Wörter, und ۞ am Anfang gehört zum ersten Wort.
       const words = ar[i].split(' ').filter(word => /[\u0621-\u064A\u0671]/.test(word));
       assert.equal(list.length, words.length, s.number + ':' + (i + 1));
+      counts[s.number + ':' + (i + 1)] = words.length;
       assert.ok(list[0] === 0 && list.every((at, k) => (k === 0 || at > list[k - 1]) && at < s.verses[i].length), s.number + ':' + (i + 1));
     });
   }
-  const basmala = read('zeiten/basmala.json');
-  for (const lines of Object.values(basmala)) for (const line of Object.values(lines)) assert.equal(readTimes(line).length, 4);
+  // Jede Aufnahme mit Wortzeiten: jeder Vers da, jedes Wort mindestens einmal, alles der Reihe nach
+  let unknown = 0;
+  const withWords = reciters.filter(r => r.words);
+  assert.equal(withWords.length, 12);
+  for (const {id} of withWords) for (const s of suras) {
+    const words = Object.fromEntries(Object.entries(read('zeiten/' + id + '/' + String(s.number).padStart(3, '0') + '.json')).map(([verse, line]) => [verse, readTimes(line)]));
+    s.verses.forEach((_, i) => {
+      const place = id + ' ' + s.number + ':' + (i + 1);
+      const heard = new Set(words[i + 1].map(t => t.word));
+      if (heard.has(0)) { unknown++; assert.equal(heard.size, 1, place); }
+      else { assert.equal(heard.size, counts[s.number + ':' + (i + 1)], place); assert.equal(Math.max(...heard), heard.size, place); }
+      assert.ok(words[i + 1].every(t => t.end > t.start), place);
+    });
+    if (words[0]) assert.ok([1, 4].includes(words[0].length));
+    const list = verseTimes(words);
+    assert.ok(list.every(([, start, end], i) => end > start && (i === 0 || start >= list[i - 1][2] - 0.001)), id + ' ' + s.number);
+  }
+  assert.ok(unknown < 150, unknown + ' Verse ohne Wortzeiten');
 });

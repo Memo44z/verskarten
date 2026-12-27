@@ -253,7 +253,9 @@ const parts = {
     for (let i = 0; i < 40 && await page.evaluate(() => round && !round.finished); i++) { await page.evaluate(() => { const b = [...document.querySelectorAll('.options .card')].find(x => x.textContent === round.question.answer); if (b && !b.disabled) b.click(); }); await page.waitForTimeout(120); }
     await page.evaluate(() => { location.hash = '#notizen/neu-114-2'; }); await page.waitForTimeout(100); await page.fill('#noteText', 'alte Notiz'); await page.evaluate(() => { learned.sections['1-0'] = {level: 4, due: dayNumber() + 9}; writeStore(learnKey, learned); settings.theme = 'sand'; writeStore(settingsKey, settings); }); const old = await page.evaluate(() => JSON.stringify([learned.sections['114-0'], learned.days[dayNumber()]])); assert.match(old, /"level":1/);
     copyApp(folder); await context.addInitScript(inPage); await page.goto(site.url); await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero'));
-    const state = await page.evaluate(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
+    // Beim Umstieg lädt sich die App einmal selbst neu. Trifft die Frage genau diesen Moment, noch einmal fragen.
+    const ask = question => page.evaluate(question).catch(async error => { if (!/context was destroyed/.test(error.message)) throw error; await page.waitForFunction(() => window.app && document.querySelector('.hero')); return page.evaluate(question); });
+    const state = await ask(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
     assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
     const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 114; });
     for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
@@ -288,9 +290,9 @@ const parts = {
   },
   // Player unten und mitlaufende Wörter. Die Zeiten der Wörter sind hier ausgedacht, der Ton ist echt.
   async player({page, url, context}) {
-    await context.route('**/zeiten/118/*.json', r => r.fulfill({json: !r.request().url().endsWith('112.json') ? {} : {1: '760 40 40 40 40', 2: '920 50 50', 3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'}}));
+    await context.route('**/zeiten/118/*.json', r => !r.request().url().endsWith('112.json') ? r.continue() : r.fulfill({json: {0: '32 100 100 200 280', 1: '760 40 40 40 40', 2: '920 50 50', 3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'}}));
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
-    await page.evaluate(async () => { window.A = await import('./js/anhoeren.js'); A.setListen('reciter', 118); A.reciters.find(r => r.id === 118).words = true; });
+    await page.evaluate(async () => { window.A = await import('./js/anhoeren.js'); A.setListen('reciter', 118); });
     assert.ok(await page.locator('#player').isHidden(), 'ohne Auswahl keine Leiste');
     await open(page, '#hoeren/112'); await page.waitForSelector('.verses .arabic'); assert.equal(await text(page, '.playInfo'), 'Verse 1–4'); assert.ok(await page.locator('.playTime input').isDisabled());
     const before = await page.locator('.verses').evaluate(n => [n.offsetHeight, n.textContent]);
@@ -304,6 +306,9 @@ const parts = {
     // Seitenwechsel: läuft weiter, der Name führt zurück; eine andere Sure oder eine Übung beendet es
     await page.evaluate(() => { A.listen.rounds = 0; }); await page.click('.mainPlay'); await open(page, '#stand'); assert.ok(await page.evaluate(() => A.playing && A.playing.status === 'playing')); assert.ok(await page.locator('#player').isVisible()); await page.click('.playName'); await page.waitForTimeout(80); assert.equal(await page.evaluate(() => location.hash), '#hoeren/112/1-4'); assert.equal(await page.locator('.verses .heard').count(), 1);
     await open(page, '#hoeren/113'); assert.equal(await page.evaluate(() => A.playing), null); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await open(page, '#lernen/luecken/113/1-5'); assert.equal(await page.evaluate(() => A.playing), null); assert.ok(await page.locator('#player').isHidden());
+    // Langer Vers: Das Wort in der Umschrift bleibt zwischen Kopfzeile und Player zu sehen.
+    await open(page, '#hoeren/2/255-255'); await page.waitForSelector('.verses .arabic'); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await page.locator('.playTime input').evaluate(n => { n.value = 30; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); await page.waitForTimeout(1500);
+    assert.ok(await page.evaluate(() => { const word = document.querySelector('.verses .verse .spoken').getBoundingClientRect(); return word.top >= document.getElementById('bar').getBoundingClientRect().bottom && word.bottom <= document.getElementById('player').getBoundingClientRect().top; }));
     // Lektion: Auch dort laufen die Wörter mit.
     await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard .arabic'); await page.click('.learnCard .listen'); await page.waitForFunction(() => document.querySelectorAll('.learnCard .spoken').length === 2, null, {timeout: 20000}); assert.ok(await page.locator('#player').isHidden());
   },

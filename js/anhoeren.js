@@ -7,21 +7,22 @@ import {report, reportHeard} from './plan.js';
 import {loadJson, readStore, writeStore} from './werkzeug.js';
 
 // 1. REZITATOREN: id und folder sind die Kennungen bei mp3quran.net, alle in der Lesart Ḥafṣ.
+//    words = Es gibt Zeiten für jedes Wort in zeiten/<id>/. Sonst wird beim Zuhören nur der ganze Vers hervorgehoben.
 const melodic = 'Mudschawwad: langsam und melodisch';
 export const reciters = [
-  {id: 89, folder: 'yasser-dosari/r1', name: 'Yasser ad-Dossari'},
+  {id: 89, folder: 'yasser-dosari/r1', name: 'Yasser ad-Dossari', words: true},
   {id: 97, folder: 'maher-muaiqly/r1', name: 'Maher al-Muaiqly'},
-  {id: 118, folder: 'mishary-alafasy/r1', name: 'Mishary Alafasy'},
-  {id: 52, folder: 'abdulrahman-sudais/r1', name: 'Abdurrahman as-Sudais'},
-  {id: 30, folder: 'saud-shuraim/r1', name: 'Saud asch-Schuraim'},
-  {id: 29, folder: 'saad-ghamdi/r1', name: 'Saad al-Ghamdi'},
-  {id: 83, folder: 'nasser-qatami/r1', name: 'Nasser al-Qatami'},
-  {id: 51, folder: 'abdulbasit-abdulsamad/r3', name: 'Abdulbasit Abdussamad'},
-  {id: 107, folder: 'muhammad-minshawi/r1', name: 'Muhammad al-Minschawi'},
-  {id: 113, folder: 'mahmoud-husary/r1', name: 'Mahmud al-Husary'},
-  {id: 125, folder: 'maher-muaiqly/r3', name: 'Maher al-Muaiqly', style: melodic},
-  {id: 49, folder: 'abdulbasit-abdulsamad/r1', name: 'Abdulbasit Abdussamad', style: melodic},
-  {id: 114, folder: 'mahmoud-husary/r2', name: 'Mahmud al-Husary', style: melodic},
+  {id: 118, folder: 'mishary-alafasy/r1', name: 'Mishary Alafasy', words: true},
+  {id: 52, folder: 'abdulrahman-sudais/r1', name: 'Abdurrahman as-Sudais', words: true},
+  {id: 30, folder: 'saud-shuraim/r1', name: 'Saud asch-Schuraim', words: true},
+  {id: 29, folder: 'saad-ghamdi/r1', name: 'Saad al-Ghamdi', words: true},
+  {id: 83, folder: 'nasser-qatami/r1', name: 'Nasser al-Qatami', words: true},
+  {id: 51, folder: 'abdulbasit-abdulsamad/r3', name: 'Abdulbasit Abdussamad', words: true},
+  {id: 107, folder: 'muhammad-minshawi/r1', name: 'Muhammad al-Minschawi', words: true},
+  {id: 113, folder: 'mahmoud-husary/r1', name: 'Mahmud al-Husary', words: true},
+  {id: 125, folder: 'maher-muaiqly/r3', name: 'Maher al-Muaiqly', style: melodic, words: true},
+  {id: 49, folder: 'abdulbasit-abdulsamad/r1', name: 'Abdulbasit Abdussamad', style: melodic, words: true},
+  {id: 114, folder: 'mahmoud-husary/r2', name: 'Mahmud al-Husary', style: melodic, words: true},
   {id: 283, folder: 'mahmoud-husary/r6', name: 'Mahmud al-Husary', style: 'Muʿallim: mit Pausen zum Nachsprechen'},
 ];
 
@@ -60,30 +61,36 @@ function changed(message = '') { for (const watcher of [...always, ...watchers])
 
 // 4. ZEITMARKEN: Pro Sure gibt es eine Audiodatei und eine Liste [Vers, Anfang, Ende] in Millisekunden.
 //    Vers 0 ist die Basmala. Wiederholt der Rezitator einen Vers, steht er mehrmals in der Liste.
-//    Dazu kommen die Zeiten der einzelnen Wörter, soweit es sie gibt. Sie liegen in zeiten/ in dieser App.
+//    Sie entsteht aus den Zeiten der Wörter in zeiten/. Wo es die nicht gibt, kommt sie von mp3quran.net.
 const timingCache = {};
 async function loadTimings(reciter, number) {
   const key = reciter.id + '/' + number;
   if (!timingCache[key]) {
-    const [words, basmala] = await Promise.all([
-      reciter.words ? loadJson('zeiten/' + reciter.id + '/' + String(number).padStart(3, '0') + '.json') : {},
-      loadJson('zeiten/basmala.json').then(all => (all[reciter.id] || {})[number]),
-    ]);
-    const lines = {...words, ...(basmala && {0: basmala})};
-    const times = Object.fromEntries(Object.entries(lines).map(([verse, line]) => [verse, readTimes(line)]));
+    const lines = reciter.words ? await loadJson('zeiten/' + reciter.id + '/' + String(number).padStart(3, '0') + '.json') : {};
+    const words = Object.fromEntries(Object.entries(lines).map(([verse, line]) => [verse, readTimes(line)]));
     let list;
-    if (words[1]) list = Object.entries(times).map(([verse, t]) => [Number(verse), t[0].start * 1000, t[t.length - 1].end * 1000]);
+    if (words[1]) list = verseTimes(words);
     else {
       const response = await fetch('https://api.mp3quran.net/v4/recitations/' + reciter.id + '/surahs/' + number + '/ayah-timings');
       if (!response.ok) throw new Error('Keine Zeitmarken');
       list = (await response.json()).data.ayahs;
     }
-    timingCache[key] = {list, words: times};
+    timingCache[key] = {list, words};
   }
   return timingCache[key];
 }
+// Vom ersten bis zum letzten Wort, mit einer Zehntelsekunde Luft davor und danach, damit kein Buchstabe abgeschnitten wird.
+export function verseTimes(words) {
+  const verses = Object.keys(words).map(Number).sort((a, b) => a - b);
+  const [first, last] = [verse => words[verse][0].start, verse => words[verse][words[verse].length - 1].end];
+  const middle = i => i > 0 && i < verses.length ? (last(verses[i - 1]) + first(verses[i])) / 2 : null; // zwischen zwei Versen
+  return verses.map((verse, i) => [verse,
+    1000 * Math.max(middle(i) ?? 0, first(verse) - 0.1),
+    1000 * Math.min(middle(i + 1) ?? Infinity, last(verse) + 0.1)]);
+}
 // Eine Zeile wie "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s.
 // "2:45" = der Rezitator geht zu Wort 2 zurück und braucht dafür 0,45 s. Danach folgt Wort 3 und so weiter.
+// "0:500" = 5 Sekunden, für die kein Wort bekannt ist.
 export function readTimes(line) {
   const [first, ...parts] = line.split(' ');
   let time = Number(first);

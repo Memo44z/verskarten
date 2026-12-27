@@ -1,17 +1,26 @@
 ZEITEN IN DIESEM ORDNER
 
-1. Wann welches Wort zu hören ist (basmala.json)
+1. Wann welches Wort zu hören ist: <Rezitator>/<Sure>.json
 Word timings: quran-word-align by Voltaro Studio (CC-BY 4.0), on recordings from mp3quran.net.
 Quelle: https://github.com/voltarostudio/quran-word-align, Datensatz v3.8, geholt am 27.12.2026.
 Lizenz: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
-Geändert: nur die Rezitationen dieser App, auf Hundertstelsekunden gerundet, kürzer aufgeschrieben, ohne die Angaben zur
-Sicherheit. Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
+Die Zeiten hat dort ein Computer ermittelt, nicht ein Mensch. Etwa 2 % der Wörter gelten als unsicher.
 
-Aufbau: {"Rezitator": {"Sure": "Anfang Dauer Dauer ..."}}. Die Nummern der Rezitatoren stehen in js/anhoeren.js.
+Geändert:
+- nur zwölf Rezitationen, auf Hundertstelsekunden gerundet, kürzer aufgeschrieben, ohne die Angaben zur Sicherheit
+- Wörter gestrichen, die nach dem Versende doppelt angesetzt waren, während schon der nächste Vers lief (99 Verse)
+- 462 Versanfänge, die um 0,8 Sekunden oder mehr von mp3quran.net abwichen, von dort übernommen. Geprüft an der Lautstärke
+  der Aufnahme: Ein Vers beginnt dort, wo nach einer Pause die Stimme wiederkommt.
+- 83 Verse ohne Wörter, weil sie dort nicht zu den Versgrenzen passten. In der App leuchtet dann nur der ganze Vers.
+- in 10 Versen die letzten ein bis zwei Wörter ergänzt, die Dauer dafür geteilt
+- 181 Mal die Basmala ohne Wörter von mp3quran.net ergänzt
+- Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
+
+Aufbau: {"Vers": "Anfang Dauer Dauer ..."}, Vers 0 ist die Basmala. Die Nummern der Rezitatoren stehen in js/anhoeren.js.
 Beispiel: "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s, dann wiederholt
-der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s).
+der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s). "0:500" = 5 Sekunden, für die kein Wort bekannt ist.
 
-2. Welches Stück der Umschrift zu welchem arabischen Wort gehört (umschrift/)
+2. Welches Stück der Umschrift zu welchem arabischen Wort gehört: umschrift/<Sure>.json
 Eigene Arbeit. Für jeden Vers steht dort, bei welchem Buchstaben der Umschrift die arabischen Wörter beginnen, gezählt ab 0.
 Beispiel: "Qul huwallāhu aḥad" mit "0 3 8 13" ergibt Qul | huwa | llāhu | aḥad.
 Wer in daten/suren.js einen Vers ändert, muss auch diese Zahlen anpassen.
