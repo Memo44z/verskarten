@@ -1,0 +1,145 @@
+// APP: Startet alles und zeigt zur Adresse die passende Seite.
+import {setupSync} from './abgleich.js';
+import {forgetWatchers, playing, setupPlayer, stop} from './anhoeren.js';
+import {handleKey, stageOpen} from './buehne.js';
+import {closeWindow, toast} from './fenster.js';
+import {watchInstall} from './geraet.js';
+import {exercisePage, leaveRun, setNavigation} from './runde.js';
+import {todayPage} from './seiten/heute.js';
+import {learnPage} from './seiten/lernen.js';
+import {listenPage} from './seiten/hoeren.js';
+import {statePage} from './seiten/stand.js';
+import {statisticsPage} from './seiten/statistik.js';
+import {notesPage} from './seiten/notizen.js';
+import {morePage} from './seiten/mehr.js';
+import {setupPage} from './seiten/einrichten.js';
+import {loadState, state} from './speicher.js';
+import {loadPrefs} from './vorlieben.js';
+import {isExercise, pageAbove, readAddress, translateOld} from './wege.js';
+import {dayNumber, drawing, element, make} from './werkzeug.js';
+
+// Jede Seite ist eine Funktion. Sie bekommt den Weg und gibt zurück:
+// {title, sub, nodes, ready}   ready läuft, sobald die Seite zu sehen ist. bare = ohne Kopfzeile
+const pages = {
+  heute: todayPage, lernen: learnPage, hoeren: listenPage, stand: statePage, statistik: statisticsPage,
+  notizen: notesPage, mehr: morePage, einrichten: setupPage,
+};
+const sections = [ // Leiste unten (Handy) oder links (PC). wide = nur am PC, auf dem Handy über die Startseite
+  {page: 'heute', hash: '#', name: 'Heute'}, {page: 'lernen', hash: '#lernen', name: 'Lernen'}, {page: 'hoeren', hash: '#hoeren', name: 'Anhören', wide: true},
+  {page: 'stand', hash: '#stand', name: 'Stand'}, {page: 'statistik', hash: '#statistik', name: 'Statistik'}, {page: 'notizen', hash: '#notizen', name: 'Notizen'},
+  {page: 'mehr', hash: '#mehr', name: 'Einstellungen', wide: true},
+];
+
+// 1. SEITE WECHSELN
+const trail = [];     // die Seiten, über die du hierher gekommen bist
+const positions = {}; // wie weit du auf jeder Seite gescrollt hattest
+let replacing = false;
+export function go(hash, replace = false) {
+  if (replace && trail[trail.length - 2] === hash) return history.back();
+  if ((location.hash || '#') === hash) return route();
+  replacing = replace;
+  if (replace) location.replace(hash);
+  else location.hash = hash;
+}
+function back() {
+  if (trail.length > 1) history.back();
+  else go(pageAbove(location.hash), true);
+}
+function route() {
+  const hash = location.hash || '#';
+  const way = readAddress(hash);
+  if (!way) return location.replace(translateOld(hash) || '#');
+  if (hash === '#' && isBrandNew()) return location.replace('#einrichten');
+  const old = trail[trail.length - 1];
+  if (old !== undefined) positions[old] = window.scrollY;
+  const returning = trail.length > 1 && trail[trail.length - 2] === hash;
+  if (returning || replacing) trail.pop();
+  if (trail[trail.length - 1] !== hash) trail.push(hash);
+  replacing = false;
+  leaveRun();
+  stop();
+  closeWindow();
+  show(way, hash, old !== undefined);
+  window.scrollTo(0, returning ? positions[hash] || 0 : 0);
+}
+const isBrandNew = () => state.profile.t === undefined && !Object.keys(state.verses).length && !Object.keys(state.days).length;
+
+function show(way, hash, moveFocus) {
+  forgetWatchers();
+  const exercise = isExercise(way);
+  const page = exercise ? exercisePage(way, back) : pages[way.page](way, go, back);
+  document.body.classList.remove('loading');
+  document.body.classList.toggle('exercise', exercise);
+  document.body.classList.toggle('focus', way.page === 'einrichten'); // beim Einrichten lenkt keine Leiste ab
+  element('bar').hidden = exercise || Boolean(page.bare);
+  element('heading').textContent = page.title;
+  element('sub').textContent = page.sub || '';
+  element('back').hidden = sections.some(s => s.hash === hash);
+  element('page').replaceChildren(...page.nodes);
+  for (const link of element('tabs').querySelectorAll('a')) {
+    if (link.dataset.page === way.page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title = page.bare ? 'Verskarten' : page.title + ' · Verskarten';
+  if (moveFocus && !exercise) {
+    const heading = page.bare ? element('page').querySelector('h1') : element('heading');
+    if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
+  }
+  if (page.ready) page.ready();
+}
+// Dieselbe Seite neu zeichnen, zum Beispiel wenn vom anderen Gerät etwas Neues kam. Nie mitten in einer Übung oder beim Schreiben.
+function refresh() {
+  const active = document.activeElement;
+  if (stageOpen() || playing || element('window').open || /^#(notizen\/|einrichten|mehr)/.test(location.hash) || (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
+  const {scrollY} = window;
+  show(readAddress(location.hash || '#'), location.hash || '#', false);
+  window.scrollTo(0, scrollY);
+}
+
+// 2. START
+loadPrefs();
+loadState();
+setupPlayer();
+setNavigation(go);
+element('back').onclick = back;
+element('skip').onclick = event => { event.preventDefault(); element('page').tabIndex = -1; element('page').focus(); };
+element('back').append(drawing('zurueck'));
+element('tabs').append(make('a', {class: 'brand', href: '#'}, make('span', {class: 'star full'}), 'Verskarten'),
+  ...sections.map(s => make('a', {href: s.hash, class: s.wide ? 'wideOnly' : '', data: {page: s.page}}, drawing(s.page), s.name)));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && stageOpen() && !element('window').open) back();
+  else handleKey(event);
+});
+history.scrollRestoration = 'manual';
+window.addEventListener('hashchange', route);
+watchInstall(refresh);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', loadPrefs);
+// Liegt die App über Nacht offen, sollen Plan und Serie am nächsten Tag stimmen.
+let shownDay = dayNumber();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || shownDay === dayNumber()) return;
+  shownDay = dayNumber();
+  refresh();
+});
+route();
+setupSync(refresh);
+
+// 3. OFFLINE UND NEUE VERSIONEN: Der Helfer in sw.js speichert die App auf dem Gerät.
+if ('serviceWorker' in navigator) {
+  const offer = worker => toast('Eine neue Version ist da.', 'Laden', () => worker.postMessage('aktualisieren'));
+  let hadHelper = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(registration => {
+    if (registration.waiting && hadHelper) offer(registration.waiting);
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker.addEventListener('statechange', () => { if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker); });
+    });
+    // Wer die App lange offen lässt, bekommt neue Versionen beim Zurückkommen.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.ready.then(registration => registration.active.postMessage('texte'));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadHelper) location.reload();
+    hadHelper = true;
+  });
+}

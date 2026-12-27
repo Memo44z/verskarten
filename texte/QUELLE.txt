@@ -1,0 +1,50 @@
+TEXTE IN DIESEM ORDNER
+
+1. Arabischer Text ("ar")
+Unverändert übernommen von https://tanzil.net/download/ am 27.12.2026.
+Tanzil führt die Basmala am Anfang der Suren als eigene Angabe und nicht als Teil von Vers 1. So ist es auch hier.
+
+# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
+#====================================================================
+#
+#  Tanzil Quran Text (Uthmani, Version 1.1)
+#  Copyright (C) 2007-2026 Tanzil Project
+#  License: Creative Commons Attribution 3.0
+#
+#  This copy of the Quran text is carefully produced, highly 
+#  verified and continuously monitored by a group of specialists 
+#  at Tanzil Project.
+#
+#  TERMS OF USE:
+#
+#  - Permission is granted to copy and distribute verbatim copies 
+#    of this text, but CHANGING IT IS NOT ALLOWED.
+#
+#  - This Quran text can be used in any website or application, 
+#    provided that its source (Tanzil Project) is clearly indicated, 
+#    and a link is made to tanzil.net to enable users to keep
+#    track of changes.
+#
+#  - This copyright notice shall be included in all verbatim copies 
+#    of the text, and shall be reproduced appropriately in all files 
+#    derived from or containing substantial portion of this text.
+#
+#  Please check updates at: http://tanzil.net/updates/
+#
+#====================================================================
+
+2. Deutsche Übersetzung der Bedeutung ("de")
+Unverändert übernommen von QuranEnc.com am 27.12.2026.
+
+# Translation of the meanings of the Noble Qur'an
+# Language: German
+# Translation ID: german_bubenheim
+# Translated by: ʿAbdullah as-Sāmit (Frank Bubenheim) and Dr. Nadim Elias
+# Source: https://quranenc.com
+# URL: https://quranenc.com/en/browse/german_bubenheim
+# Last update: 2026-12-21 10:04:28 (v1.1.6-xml.1)
+# Check for updates: https://quranenc.com/check/german_bubenheim/v1.1.6-xml.1
+
+Bedingungen von QuranEnc.com: nichts ändern, ergänzen oder weglassen; Herausgeber und Quelle nennen; Versionsnummer
+nennen; Anmerkungen an die Quelle melden; auf die neueste Version aktualisieren; keine unpassende Werbung daneben zeigen.
+In Version 1.1.6 fehlen an der Quelle viele schließende Anführungszeichen. Weil nichts geändert werden darf, fehlen sie auch hier.

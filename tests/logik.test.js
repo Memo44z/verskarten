@@ -1,0 +1,270 @@
+// TESTS: Prüfen die Lernlogik. Starten mit: npm test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {suras} from '../daten/suren.js';
+import {courses} from '../daten/kurse.js';
+import {groupOf, nextStrength, pauseFor, review, strengthFor} from '../js/gedaechtnis.js';
+import {cleanState, eraseAll, exportText, fromOldVersion, importText, markOf, merge, pack, state, takeIn, withMark} from '../js/speicher.js';
+import * as L from '../js/lernen.js';
+import * as P from '../js/plan.js';
+import {dayNumber} from '../js/werkzeug.js';
+
+const today = dayNumber();
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, a + ' ≈ ' + b);
+const reset = () => { eraseAll(); state.epoch = 0; };
+const learn = (s, verse, options = {}) => {
+  state.verses[s.number + ':' + verse] = {...review(null, 3, today - 1), marks: 0, t: 1, first: today - 1, ...options};
+};
+
+test('Gedächtnis: stimmt mit der FSRS-6-Vorlage überein', () => {
+  // Vergleichswerte aus ts-fsrs 5.4.2 mit Standardwerten
+  let m = nextStrength(null, 0, 3);
+  near(m.s, 2.3065); near(m.d, 2.11810397);
+  m = nextStrength(m, 3, 3);
+  near(m.d, 2.11121424);
+  const after = nextStrength({s: 178.86248265, d: 2.09058635}, 60, 1);
+  near(after.d, 7.38545788);
+});
+test('Gedächtnis: Pausen wachsen, Patzer verkürzen, 60 Tage sind das Höchste', () => {
+  let m, day = 0;
+  const pauses = [];
+  for (let i = 0; i < 7; i++) { m = review(m, 3, day); pauses.push(m.due - day); day = m.due; }
+  assert.deepEqual(pauses, [1, 3, 8, 19, 43, 60, 60]);
+  assert.equal(groupOf(m), 3);
+  m = review(m, 1, day);
+  assert.equal(m.due - day, 1);
+  assert.equal(m.lapses, 1);
+  assert.equal(groupOf(m), 1);
+});
+test('Gedächtnis: Wiedererkennen allein bringt höchstens 7 Tage', () => {
+  let m, day = 0;
+  for (let i = 0; i < 3; i++) { m = review(m, 3, day, {free: false}); day = m.due; }
+  assert.equal(m.due - m.last, 7);
+  assert.equal(m.free, 0);
+  assert.deepEqual(review(m, 3, day, {free: false}), m, 'bleibt fällig, bis du ihn frei aufsagst');
+  assert.ok(review(m, 3, day).due > day + 7);
+  assert.equal(review({...m, due: day + 5}, 1, day, {free: false}).due, day + 1, 'verwechselt: morgen zur Kontrolle');
+});
+test('Gedächtnis: Stärke und Pause passen zusammen', () => {
+  for (const pause of [1, 7, 30]) near(pauseFor(strengthFor(pause)), pause);
+});
+
+test('Abschnitte: decken jede Sure genau einmal ab und bleiben kurz', () => {
+  for (const s of suras) {
+    let next = 1;
+    for (const part of L.sectionsOf(s)) {
+      assert.equal(part.from, next);
+      assert.ok(part.to - part.from < 5);
+      next = part.to + 1;
+    }
+    assert.equal(next, s.verses.length + 1);
+  }
+  assert.deepEqual(L.sectionsOf(suras[113]).map(L.sectionTitle), ['Verse 1–5', 'Vers 6']);
+});
+test('Juz: 30 Teile ergeben 6236 Verse', () => {
+  let all = 0;
+  for (let juz = 1; juz <= 30; juz++) for (const part of L.juzParts(juz)) all += part.to - part.from + 1;
+  assert.equal(all, 6236);
+});
+test('Kurse: jede Einheit gibt es, der große Kurs enthält alle Suren genau einmal', () => {
+  for (const course of courses) for (const unit of course.units) {
+    const part = L.unitPart(unit);
+    assert.ok(part.sura && part.from >= 1 && part.to <= part.sura.verses.length && part.name, course.id);
+  }
+  assert.equal(new Set(L.courseById('quran').units).size, 114);
+  assert.equal(new Set(courses.map(c => c.id)).size, courses.length);
+});
+test('Lektion: führt jeden Vers ein und fragt ihn am Ende frei ab', () => {
+  for (const s of suras) for (const lesson of L.sectionsOf(s)) {
+    const steps = L.lessonSteps(lesson);
+    for (const verse of L.versesOf(lesson)) {
+      const own = steps.filter(step => step.verse === verse).map(step => step.type);
+      assert.equal(own[0], 'kennen');
+      assert.equal(own[own.length - 1], 'aufsagen');
+    }
+    assert.ok(steps.length <= 32, s.number + ': ' + steps.length + ' Schritte');
+  }
+});
+
+test('Bewertung: der erste freie Versuch zählt', () => {
+  assert.deepEqual(L.gradeOf([{free: true, ok: false, grade: 1}, {free: true, ok: true, grade: 3}]), {free: true, grade: 1});
+  assert.deepEqual(L.gradeOf([{ok: false, grade: 1}, {ok: false, grade: 1}, {free: true, ok: true, grade: 3}]), {free: true, grade: 2});
+  assert.deepEqual(L.gradeOf([{ok: true, grade: 3}]), {free: false, grade: 3});
+});
+test('Runde eintragen: Verse, Tag, Methode und Abzeichen', () => {
+  reset();
+  const ok = {ok: true, grade: 3}, slip = {ok: false, grade: 1};
+  const info = L.recordRun({results: {'114:1': [ok], '114:2': [slip, ok]}, method: 'luecken', time: 42});
+  assert.equal(info.answers, 3);
+  assert.equal(info.right, 2);
+  assert.equal(L.methodMark({sura: suras[113], from: 1, to: 1}, 'luecken'), 2);
+  assert.equal(L.methodMark({sura: suras[113], from: 1, to: 2}, 'luecken'), 1);
+  assert.equal(L.methodMark({sura: suras[113], from: 1, to: 3}, 'luecken'), 0);
+  assert.equal(L.dayTotals(today).time, 42);
+  assert.equal(L.streak().days, 1);
+});
+test('Fällig: sortiert, und das Erledigte verschwindet', () => {
+  reset();
+  learn(suras[111], 2, {due: today}); learn(suras[111], 1, {due: today}); learn(suras[112], 1, {due: today - 3, last: today - 4}); learn(suras[113], 1, {due: today + 1});
+  assert.deepEqual(L.dueVerses().map(x => x.sura.number + ':' + x.verse), ['113:1', '112:1', '112:2']);
+  const info = L.recordRun({results: {'113:1': [{free: true, ok: true, grade: 3}]}});
+  assert.equal(info.relieved, 1);
+  assert.equal(L.dueVerses().length, 2);
+  assert.ok(L.reviewSteps(L.dueVerses()).length >= 2);
+});
+test('Serie: ein Schutztag rettet einen verpassten Tag', () => {
+  reset();
+  const practice = days => { state.days = {}; for (const d of days) state.days[today - d] = {x: [1, 1, 1, 0, 0, 0, 0]}; };
+  practice([1, 2, 3]);
+  assert.equal(L.streak().days, 3, 'heute darf noch fehlen');
+  practice([0, 1, 3]);
+  assert.equal(L.streak().days, 2, 'ohne Schutztag beginnt die Serie neu');
+  practice([0, 1, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual([L.streak().days, L.streak().shields, L.streak().saved], [9, 0, [today - 2]]);
+  practice([...Array(30).keys()]);
+  assert.deepEqual([L.streak().days, L.streak().shields, L.streak().best], [30, 2, 30]);
+  practice([40, 41]);
+  assert.deepEqual([L.streak().days, L.streak().best], [0, 2]);
+});
+test('Schon bekannte Suren kommen verteilt zur Kontrolle dran', () => {
+  reset();
+  L.addKnown([112, 113, 114]);
+  assert.equal(Object.keys(state.verses).length, 15);
+  assert.ok(Object.values(state.verses).every(m => m.due > today && m.due <= today + 5 && !m.free));
+});
+
+test('Tagesplan: neu, drei Aufgaben und ein Bonus, bleibt den Tag über gleich', () => {
+  reset();
+  const plan = P.todaysPlan();
+  assert.deepEqual(P.mainTasks(plan).map(t => t.id), ['zuhoeren', 'neu', 'sortieren']);
+  assert.ok(P.bonusTask(plan));
+  assert.equal(P.todaysPlan(), plan);
+  P.report('neu');
+  assert.ok(P.isDone(P.mainTasks(plan)[1]));
+  assert.equal(L.dayTotals(today).plan, 0);
+  P.report('zuhoeren', 99); P.report('sortieren');
+  assert.equal(L.dayTotals(today).plan, 1, 'Plan geschafft');
+});
+test('Tagesplan: bei zu vielen Wiederholungen nichts Neues', () => {
+  reset();
+  for (let verse = 1; verse <= 100; verse++) learn(suras[1], verse, {due: today});
+  assert.ok(!P.mainTasks(P.todaysPlan()).some(t => t.id === 'neu'));
+  assert.equal(P.mainTasks(P.todaysPlan())[0].goal, 100);
+});
+test('Tagesplan: ein kaputter Plan wird ersetzt', () => {
+  reset();
+  state.plan = {day: today, t: 1, tasks: [{id: 'sortieren', goal: 1, have: 0, sura: 999, from: 1, to: 2}]};
+  assert.ok(P.todaysPlan().tasks.length >= 3);
+});
+
+// Zufällige Stände, um das Zusammenführen gründlich zu prüfen
+let seed = 7;
+const random = n => { seed = (seed * 16807) % 2147483647; return seed % n; };
+function randomState() {
+  const verses = {}, days = {}, notes = {}, methods = {}, whole = {};
+  for (let i = 0; i < 6; i++) {
+    const last = 20000 + random(20);
+    verses['114:' + (1 + random(6))] = [1 + random(50), 1 + random(9), last, last + random(9), random(2), random(9), random(3), random(60000), random(30), random(3) ? 20000 + random(9) : 0];
+    days[20000 + random(5)] = {['g' + random(3)]: [1, 2, 3, 4, 5, 6, 7].map(() => random(9))};
+    notes['n' + random(4)] = random(3) ? {text: 'x' + random(9), sura: random(116), verse: random(9), time: random(9)} : {gone: true, time: random(9)};
+    methods[['luecken', 'paare'][random(2)]] = {['g' + random(3)]: [random(9), random(9), random(9)]};
+    whole[1 + random(114)] = 20000 + random(9);
+  }
+  const profile = random(3) ? {course: ['gebet', 'amma'][random(2)], minutes: [5, 10][random(2)], t: random(5)} : {};
+  const plan = random(3) ? {day: 20000 + random(2), t: random(4), tasks: [{id: 'neu', goal: 2, have: random(3)}]} : null;
+  return cleanState({epoch: random(8) ? 1 : 2, verses, days, notes, methods, whole, profile, plan});
+}
+// Die Reihenfolge der Schlüssel ist beim Vergleich egal.
+const same = (a, b, text) => assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), text);
+test('Zusammenführen: Reihenfolge egal, Wiederholung ändert nichts', () => {
+  for (let i = 0; i < 1500; i++) {
+    const [a, b, c] = [randomState(), randomState(), randomState()];
+    same(merge(a, b), merge(b, a), 'a+b = b+a');
+    same(merge(merge(a, b), b), merge(a, b), 'noch einmal b ändert nichts');
+    same(merge(merge(a, b), c), merge(a, merge(b, c)), '(a+b)+c = a+(b+c)');
+    same(merge(a, a), a, 'a+a = a');
+  }
+});
+test('Zusammenführen: Übungen von zwei Geräten zählen zusammen', () => {
+  const phone = cleanState({days: {20000: {handy: [5, 4, 1, 60, 0, 1, 0]}}}), pc = cleanState({days: {20000: {rechner: [7, 7, 2, 90, 3, 0, 1]}}});
+  assert.deepEqual(merge(phone, pc).days[20000], {handy: [5, 4, 1, 60, 0, 1, 0], rechner: [7, 7, 2, 90, 3, 0, 1]});
+});
+test('Abzeichen: zwei Bits je Methode', () => {
+  let marks = withMark(0, 'ganze', 2);
+  marks = withMark(marks, 'reihenfolge', 1);
+  assert.deepEqual([markOf(marks, 'ganze'), markOf(marks, 'reihenfolge'), markOf(marks, 'paare')], [2, 1, 0]);
+  assert.equal(markOf(withMark(marks, 'ganze', 1), 'ganze'), 2, 'wird nie schlechter');
+});
+
+test('Alter Stand: Stufen werden zu Versen, nichts geht verloren', () => {
+  const old = {
+    'verskarten.lernstand.v1': {
+      sections: {'114-0': {level: 3, due: today + 2}, '1-1': {level: 5, due: today}, '999-0': {level: 1, due: 1}, '114-1': {level: 99, due: 5}},
+      days: {[today - 1]: {verses: 12, right: 10, rounds: 3}}, hard: {'114:4': 2}, methods: {luecken: {verses: 5, right: 5, rounds: 1}}, marks: {luecken: {'114-0': 2}},
+    },
+    'verskarten.al-ikhlas.v1': {block: 0, order: [0, 1, 2, 3], solved: 4, done: []},
+    'verskarten.notizen.v1': {list: [{id: 'nabc', text: 'Merke', sura: 109, verse: 3, time: 5}, null, {id: 3}]},
+  };
+  const next = fromOldVersion(key => old[key]);
+  assert.deepEqual(Object.keys(next.verses).sort(), ['1:6', '1:7', '112:1', '112:2', '112:3', '112:4', '114:1', '114:2', '114:3', '114:4', '114:5'].sort());
+  assert.equal(next.verses['114:1'].due, today + 2);
+  assert.equal(next.verses['114:1'].due - next.verses['114:1'].last, 7);
+  assert.equal(groupOf(next.verses['1:6']), 3, 'Stufe 5 sitzt');
+  assert.ok(next.verses['114:4'].d > next.verses['114:1'].d);
+  assert.equal(markOf(next.verses['114:2'].marks, 'luecken'), 2);
+  assert.equal(markOf(next.verses['112:1'].marks, 'reihenfolge'), 1);
+  assert.deepEqual(next.days[today - 1], {alt: [12, 10, 3, 0, 0, 0, 0]});
+  assert.deepEqual(next.notes, {nabc: {text: 'Merke', sura: 109, verse: 3, time: 5}});
+});
+test('Sicherung: hin und zurück, alt und neu, Unsinn wird abgelehnt', () => {
+  reset();
+  learn(suras[113], 1);
+  state.notes.nabc = {text: 'Merkhilfe', sura: 109, verse: 3, time: Date.now()};
+  const text = exportText();
+  eraseAll();
+  takeIn(importText(text));
+  assert.equal(state.verses['114:1'], undefined, 'nach dem Löschen kommt der alte Stand nicht von selbst zurück');
+  takeIn(importText(text), {always: true});
+  assert.ok(state.verses['114:1'], 'aber eine Sicherung lässt sich laden');
+  assert.equal(state.notes.nabc.text, 'Merkhilfe');
+  assert.equal(takeIn(importText(text), {always: true}), false, 'zweimal laden ändert nichts');
+  const old = JSON.stringify({app: 'verskarten', data: {'verskarten.lernstand.v1': JSON.stringify({sections: {'113-0': {level: 1, due: today}}})}});
+  assert.equal(Object.keys(importText(old).verses).length, 5);
+  for (const bad of ['', '{}', '[1]', '{"app":"x"}', 'null']) assert.throws(() => importText(bad));
+});
+test('Prüfen: beliebiger Müll ergibt einen leeren, gültigen Stand', () => {
+  for (const junk of [null, 5, 'x', [], {verses: 5, days: [1], notes: {a: 1}, plan: {day: 'x'}, profile: 'y'}, {verses: {'114:1': [NaN, 2], '200:1': [1, 1, 1, 1, 1, 1, 1, 1, 1], '114:2': [1, 5, 9, 3, 0, 0, 0, 0, 0]}}]) {
+    const clean = cleanState(junk);
+    assert.equal(Object.keys(clean.verses).length, 0);
+    same(cleanState(pack(clean)), clean);
+  }
+});
+test('Paare: jeder Abschnitt lässt sich schaffen', () => {
+  for (const s of suras) for (const part of L.sectionsOf(s)) assert.ok(L.versesOf(part).some(v => s.verses[v - 1].includes(' ')), s.number + ':' + part.from);
+});
+test('Zusammenführen: Nach dem Löschen bleibt Neues erhalten, wenn der alte Stand noch einmal ankommt', () => {
+  reset();
+  learn(suras[113], 1);
+  const old = cleanState(pack());
+  eraseAll();
+  learn(suras[112], 1);
+  assert.equal(takeIn(old), false);
+  assert.deepEqual(Object.keys(state.verses), ['113:1']);
+  assert.equal(state.epoch, 1);
+});
+test('Prüfung: fragt nur Gelerntes, nichts doppelt, und verteilt sich auf die Suren', () => {
+  reset();
+  assert.deepEqual(L.examSteps(), []);
+  for (const n of [1, 2, 3, 4, 5, 6]) learn(suras[113], n);
+  for (const n of [1, 2, 3]) learn(suras[107], n);
+  learn(suras[1], 255);
+  for (let i = 0; i < 200; i++) {
+    const steps = L.examSteps(5);
+    assert.ok(steps.length >= 2);
+    assert.deepEqual([...new Set(steps.slice(0, 2).map(x => x.sura))].sort(), [108, 114]);
+    const asked = steps.flatMap(x => x.verses.map(v => x.sura + ':' + v));
+    assert.equal(new Set(asked).size, asked.length);
+    assert.ok(asked.every(key => state.verses[key]));
+    for (const step of steps) assert.equal(step.verses[0], step.verse + 1);
+  }
+});

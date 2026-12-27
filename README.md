@@ -1,18 +1,32 @@
 # Verskarten
 
-Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu lernen: mit acht Lernmethoden, geplanten Wiederholungen, Statistik, Notizen und Rezitationen.
+Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu lernen: mit Tagesplan, Lektionen, geplanten Wiederholungen und Rezitationen. Ohne Konto, ohne Werbung, für Handy und PC.
 
-**Seite öffnen:** https://memo44z.github.io/verskarten/
+**App öffnen:** https://memo44z.github.io/verskarten/
 
-## So funktioniert es
+## Das kann die App
 
-- **Lernen:** Methode wählen, dann Sure oder Juz, dann einen Abschnitt von bis zu fünf Versen. Die Suche geht auch ohne Sonderzeichen, zum Beispiel „nas“.
-- **Aktueller Stand:** was heute wiederholt werden soll, was als Nächstes kommt und wie fest es sitzt.
-- **Statistik:** Tage in Folge, Trefferquote, die letzten 14 Tage, Etappenziele und schwierige Verse.
-- **Notizen:** eigene Merkhilfen, auf Wunsch zu einer Sure und einem Vers.
-- **Anhören:** Rezitationen mit frei wählbarem Versbereich.
+- **Heute:** dein Tagesplan aus Wiederholen, Zuhören und einer neuen Lektion, passend zu deiner Zeit (5 bis 30 Minuten). Dazu deine Tage in Folge mit Schutztagen.
+- **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
+- **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren oder der ganze Quran.
+- **Acht Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
+- **Aktueller Stand, Statistik, Notizen.**
+- **Anhören:** 14 Aufnahmen mit freiem Versbereich, Wiederholungen, Pause zum Nachsprechen und Tempo.
+- **Eigene Aufnahme:** beim Aufsagen aufnehmen und mit dem Rezitator vergleichen. Nichts davon wird gespeichert oder verschickt.
+- **Umschrift, arabische Schrift und Bedeutung auf Deutsch** für alle 6236 Verse.
+- Nach dem ersten Öffnen auch **offline**. Nur der Ton braucht Internet.
 
-Lernstand und Notizen liegen nur auf deinem Gerät. Unter „Einstellungen“ (oben rechts auf der Startseite) kannst du sie als Datei sichern. Nach dem ersten Öffnen läuft die Seite auch offline, nur der Ton braucht Internet.
+## Dein Stand
+
+Jede Antwort wird sofort auf dem Gerät gespeichert. Safari kann den Speicher einer Webseite nach sieben Tagen Safari-Nutzung ohne Besuch löschen. Leg die App auf dem iPhone deshalb auf den Home-Bildschirm. Sie hat dort einen eigenen Speicher: Nimm deinen Stand mit „Stand kopieren“ und „Stand einfügen“ mit.
+
+Für mehrere Geräte gibt es drei Wege, alle unter „Einstellungen“:
+
+1. kopieren und einfügen,
+2. als Datei speichern und laden,
+3. automatisch über einen geheimen Gist in deinem eigenen GitHub-Konto.
+
+Zwei Stände werden immer zusammengeführt, nicht überschrieben.
 
 ## Lernmethoden
 
@@ -27,16 +41,14 @@ Lernstand und Notizen liegen nur auf deinem Gerät. Unter „Einstellungen“ (o
 | Können | Aufsagen | Vers für Vers frei aufsagen, bei Bedarf mit Tipps |
 | | Ganze Sure | alles am Stück aufsagen und Stocker markieren |
 
-## Wiederholungen
+## Warum so?
 
-Jeder Abschnitt hat eine Stufe von 0 bis 6. Je höher die Stufe, desto länger die Pause: 1, 3, 7, 14, 30, 60 Tage.
+- Sich selbst abfragen und verteilt wiederholen sind laut einer großen [Übersichtsarbeit](https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html) die zwei nützlichsten Lernmethoden.
+- [FSRS](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm) (Version 6, auch in Anki) schätzt für jeden Vers, wann du ihn vergisst. Kurz davor kommt er wieder dran.
+- Eigene Entscheidungen, nicht aus Studien: 95 % Zielsicherheit statt der üblichen 90 %, höchstens 60 Tage Pause, höchstens sieben Tage nach bloßem Wiedererkennen.
+- „Sitzt“ heißt: frei aufgesagt, und die nächste Pause ist mindestens 21 Tage lang.
 
-- Geschafft ist eine Runde mit höchstens einem Patzer, bei weniger als vier Versen ohne Patzer.
-- Die Stufe steigt nur am Wiederholungstag. Früher üben hilft, zählt aber nicht doppelt.
-- Bis Stufe 3 reicht jede Methode, darüber zählt nur „Aufsagen“ oder „Ganze Sure“.
-- Klappt eine fällige Wiederholung nicht, geht es zwei Stufen zurück (nicht unter Stufe 1) und morgen weiter.
-
-Die Pausen sind ein einfacher Plan zum Behalten. Sie ersetzen keine Wiederholung (Murādschaʿa) mit einer Lehrkraft.
+Die App hört deine Aussprache nicht. Sie ersetzt keine Wiederholung (Murādschaʿa) mit einer Lehrkraft.
 
 ## Anhören
 
@@ -56,25 +68,37 @@ Die lateinische Umschrift wurde mit festen Regeln aus dem vokalisierten arabisch
 - Angleichungen (Tajwīd) sind so geschrieben, wie sie klingen: „mir rabbihim“ für „min rabbihim“.
 - Ein Punkt trennt Buchstaben, die sonst wie ein Laut aussehen: „jāʾat·hum“.
 
-Die Umschrift ist eine Lernhilfe und ersetzt weder den arabischen Text noch das Lernen mit einer Lehrkraft. Fehler gefunden? In `suren.js` steht jeder Vers in einer eigenen Zeile.
+Die Umschrift ist eine Lernhilfe und ersetzt weder den arabischen Text noch das Lernen mit einer Lehrkraft. Fehler gefunden? In `daten/suren.js` steht jeder Vers in einer eigenen Zeile.
 
 ## Dateien
 
-- `index.html`: Aufbau der Seite
-- `style.css`: Aussehen und Farbwelten
-- `app.js`: Wegweiser, zeigt zur Adresse die passende Seite
-- `seiten.js`: Start, Lernen, Listen, Aktueller Stand, Ergebnis, Einstellungen
-- `methoden.js`: die acht Lernmethoden
-- `lernen.js`: Lernlogik mit Stufen, Wiederholungen und Speicher
-- `statistik.js` und `notizen.js`: die gleichnamigen Seiten
-- `anhoeren.js`: Rezitatoren und Player
-- `werkzeug.js`: kleine Helfer und Symbole für alle Dateien
-- `suren.js`: alle Verse und die Anfänge der Juz
-- `sw.js`: hält die Seite aktuell und offline verfügbar
-- `manifest.webmanifest` und `icon-*.png`: Name und Symbol für den Home-Bildschirm
+Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 
-## Quellen
+| Datei | Aufgabe |
+|---|---|
+| `index.html`, `stil.css`, `thema.js` | Gerüst, Aussehen, Farbwelt vor dem ersten Bild |
+| `daten/` | alle Verse in Umschrift, Anfänge der Juz, Kurse |
+| `texte/` | arabischer Text und Bedeutung, siehe `texte/QUELLE.txt` |
+| `js/app.js`, `js/wege.js` | Start und Wegweiser |
+| `js/seiten/` | eine Datei pro Seite |
+| `js/lernen.js`, `js/plan.js`, `js/gedaechtnis.js` | Lernlogik, Tagesplan, Gedächtnismodell |
+| `js/runde.js`, `js/aufgaben.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung |
+| `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
+| `js/anhoeren.js`, `js/aufnahme.js` | Rezitationen und eigene Aufnahme |
+| `sw.js` | hält die App offline verfügbar und aktuell |
+| `tests/` | Prüfungen der Logik und im Browser |
 
-- Arabischer Text: [The Noble Qur'an Encyclopedia](https://quranenc.com/), Vergleichsumschrift: [Tanzil](https://tanzil.net/trans/), beide über das Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0)
-- Zum Vergleich: [Quran.com](https://quran.com/) (jedes Wort, auch lange und kurze Vokale) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/) (Konsonanten). Von dort wurde kein Text übernommen.
-- Rezitationen und Zeitmarken der Verse: [mp3quran.net](https://www.mp3quran.net/eng/api), Schnittstelle v4
+## Etwas ändern
+
+1. Datei ändern und `npm test` ausführen (braucht nur Node, keine Pakete). Die Browsertests in `tests/browser.mjs` brauchen Playwright.
+2. In `sw.js` die `VERSION` hochzählen. Sonst kommt die Änderung nicht auf den Geräten an.
+3. Neue Dateien in `sw.js` bei `FILES` eintragen.
+4. Das Format des Lernstands in `js/speicher.js` nur erweitern, damit alte Stände lesbar bleiben.
+
+## Quellen und Lizenzen
+
+- **Arabischer Text:** [Tanzil Project](https://tanzil.net/), Uthmani-Text Version 1.1, unverändert, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **Bedeutung auf Deutsch:** Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von [QuranEnc.com](https://quranenc.com/en/browse/german_bubenheim), unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.
+- **Umschrift:** eigene Arbeit, abgeleitet aus dem Text der [Noble Qur'an Encyclopedia](https://quranenc.com/) im Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0). Verglichen mit [Tanzil](https://tanzil.net/trans/), [Quran.com](https://quran.com/) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/).
+- **Rezitationen und Zeitmarken:** [mp3quran.net](https://www.mp3quran.net/eng/api), Schnittstelle v4.
+- **Schriften:** Gentium Book Plus und Amiri Quran, SIL Open Font License (Texte in `schrift/`).

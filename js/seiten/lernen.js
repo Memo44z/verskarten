@@ -1,0 +1,201 @@
+// LERNEN: Der Kurs als Lernpfad, alle Methoden, Listen der Suren und Juz, Abschnitte einer Sure.
+import {methods, stages} from '../aufgaben.js';
+import {closeWindow, openWindow} from '../fenster.js';
+import {groupOf} from '../gedaechtnis.js';
+import {
+  countGroups, courseProgress, courses, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark,
+  nextLesson, nextReview, sectionTitle, sectionsOf, suras, unitPart, versesOf, wholeSura,
+} from '../lernen.js';
+import {lessonTime, renewPlan} from '../plan.js';
+import {saveState, seconds, state} from '../speicher.js';
+import {verseStart} from '../texte.js';
+import {prefs, setPref} from '../vorlieben.js';
+import {lessonPath, listenPath, methodPath} from '../wege.js';
+import {count, drawing, icon, make, minutesText, plain, whenText} from '../werkzeug.js';
+import {methodIcon, partInfo, row, strengthBar, thin} from './bausteine.js';
+import {noteList} from './notizen.js';
+
+const tabs = active => make('nav', {class: 'switch', 'aria-label': 'Kurs oder Methoden'},
+  make('a', {href: '#lernen', 'aria-current': String(active === 'kurs')}, 'Kurs'),
+  make('a', {href: '#lernen/methoden', 'aria-current': String(active === 'methoden')}, 'Methoden'));
+
+export function learnPage(way, go) {
+  if (way.method) return !way.sura ? listPage(way) : sectionsPage(way);
+  if (way.tab === 'methoden') return methodsPage();
+  return coursePage(way.course || currentCourse(), go);
+}
+
+// 1. KURS: Jede Sure ist eine Station, jeder Stern eine Lektion.
+function coursePage(course, go) {
+  const mine = course === currentCourse();
+  const {done, all} = courseProgress(course);
+  const current = nextLesson(course);
+  const choose = () => {
+    state.profile = {...state.profile, course: course.id, t: seconds()};
+    renewPlan();
+    saveState();
+    go('#lernen');
+  };
+  const intro = make('section', {class: 'panel courseHead'},
+    make('h2', {}, course.name), make('p', {}, course.info),
+    make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
+    mine ? current && make('a', {class: 'action wide', href: lessonPath(current)}, (done ? 'Weiter: ' : 'Starten: ') + current.sura.name + ', ' + sectionTitle(current))
+      : make('button', {class: 'action wide', onclick: choose}, 'Diesen Kurs lernen'),
+    make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...courses.filter(c => c !== course).map(c => {
+      const p = courseProgress(c);
+      return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});
+    }))));
+  const units = course.units.map((unit, i) => unitBlock(unit, i, current, course));
+  // Geschaffte Stationen am Anfang werden eingeklappt, damit die aktuelle gleich zu sehen ist.
+  const first = course.units.findIndex(unit => !lessonsOf(unit).every(isLearned));
+  const ready = first < 0 ? units.length : first;
+  const path = ready > 2 ? [make('details', {class: 'finished', open: first < 0}, make('summary', {}, make('span', {class: 'star full'}), count(ready, 'Station', 'Stationen') + ' geschafft'), ...units.slice(0, ready)), ...units.slice(ready)] : units;
+  return {title: 'Lernen', sub: mine ? 'Dein Kurs: ' + course.name : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, make('div', {class: 'path'}, ...path))]};
+}
+const shifts = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // Der Weg schlängelt sich.
+function unitBlock(unit, index, current, course) {
+  const part = unitPart(unit);
+  const lessons = lessonsOf(unit);
+  const done = lessons.filter(isLearned).length;
+  const here = Boolean(current) && current.sura === part.sura && current.from >= part.from && current.to <= part.to;
+  const nodes = make('ol', {class: 'nodes'});
+  const fill = () => {
+    if (nodes.children.length) return;
+    lessons.forEach((lesson, i) => {
+      const learned = isLearned(lesson);
+      const now = here && lesson === current;
+      const kind = isFirm(lesson) ? 'firm' : learned ? 'done' : now ? 'now' : countGroups(lesson)[0] < lesson.to - lesson.from + 1 ? 'part' : '';
+      const about = kind === 'firm' ? 'sitzt' : learned ? 'gelernt' : now ? 'als Nächstes' : kind === 'part' ? 'angefangen' : 'offen';
+      nodes.append(make('li', {style: '--shift:' + shifts[i % shifts.length]},
+        make('button', {class: 'node ' + kind, 'aria-label': 'Lektion ' + (i + 1) + ': ' + sectionTitle(lesson) + ', ' + about, onclick: () => showLesson(lesson)},
+          make('span', {class: 'star'}), learned ? drawing('haken') : make('b', {}, String(i + 1))),
+        make('small', {'aria-hidden': 'true'}, now ? make('strong', {}, 'Los geht’s') : sectionTitle(lesson))));
+    });
+    // Zum Schluss die ganze Sure am Stück
+    if (typeof unit === 'number' && lessons.length > 1) {
+      const all = wholeSura(part.sura);
+      const ready = methodMark(all, 'ganze') > 0;
+      nodes.append(make('li', {style: '--shift:0'},
+        make('a', {class: 'node goal ' + (ready ? 'done' : ''), href: methodPath('ganze', all), 'aria-label': 'Ganze Sure am Stück aufsagen' + (ready ? ', geschafft' : '')}, make('span', {class: 'star'}), drawing('ganze')),
+        make('small', {'aria-hidden': 'true'}, 'Ganze Sure')));
+    }
+  };
+  // Nur die aktuelle Station ist offen, bei kurzen Kursen auch die nächste.
+  const open = here || (course.units.length < 15 && index === course.units.findIndex(u => u === unit && !lessonsOf(u).every(isLearned)));
+  const box = make('details', {class: 'unit' + (here ? ' here' : '') + (done === lessons.length ? ' complete' : ''), open: here || (open && lessons.length < 4)},
+    make('summary', {}, make('b', {class: 'number'}, done === lessons.length ? drawing('haken') : String(index + 1)),
+      make('span', {}, part.name, make('small', {}, done + ' von ' + count(lessons.length, 'Lektion', 'Lektionen'))), lessons.length > 1 && done < lessons.length && thin(done / lessons.length)),
+    nodes);
+  box.addEventListener('toggle', () => { if (box.open) fill(); });
+  if (box.open) fill();
+  return box;
+}
+function showLesson(lesson) {
+  const {sura: s} = lesson;
+  const due = nextReview(lesson);
+  const learned = isLearned(lesson);
+  openWindow(s.name + ', ' + sectionTitle(lesson),
+    make('ul', {class: 'verseDots'}, ...versesOf(lesson).map(verse => make('li', {}, make('i', {class: 'dot g' + groupOf(memoryOf(s, verse))}), make('b', {}, String(verse)), make('span', {class: 'verse', lang: 'ar-Latn'}, verseStart(s, verse, 7))))),
+    make('p', {class: 'note'}, due === null ? 'Neu. Dauert etwa ' + minutesText(lessonTime(lesson)) : 'Nächste Wiederholung: ' + whenText(due)),
+    make('div', {class: 'stack'},
+      make('a', {class: 'action', href: lessonPath(lesson), onclick: closeWindow}, learned ? 'Lektion wiederholen' : 'Lektion starten'),
+      make('a', {class: 'action secondary', href: listenPath(lesson), onclick: closeWindow}, 'Anhören')),
+    make('p', {class: 'chips'}, ...methods.map(m => make('a', {class: 'chip', href: methodPath(m.id, m.id === 'ganze' ? {sura: s, from: lesson.from, to: s.verses.length} : lesson), onclick: closeWindow}, m.name))));
+}
+
+// 2. METHODEN: jede einzeln, von leicht nach schwer
+function methodsPage() {
+  const learnedWith = id => suras.reduce((sum, s) => sum + sectionsOf(s).filter(section => methodMark(section, id)).length, 0);
+  return {
+    title: 'Lernen', sub: 'Alle Methoden einzeln', nodes: [tabs('methoden'), make('div', {class: 'stages'}, ...stages.map((stage, i) =>
+      make('section', {}, make('h2', {}, stage.name), make('p', {class: 'note'}, stage.info), make('div', {class: 'list'}, ...methods.filter(m => m.stage === i).map(m => {
+        const n = Object.keys(state.verses).length ? learnedWith(m.id) : 0;
+        return row({href: '#lernen/' + m.id, mark: methodIcon(m.id), name: m.name, info: m.info, end: n ? n + ' ✓' : '›'});
+      }), i === 2 && examRow()))))],
+  };
+}
+
+// Die Prüfung mischt alles, was du schon gelernt hast.
+export function examRow() {
+  const ready = examPlaces().length;
+  return row({href: ready ? '#pruefung' : '#lernen', mark: icon('pruefung', 'c1'), name: 'Prüfung', info: ready ? 'Wie beim Lehrer: ab einer zufälligen Stelle weitersagen' : 'Sobald du zwei Verse hintereinander gelernt hast'});
+}
+
+// 3. LISTE aller Suren und Juz, für jede Methode und fürs Anhören
+const juzName = juz => juz === 30 ? 'Juz ʿAmma (30)' : 'Juz ' + juz;
+const lastSearch = {};
+export function listPage(way) {
+  const {method} = way;
+  const name = method ? method.name : 'Anhören';
+  const line = (href, number, label, info, parts) => {
+    const mark = make('b', {}, String(number));
+    if (!method) return row({href, mark, name: label, info});
+    const marks = parts.flatMap(part => sectionsOf(part.sura).filter(x => x.to >= part.from && x.from <= part.to).map(x => methodMark(x, method.id)));
+    const done = marks.filter(Boolean).length;
+    const item = row({href, mark, name: label, info, end: !done ? '›' : done < marks.length ? done + '/' + marks.length : marks.every(m => m === 2) ? '★' : '✓'});
+    if (done) item.append(thin(done / marks.length));
+    return item;
+  };
+  const suraLine = (part, info, base) => line(base + '/' + part.sura.number, part.sura.number, part.sura.name, info, [part]);
+  const list = make('div', {class: 'list wideList'});
+  if (way.juz) {
+    list.append(...juzParts(way.juz).map(part => suraLine(part, 'Verse ' + part.from + '–' + part.to, way.base + '/juz-' + way.juz)));
+    return {title: juzName(way.juz), sub: name, nodes: [list]};
+  }
+  const switcher = make('nav', {class: 'switch', 'aria-label': 'Suren oder Juz'},
+    make('a', {href: way.base, 'aria-current': String(!way.juzTab)}, 'Suren'), make('a', {href: way.base + '/juz', 'aria-current': String(Boolean(way.juzTab))}, 'Juz'));
+  const page = {title: name, sub: method ? method.info : 'Wähle eine Sure oder ein Juz'};
+  if (way.juzTab) {
+    list.append(...juzStarts.map((_, i) => {
+      const parts = juzParts(i + 1);
+      return line(way.base + '/juz-' + (i + 1), i + 1, juzName(i + 1), count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
+    }));
+    return {...page, nodes: [switcher, list]};
+  }
+  const empty = make('p', {class: 'note'}, 'Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.');
+  const show = () => {
+    const query = plain(search.value);
+    lastSearch[way.base] = search.value;
+    const found = suras.filter(s => !query || String(s.number) === query || plain(s.name).includes(query));
+    list.replaceChildren(...found.map(s => suraLine(wholeSura(s), count(s.verses.length, 'Vers', 'Verse'), way.base)));
+    empty.hidden = found.length > 0;
+  };
+  const search = make('input', {type: 'search', value: lastSearch[way.base] || '', 'aria-label': 'Sure suchen', placeholder: 'Suchen, z. B. Nas oder 114', autocomplete: 'off', oninput: () => show()});
+  show();
+  return {...page, nodes: [switcher, search, list, empty]};
+}
+
+// 4. ABSCHNITTE einer Sure, wie die Lektionen in einem Lernheft
+function sectionsPage(way) {
+  const {method, sura: s, part, suraPath} = way;
+  if (prefs.method !== method.id) setPref('method', method.id);
+  const whole = method.id === 'ganze';
+  const sections = sectionsOf(s).filter(x => x.to >= part.from && x.from <= part.to);
+  const open = sections.find(x => !methodMark(x, method.id));
+  const next = whole ? {sura: s, from: part.from, to: s.verses.length} : open || sections[0];
+  const done = sections.filter(x => methodMark(x, method.id)).length;
+  const notes = noteList().filter(note => note.sura === s.number).length;
+  const range = x => '/' + x.from + '-' + (whole ? s.verses.length : x.to);
+  return {
+    title: s.name, sub: method.name + ' · ' + (part.from > 1 || part.to < s.verses.length ? 'Verse ' + part.from + '–' + part.to : count(s.verses.length, 'Vers', 'Verse')),
+    nodes: [
+      make('section', {class: 'panel'}, make('div', {class: 'lead'}, methodIcon(method.id), make('p', {}, method.info + '.', make('br'), make('b', {}, done + ' von ' + count(sections.length, 'Abschnitt', 'Abschnitten') + ' geübt'))),
+        thin(done / sections.length),
+        make('a', {class: 'action wide', href: suraPath + range(next)}, whole ? (next.from === 1 ? 'Von Anfang an aufsagen' : 'Ab Vers ' + next.from + ' aufsagen') : (done && open ? 'Weiter: ' : 'Starten: ') + sectionTitle(next)),
+        make('p', {class: 'links'}, make('a', {href: '#hoeren/' + s.number}, 'Vorher anhören'), make('a', {href: '#notizen/sure-' + s.number}, notes ? 'Notizen (' + notes + ')' : 'Notizen'))),
+      whole && make('p', {class: 'note'}, 'Du sagst alles bis zum Ende der Sure am Stück auf. Wähle, wo du anfängst. Aufhören kannst du jederzeit.'),
+      make('div', {class: 'list wideList'}, ...sections.map(x => {
+        const mark = methodMark(x, method.id);
+        const due = nextReview(x);
+        const item = row({
+          href: suraPath + range(x), mark: make('b', {'aria-label': ['offen', 'geübt', 'fehlerfrei'][mark], role: 'img'}, ['·', '✓', '★'][mark]), className: 'step' + (mark ? ' done' : ''),
+          name: whole ? 'Ab Vers ' + x.from : sectionTitle(x), info: verseStart(s, x.from),
+        });
+        item.children[1].append(make('small', {}, due === null ? 'Neu' : partInfo(x) + ' gelernt · Wiederholung ' + whenText(due)));
+        item.children[1].children[0].className = 'verse';
+        if (due !== null) item.append(strengthBar(countGroups(x)));
+        return item;
+      })),
+    ].filter(Boolean),
+  };
+}

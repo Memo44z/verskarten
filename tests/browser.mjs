@@ -1,0 +1,321 @@
+// BROWSER-TESTS: Bedienen die App wie ein Mensch, auf einem simulierten iPhone und am PC.
+// Starten: node tests/browser.mjs            alle Teile
+//          node tests/browser.mjs lektion,wege   nur diese Teile
+// Braucht Playwright mit Chromium. Der Teil „ton“ spielt echte Aufnahmen und braucht Internet.
+import assert from 'node:assert/strict';
+import {execSync} from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import {createRequire} from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const require = createRequire(import.meta.url);
+const {chromium, devices} = require('playwright');
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'verskarten-'));
+const phone = {...devices['iPhone 13'], deviceScaleFactor: 1};
+const desktop = {viewport: {width: 1360, height: 850}};
+
+// Kleiner Server, der sich auch ausschalten lässt (kein Internet)
+const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
+function serve(folder) {
+  return new Promise(resolve => {
+    const site = {on: true, folder};
+    const server = http.createServer((request, response) => {
+      if (!site.on) return request.socket.destroy();
+      let file = path.join(site.folder, decodeURIComponent(request.url.split('?')[0]).replace('/verskarten/', '/'));
+      if (file.endsWith('/')) file += 'index.html';
+      if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); return response.end(); }
+      response.writeHead(200, {'content-type': types[path.extname(file)] || 'text/plain', 'cache-control': 'max-age=600'});
+      response.end(fs.readFileSync(file));
+    }).listen(0, () => { site.url = 'http://localhost:' + server.address().port + '/verskarten/'; site.close = () => server.close(); resolve(site); });
+  });
+}
+const copyApp = folder => { fs.rmSync(folder, {recursive: true, force: true}); fs.cpSync(root, folder, {recursive: true, filter: f => !/\/(\.git|tests)$/.test(f)}); };
+
+// Helfer in der Seite: die Module der App, wie sie gerade laufen
+const inPage = `window.app = async () => { const names = ['speicher','lernen','plan','runde','aufgaben','anhoeren','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
+window.press = key => document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
+// Löst den aktuellen Schritt. right = richtig oder (beim ersten Mal) falsch
+window.solveStep = async right => {
+  const a = await app(); const run = a.currentRun(); if (!run || run.finished) return 'fertig';
+  const step = run.steps[run.index]; if (!step) return 'fertig';
+  const body = document.getElementById('stageBody'); const q = s => [...body.querySelectorAll(s)]; const s = a.suras[step.sura - 1];
+  const sheetNext = document.getElementById('sheetNext'); if (!document.getElementById('sheet').hidden && !sheetNext.hidden) { sheetNext.click(); return step.type; }
+  if (step.type === 'kennen') { for (let i = 0; i < 3; i++) body.querySelector('.stack .action')?.click(); return step.type; }
+  if (step.type === 'reihenfolge') { for (let k = 0; k < step.verses.length; k++) { const want = a.verseText(s, step.verses[k]); const cards = q('.card:not(:disabled)'); if (!right && k === 0) cards.find(c => c.querySelector('span').textContent !== want).click(); cards.find(c => c.querySelector('span').textContent === want).click(); } press('Enter'); return step.type; }
+  if (step.type === 'bauen') { const words = a.verseText(s, step.verse).split(' '); const head = body.querySelector('h2').textContent.match(/Teil (\\d+)/); const from = head ? (head[1] - 1) * 8 : 0; const want = words.slice(from, head ? from + 8 : words.length);
+    const small = w => { const at = w.search(/\\p{L}/u); return at < 0 ? w : w.slice(0, at) + w[at].toLowerCase() + w.slice(at + 1); };
+    if (!right) { const bad = q('.word').filter(b => b.dataset.word !== small(want[0])); if (bad.length) { bad[0].click(); bad[0].click(); } }
+    for (const w of want) q('.word:not(:disabled)').find(b => b.dataset.word === small(w)).click(); press('Enter'); return step.type; }
+  if (['luecken', 'naechster', 'hoeren'].includes(step.type)) { const cards = q('.options .card'); const full = a.verseText(s, step.verse); const words = full.split(' ');
+    const fits = step.type === 'luecken' ? (() => { const shown = body.querySelector('.question .verse').textContent.replace(/^… /, '').replace(/ …$/, '').split(' '); const gap = shown.indexOf('＿＿＿'); for (let i = 0; i + shown.length <= words.length; i++) if (shown.every((w, k) => k === gap || w === words[i + k])) return [words[i + gap]]; return []; })() : [words.length > 8 ? words.slice(0, 8).join(' ') + ' …' : full];
+    const good = cards.find(c => fits.includes(c.querySelector('span').textContent)); if (!good) throw new Error('keine richtige Antwort ' + JSON.stringify(step)); (right ? good : cards.find(c => c !== good)).click(); if (right) press('Enter'); return step.type; }
+  if (step.type === 'aufsagen') { let guard = 0; while (!body.querySelector('.rating') && guard++ < 20) { body.querySelector('.stack .action').click(); await new Promise(r => setTimeout(r, 0)); } body.querySelector(right ? '.rate.good' : '.rate.bad').click(); return step.type; }
+  if (step.type === 'ganze' || step.type === 'weiter') { const more = body.querySelector('.stack .action'); for (let i = 0; i < step.verses.length; i++) more.click(); if (!right) body.querySelector('.whole button').click(); more.click(); return step.type; }
+  if (step.type === 'paare') { const [first, last] = q('.options'); let guard = 0; while (first.querySelector('button:not(:disabled)') && guard++ < 50) { for (const x of first.querySelectorAll('button:not(:disabled)')) { for (const y of last.querySelectorAll('button:not(:disabled)')) {
+      const t = (x.dataset.text + ' ' + y.dataset.text).replace(/ … … /, ' '); const ok = s.verses.some((_, i) => { const w = a.verseText(s, i + 1).split(' '); const m = Math.ceil(w.length / 2); const h = [w.slice(0, m).join(' ') + ' …', '… ' + w.slice(m).join(' ')]; const cut = (z, n, end) => { const u = z.split(' '); return u.length <= n ? z : end ? '… ' + u.slice(-n).join(' ') : u.slice(0, n).join(' ') + ' …'; }; return cut(h[0], 6) === x.dataset.text && cut(h[1], 6, true) === y.dataset.text; });
+      if (ok) { x.click(); y.click(); break; } } } } press('Enter'); return step.type; }
+};`;
+async function solve(page, {wrongAt = []} = {}) { // wrongAt = Nummern der Schritte, die falsch beantwortet werden
+  const seen = [];
+  for (let i = 0; i < 400; i++) {
+    const type = await page.evaluate(right => window.solveStep(right), !wrongAt.includes(i));
+    if (type === 'fertig') return seen;
+    seen.push(type);
+    await page.waitForTimeout(8);
+  }
+  throw new Error('Runde wird nicht fertig');
+}
+const text = async (page, selector) => (await page.locator(selector).first().innerText()).replace(/\s+/g, ' ').trim();
+const open = async (page, hash) => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(90); };
+const skipSetup = page => page.evaluate(async () => { const a = await app(); a.state.profile = {course: 'gebet', minutes: 10, anchor: 'offen', t: 1}; a.saveState(); location.hash = '#'; });
+const ready = page => page.waitForFunction(() => document.getElementById('page').children.length > 0);
+
+const parts = {
+  // Neuer Nutzer: einrichten, Tagesplan, erste Lektion, Unterbrechung, nächster Tag
+  async lektion({page, url}) {
+    await page.clock.install({time: new Date('2027-01-04T07:00:00')});
+    await page.goto(url); await ready(page);
+    await page.waitForFunction(() => location.hash === '#einrichten');
+    assert.equal(await text(page, '#heading'), 'Dein Plan');
+    await page.click('text=Kurze Suren'); await page.click('.setupButtons >> text=Weiter'); await page.click('text=10 Minuten'); await page.click('.setupButtons >> text=Weiter'); await page.click('text=nach dem Fadschr'); await page.click('.setupButtons >> text=Weiter');
+    await page.click('.choice >> text=Al-Fātiḥa'); await page.click('.setupButtons >> text=Fertig'); await page.waitForTimeout(80);
+    assert.match(await text(page, '.hero h1'), /salāmu/);
+    assert.deepEqual(await page.locator('.plan > .tasks:not(.bonus) .task b').allInnerTexts(), ['Zuhören', 'Neu lernen', 'Am Stück aufsagen']);
+    assert.match(await text(page, '.plan'), /An-Nās, Verse 1–5, dreimal/);
+    assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 7, 'Al-Fātiḥa ist zur Kontrolle vorgemerkt');
+    // Lektion beginnen, mittendrin neu laden, weitermachen
+    await page.click('.plan .task >> text=Neu lernen'); await page.waitForSelector('.learnCard');
+    assert.match(await text(page, '#place'), /An-Nās · Verse 1–5/);
+    await page.waitForSelector('.learnCard .arabic'); assert.match(await text(page, '.learnCard'), /Menschen/);
+    for (let i = 0; i < 6; i++) { await page.evaluate(() => solveStep(true)); await page.waitForTimeout(10); }
+    const before = await text(page, '#count'); await page.reload(); await page.waitForFunction(() => document.getElementById('count')?.textContent); assert.equal(await text(page, '#count'), before, 'Fortschritt nach dem Neuladen');
+    await page.goto(url); await ready(page); await page.waitForTimeout(80); assert.match(await text(page, '.resume'), /Weitermachen An-Nās · Verse 1–5 · 6 von 20/); await page.click('.resume'); await page.waitForTimeout(100);
+    const types = await solve(page, {wrongAt: [2]});
+    assert.ok(types.includes('reihenfolge') && types.includes('aufsagen'));
+    assert.match(await text(page, '.result h2'), /Lektion geschafft!|Fehlerfrei!/); assert.match(await text(page, '.news'), /Tagesplan: Neu lernen.*Deine Serie beginnt/);
+    assert.equal(await page.evaluate(async () => { const {state} = await app(); return [1, 2, 3, 4, 5].map(v => state.verses['114:' + v]).every(m => m.free && m.reps === 1); }), true);
+    await page.click('text=Weiter: Zuhören'); await page.waitForTimeout(90); assert.equal(await page.evaluate(() => location.hash), '#hoeren/114/1-5');
+    await open(page, '#'); assert.match(await text(page, '.plan'), /1 von 3/);
+    await page.click('.plan .task >> text=Am Stück aufsagen'); await page.waitForTimeout(90); assert.match(await text(page, '#place'), /Al-Fātiḥa/); await solve(page); assert.match(await text(page, '.news'), /Tagesplan: Am Stück aufsagen/);
+    // Zuhören ohne Ton nachstellen: 15 gehörte Verse
+    await page.evaluate(async () => { const a = await app(); const {reportHeard} = await import('./js/plan.js'); for (let i = 0; i < 15; i++) reportHeard(114, 1 + i % 5); a.saveState(); });
+    await open(page, '#stand'); await open(page, '#'); assert.match(await text(page, '.success'), /Alles geschafft/); assert.equal(await page.locator('.week .full').count(), 1);
+    // Am nächsten Tag sind die Verse zur Wiederholung dran
+    await page.clock.setFixedTime(new Date('2027-01-06T07:00:00')); await page.reload(); await page.waitForTimeout(150);
+    assert.match(await text(page, '.plan'), /Wiederholen \d+ Verse/); await page.click('.plan .action.wide'); await page.waitForTimeout(100); const review = await solve(page); assert.ok(review.includes('aufsagen'));
+    assert.match(await text(page, '.news'), /Tagesplan: Wiederholen/); await open(page, '#stand'); assert.match(await text(page, '.panel h2'), /Nichts zu wiederholen/);
+  },
+  // Jede Methode einmal richtig, einmal mit Fehlern
+  async methoden({page, url}) {
+    await page.goto(url); await skipSetup(page);
+    for (const method of ['reihenfolge', 'paare', 'naechster', 'luecken', 'bauen', 'aufsagen', 'ganze', 'hoeren']) {
+      await open(page, '#lernen/' + method + '/112/1-4'); await solve(page);
+      assert.match(await text(page, '.result h2'), /Fehlerfrei|Tagesplan/, method);
+      assert.equal(await page.evaluate(async m => { const a = await app(); return a.methodMark(a.wholeSura(a.suras[111]), m); }, method), 2, method);
+    }
+    const m = await page.evaluate(async () => (await app()).state.verses['112:1']); assert.equal(m.reps, 8); assert.ok(m.due - m.last <= 4, 'am selben Tag wächst die Pause kaum: ' + (m.due - m.last));
+    for (const method of ['reihenfolge', 'naechster', 'luecken', 'bauen', 'aufsagen', 'ganze']) {
+      await open(page, '#lernen/' + method + '/113/1-5'); await solve(page, {wrongAt: [0]});
+      assert.doesNotMatch(await text(page, '.result h2'), /Fehlerfrei/, method); assert.ok(await page.locator('.result .numbers').isVisible());
+    }
+    assert.ok(await page.evaluate(async () => (await app()).hardVerses().length >= 0));
+    // gleicher Wortlaut: 109:3 und 109:5, jede der beiden Karten zählt
+    await open(page, '#lernen/reihenfolge/109/1-5');
+    for (const v of [0, 1, 4, 3, 2]) await page.locator('.card:not(:disabled)').filter({hasText: await page.evaluate(async i => (await app()).suras[108].verses[i], v)}).last().click();
+    await page.waitForSelector('.result'); assert.match(await text(page, '.result h2'), /Fehlerfrei|Tagesplan/);
+    // einzelner Vers in „Reihenfolge“ wird zum Wörter-Sortieren
+    await open(page, '#lernen/reihenfolge/114/6-6'); assert.equal(await page.locator('.words').count(), 1);
+    // Tipps
+    await open(page, '#lernen/aufsagen/114/1-5'); await page.click('text=Tipp'); assert.equal(await text(page, '.recite'), 'Qul …'); await page.click('text=Noch ein Tipp'); assert.match(await text(page, '.recite'), /^Q＿ a＿ b＿$/); await page.click('text=Aufdecken'); assert.match(await text(page, '.recite'), /^Qul aʿūdhu/); await page.click('text=Sicher');
+    assert.equal(await page.evaluate(async () => (await app()).currentRun().results['114:1'][0].grade), 2, 'mit Tipp nur „mit Mühe“');
+    // Ganze Sure: gestockt, früher aufgehört
+    await open(page, '#lernen/ganze/78/1-40'); for (let i = 0; i < 7; i++) await page.click('.stack .action >> nth=0'); await page.locator('.whole button').nth(1).click(); await page.click('text=Hier aufhören'); assert.match(await text(page, '.numbers'), /86 % richtig .* 7 Verse/); assert.equal(await page.evaluate(async () => (await app()).state.whole[78]), undefined);
+    // Weiter zum nächsten Abschnitt ersetzt die Adresse: Zurück führt zur Liste
+    await open(page, '#lernen/luecken/78'); await page.click('.panel .action.wide'); await page.waitForTimeout(80); await solve(page); await page.click('text=Weiter: Verse 6–10'); await page.waitForTimeout(80); assert.equal(await page.evaluate(() => location.hash), '#lernen/luecken/78/6-10'); await page.click('.stageBar .round'); await page.waitForTimeout(120); assert.equal(await page.evaluate(() => location.hash), '#lernen/luecken/78'); assert.match(await text(page, '.panel .action.wide'), /Weiter: Verse 6–10/);
+    // Verlassen während des Lobs schadet nicht
+    await open(page, '#lernen/naechster/114/1-5'); await page.evaluate(() => { const real = window.press; window.press = () => {}; return solveStep(true).then(() => { window.press = real; }); }); await page.click('.stageBar .round'); await page.waitForTimeout(1000); assert.ok(!(await page.locator('#sheet').isVisible())); assert.ok(await page.locator('#tabs').isVisible());
+    // Prüfung
+    await open(page, '#lernen/methoden'); await page.click('text=Prüfung'); await page.waitForTimeout(90); assert.match(await text(page, '#stageTask'), /weiter auf/); assert.ok(await page.locator('.prompt').isVisible()); await solve(page); assert.match(await text(page, '.result h2'), /Prüfung bestanden|Tagesplan/);
+    // Schwierige Verse
+    await page.evaluate(async () => { const a = await app(); a.state.verses['113:2'].lapses = 2; a.state.verses['113:2'].d = 8; a.saveState(); }); await open(page, '#schwer'); await solve(page); assert.ok(await page.locator('.result').isVisible());
+  },
+  // Alle Adressen, Zurück, Listen, Kurse
+  async wege({page, url}) {
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
+    assert.deepEqual(await page.locator('.tile b').allInnerTexts(), ['Lernmethoden', 'Aktueller Stand', 'Statistik', 'Notizen', 'Anhören']);
+    await page.click('.tile >> nth=0'); await page.waitForTimeout(80); assert.equal(await page.locator('.stages .row[href^="#lernen/"]').count(), 8);
+    for (const href of await page.locator('.stages .row[href^="#lernen/"]').evaluateAll(list => list.map(x => x.getAttribute('href')))) { await open(page, href); assert.equal(await page.locator('.wideList .row').count(), 114, href); await open(page, href + '/juz'); assert.equal(await page.locator('.wideList .row').count(), 30, href); }
+    await open(page, '#lernen/luecken'); await page.fill('input[type=search]', 'nas'); assert.match(await text(page, '.wideList'), /An-Nās/); await page.fill('input[type=search]', 'xyz'); assert.equal(await page.locator('.wideList .row').count(), 0); await page.fill('input[type=search]', ''); await page.locator('.wideList .row').nth(100).click(); await page.waitForTimeout(80); assert.equal(await text(page, '#heading'), 'Al-Qāriʿa'); assert.equal(await page.evaluate(() => scrollY), 0); await page.click('#back'); await page.waitForTimeout(120); assert.ok(await page.evaluate(() => scrollY) > 3000, 'Scrollstelle gemerkt');
+    await open(page, '#lernen/luecken/juz'); await page.locator('.wideList .row').nth(1).click(); await page.waitForTimeout(80); assert.equal(await text(page, '#heading'), 'Juz 2'); await page.locator('.wideList .row').first().click(); await page.waitForTimeout(80); assert.match(await text(page, '#sub'), /Verse 142–252/); await page.locator('.wideList .row').nth(1).click(); await page.waitForTimeout(120); assert.ok(!(await page.locator('#tabs').isVisible())); await page.click('.stageBar .round'); await page.waitForTimeout(120); assert.match(await text(page, '#sub'), /142–252/); await page.click('#back'); await page.waitForTimeout(100); assert.equal(await text(page, '#heading'), 'Juz 2');
+    for (const [from, to] of [['#sure-89', '#lernen/reihenfolge/89'], ['#juz-30-sure-89', '#lernen/reihenfolge/juz-30/89'], ['#suren', '#lernen'], ['#foo', ''], ['#lernen/paare/115', ''], ['#lernen/paare/114/1', '#lernen/paare/114/1'], ['#stand/3', ''], ['#notizen/weg', '#notizen'], ['#lektion/114', '']]) { await page.goto(url + from); await page.waitForTimeout(130); assert.equal(await page.evaluate(() => location.hash), to, from); }
+    // Kurse
+    for (const id of ['gebet', 'amma', 'stellen', 'lang', 'quran']) { await open(page, '#lernen/kurs/' + id); assert.ok(await page.locator('.unit').count() >= 4, id); }
+    await open(page, '#lernen/kurs/stellen'); await page.click('text=Diesen Kurs lernen'); await page.waitForTimeout(100); assert.match(await text(page, '.courseHead .action'), /Al-Baqara, Vers 255/); await page.locator('.node').first().click(); assert.ok(await page.locator('dialog[open]').isVisible()); assert.match(await text(page, 'dialog'), /Al-Baqara, Vers 255/); await page.click('dialog >> text=Lektion starten'); await page.waitForTimeout(120); assert.ok(!(await page.locator('dialog[open]').isVisible())); assert.match(await text(page, '#place'), /Al-Baqara · Vers 255/); const types = await solve(page); assert.equal(types.filter(t => t === 'bauen').length, 6, 'langer Vers in Teilen'); await open(page, '#lernen'); assert.equal(await page.locator('.unit.complete').count(), 1);
+    await open(page, '#'); assert.match(await text(page, '.course'), /Al-Baqara, Vers 285/);
+  },
+  // Jede Übung für jeden Abschnitt auf dem schmalsten Handy, in Umschrift und in arabischer Schrift
+  async alles({page, url}) {
+    await page.setViewportSize({width: 320, height: 640}); await page.goto(url); await skipSetup(page);
+    const checked = await page.evaluate(async () => {
+      const a = await app(); const {questions, optionsFor} = await import('./js/aufgaben.js'); const {plain} = await import('./js/werkzeug.js'); const bad = []; let n = 0;
+      await a.loadTexts(...a.suras);
+      for (const script of ['umschrift', 'arabisch']) { a.prefs.script = script; for (const s of a.suras) for (let v = 1; v <= s.verses.length; v++) for (const kind of ['naechster', 'luecken', 'hoeren']) { const q = questions[kind](s, v); n++; if (q.options.length !== 4 || new Set(q.options.map(plain)).size !== 4 || q.options.filter(o => o === q.answer).length !== 1 || q.options.some(o => !o.trim())) bad.push([script, kind, s.number, v, q.options]); } }
+      a.prefs.script = 'umschrift'; return [n, bad.length, bad.slice(0, 5)];
+    });
+    assert.equal(checked[1], 0, JSON.stringify(checked[2]));
+    await open(page, '#lernen/luecken/112/1-4');
+    const drawn = await page.evaluate(async () => {
+      const a = await app(); const {tasks, methods, methodSteps} = await import('./js/aufgaben.js'); const bad = []; let n = 0; const wide = () => document.documentElement.scrollWidth > 320;
+      for (const script of ['umschrift', 'arabisch']) { a.prefs.script = script; for (const s of a.suras) { const sections = a.sectionsOf(s); sections.forEach((x, i) => { if (sections.length > 12 && i % 5) return; const steps = [...a.lessonSteps(x), ...methods.flatMap(m => methodSteps(m.id, s, a.versesOf(x)))]; const seen = new Set(); for (const step of steps) { const key = step.type + (step.verse || '') + (step.part || ''); if (seen.has(key) || (step.type === 'aufsagen' && step.verse !== x.from)) continue; seen.add(key); a.forgetWatchers(); tasks[step.type](step, () => {}); n++; if (wide()) bad.push(['zu breit', script, step]); if (!document.querySelector('#stageBody button')) bad.push(['leer', script, step]); } }); } }
+      a.prefs.script = 'umschrift'; return [n, bad.length, bad.slice(0, 5)];
+    });
+    assert.equal(drawn[1], 0, JSON.stringify(drawn[2]));
+    // alle Seiten bei großer Schrift
+    await page.evaluate(async () => { const a = await app(); const t = a.dayNumber(); for (let i = 0; i < 30; i++) a.state.days[t - i] = {x: [15 + i, 12, 2, 300, 5, i % 2, 0]}; for (const s of [a.suras[0], a.suras[1], a.suras[113], a.suras[108]]) for (let v = 1; v <= Math.min(20, s.verses.length); v++) a.state.verses[s.number + ':' + v] = {s: 20 + v, d: 7, last: t - 3, due: t + v % 5, free: 1, reps: 3, lapses: v % 3, marks: 1, t: 5, first: t - 9}; a.state.methods = {luecken: {x: [99, 80, 20]}}; a.state.notes.nx = {text: 'a'.repeat(90), sura: 2, verse: 3, time: 1}; a.saveState(); });
+    const wide = [];
+    for (const hash of ['#', '#lernen', '#lernen/kurs/quran', '#lernen/methoden', '#lernen/luecken', '#lernen/luecken/juz', '#lernen/luecken/2', '#lernen/ganze/2', '#hoeren/2', '#stand', '#statistik', '#notizen', '#notizen/nx', '#notizen/neu-2-3', '#mehr', '#einrichten']) for (const size of ['1', '1.3']) {
+      await open(page, hash); await page.evaluate(z => { document.documentElement.style.setProperty('--size', z); document.querySelectorAll('details').forEach(d => { d.open = true; }); }, size); await page.waitForTimeout(40);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth > 320 ? [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > 321).slice(0, 3).map(e => e.tagName + '.' + e.className) : null); if (over) wide.push([hash, size, over]);
+    }
+    assert.deepEqual(wide, []);
+    return checked[0] + ' Fragen und ' + drawn[0] + ' Übungsschritte geprüft';
+  },
+  // Notizen, Statistik, Sicherung, Einstellungen, kaputter Speicher
+  async daten({page, url, context}) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
+    await open(page, '#notizen'); await page.click('text=Neue Notiz'); await page.waitForTimeout(80); await page.fill('textarea', 'Erste <b>Notiz</b>'); assert.equal(await text(page, '[role=status].note'), 'Gespeichert'); await page.click('text=Fertig'); await page.waitForTimeout(100); assert.match(await text(page, '.noteCard'), /Allgemein Erste <b>Notiz<\/b>/);
+    await open(page, '#notizen/neu-109-3'); assert.match(await text(page, '.quote'), /ʿābidūna/); await page.fill('textarea', 'Wie Vers 5'); await page.reload(); await page.waitForTimeout(100); await open(page, '#notizen/sure-109'); assert.equal(await page.locator('.noteCard').count(), 1); await page.click('.noteCard'); await page.waitForTimeout(80); assert.equal(await page.inputValue('textarea'), 'Wie Vers 5'); page.once('dialog', d => d.accept()); await page.click('text=Notiz löschen'); await page.waitForTimeout(120); assert.equal(await page.locator('.noteCard').count(), 0);
+    await open(page, '#statistik'); assert.match(await text(page, '#page'), /Noch leer/);
+    await open(page, '#lernen/luecken/114/1-5'); await solve(page, {wrongAt: [1]}); await open(page, '#statistik'); assert.match(await text(page, '.figures'), /1 Tag in Folge/); assert.match(await text(page, '.chartText'), /6 Aufgaben, 83 %/); assert.equal(await page.locator('.calendar i:not(.empty)').count() > 100, true);
+    // Sicherung als Datei, durch Kopieren, alt und kaputt
+    await open(page, '#mehr'); const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Datei speichern')]); const file = path.join(temp, 'sicherung.json'); await download.saveAs(file); await page.click('button >> text=Stand kopieren'); await page.waitForTimeout(60); const copied = await page.evaluate(() => navigator.clipboard.readText()); assert.equal(JSON.parse(copied).app, 'verskarten'); assert.ok(!/token/i.test(copied));
+    page.once('dialog', d => d.accept()); await page.click('summary >> text=Alles löschen'); await page.click('text=Lernstand löschen'); await page.waitForTimeout(150); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 0);
+    await open(page, '#mehr'); fs.writeFileSync(path.join(temp, 'kaputt.json'), '{"a":1}'); await page.setInputFiles('input[type=file]', path.join(temp, 'kaputt.json')); await page.waitForTimeout(60); assert.match(await text(page, '.panel [role=status]'), /keine gültige/);
+    // Nach dem Löschen gilt der neue, leere Stand. Eine ältere Sicherung wird darum nur auf Wunsch übernommen.
+    await page.setInputFiles('input[type=file]', file); await page.waitForTimeout(100); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 5, 'Sicherung nach dem Löschen wiederhergestellt');
+    const old = {app: 'verskarten', data: {'verskarten.lernstand.v1': JSON.stringify({sections: {'111-0': {level: 4, due: 20000}}, days: {}, hard: {}, methods: {}, marks: {}})}}; fs.writeFileSync(path.join(temp, 'alt.json'), JSON.stringify(old)); await page.setInputFiles('input[type=file]', path.join(temp, 'alt.json')); await page.waitForTimeout(100); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10);
+    await page.evaluate(t => navigator.clipboard.writeText(t), copied); await page.click('button >> text=Stand einfügen'); await page.waitForTimeout(100); assert.match(await text(page, '.panel [role=status]'), /zusammengeführt|neuesten Stand/);
+    // Einstellungen wirken und bleiben
+    await page.locator('label', {hasText: 'Farben'}).locator('select').selectOption('nacht'); await page.locator('label', {hasText: 'Zeit am Tag'}).locator('select').selectOption('20'); await page.reload(); await page.waitForTimeout(100); assert.deepEqual(await page.evaluate(async () => [document.documentElement.dataset.theme, (await app()).state.profile.minutes]), ['nacht', 20]);
+    // kaputter Speicher: Die App startet trotzdem, und die Kopie vom Vortag hilft.
+    await page.evaluate(() => { localStorage.setItem('verskarten.stand.kopie', localStorage.getItem('verskarten.stand.v2')); localStorage.setItem('verskarten.stand.v2', '{kaputt'); localStorage.setItem('verskarten.einstellungen', '7'); localStorage.setItem('verskarten.runde', '{"hash":"#x","steps":[1]}'); }); await page.reload(); await page.waitForTimeout(120); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); await open(page, '#'); assert.match(await text(page, '.hero h1'), /salāmu/);
+  },
+  // Handy und PC gleichen sich über ein nachgestelltes GitHub ab
+  async abgleich({browser, url}) {
+    const gists = {}; let online = true; const log = []; const token = 'ghp_' + 'a'.repeat(36);
+    const github = async route => {
+      const request = route.request(); const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type', 'access-control-allow-methods': 'GET, POST, PATCH'};
+      if (!online) return route.abort(); if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
+      log.push(request.method()); const send = (status, body) => route.fulfill({status, headers: {...cors, 'content-type': 'application/json'}, body: JSON.stringify(body)});
+      if (request.headers().authorization !== 'Bearer ' + token) return send(401, {message: 'Bad credentials'});
+      const id = new URL(request.url()).pathname.split('/')[2]; const body = request.postDataJSON();
+      if (request.method() === 'GET' && !id) return send(200, Object.values(gists).map(g => ({...g, files: Object.fromEntries(Object.keys(g.files).map(k => [k, {filename: k}]))})));
+      if (request.method() === 'POST') { assert.equal(body.public, false); const g = {id: 'g' + (Object.keys(gists).length + 1), created_at: new Date().toISOString(), files: body.files}; gists[g.id] = g; return send(201, g); }
+      if (!gists[id]) return send(404, {}); if (request.method() === 'PATCH') Object.assign(gists[id].files, body.files); return send(200, gists[id]);
+    };
+    const device = async options => { const context = await browser.newContext({...options, serviceWorkers: 'block'}); await context.addInitScript(inPage); await context.route('https://api.github.com/**', github); const page = await context.newPage(); page.setDefaultTimeout(8000); await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); return page; };
+    const [mobile, pc] = await Promise.all([device(phone), device(desktop)]);
+    const connect = async page => { await open(page, '#mehr'); await page.click('text=So verbindest du ein Gerät'); await page.fill('input[type=password]', 'Unsinn'); await page.click('button >> text=Verbinden'); await page.waitForTimeout(60); assert.match(await page.locator('[role=status]').allInnerTexts().then(l => l.join()), /sieht nicht wie ein Schlüssel aus/); await page.fill('input[type=password]', 'ghp_' + 'b'.repeat(36)); await page.click('button >> text=Verbinden'); await page.waitForTimeout(100); assert.match(await page.locator('[role=status]').allInnerTexts().then(l => l.join()), /gilt nicht/); await page.fill('input[type=password]', ' ' + token + ' '); await page.click('button >> text=Verbinden'); await page.waitForSelector('text=Jetzt abgleichen'); };
+    await open(mobile, '#lernen/luecken/114/1-5'); await solve(mobile); await connect(mobile); assert.equal(Object.keys(gists).length, 1); assert.ok(!JSON.stringify(gists).includes(token), 'Schlüssel nie im Stand');
+    await open(pc, '#lernen/luecken/113/1-5'); await solve(pc); await connect(pc); await pc.waitForTimeout(150); assert.equal(Object.keys(gists).length, 1, 'gleicher Gist');
+    const verses = page => page.evaluate(async () => Object.keys((await app()).state.verses).sort().join()); assert.equal((await verses(pc)).split(',').length, 10);
+    const now = page => page.evaluate(async () => (await app()).syncNow()); await now(mobile); assert.equal(await verses(mobile), await verses(pc)); const totals = page => page.evaluate(async () => { const a = await app(); return JSON.stringify([a.allTime().answers, a.streak().days]); }); assert.equal(await totals(mobile), await totals(pc)); assert.equal(await totals(pc), '[10,1]');
+    // Ruhe, wenn sich nichts geändert hat
+    log.length = 0; await now(mobile); await now(pc); assert.deepEqual(log, ['GET', 'GET']);
+    // Notiz am PC, gelöscht am Handy
+    await open(pc, '#notizen/neu-114-2'); await pc.fill('textarea', 'vom PC'); await now(pc); await now(mobile); await open(mobile, '#notizen'); assert.match(await text(mobile, '.noteCard'), /vom PC/); await mobile.click('.noteCard'); await mobile.waitForTimeout(80); mobile.once('dialog', d => d.accept()); await mobile.click('text=Notiz löschen'); await mobile.waitForTimeout(100); await now(mobile); await now(pc); await open(pc, '#notizen'); assert.equal(await pc.locator('.noteCard').count(), 0);
+    // ohne Internet weiterlernen, später von selbst nachholen
+    online = false; await open(mobile, '#lernen/luecken/112/1-4'); await solve(mobile); await now(mobile); assert.equal(await mobile.evaluate(async () => (await app()).sync.status), 'wartet'); online = true; await mobile.evaluate(() => window.dispatchEvent(new Event('online'))); await mobile.waitForTimeout(250); await now(pc); assert.equal((await verses(pc)).split(',').length, 14);
+    // Änderungen gehen nach wenigen Sekunden von selbst hinaus
+    await open(pc, '#lernen/luecken/111/1-5'); await solve(pc); await pc.waitForTimeout(4600); assert.ok(gists.g1.files['verskarten-stand.json'].content.includes('111:1'));
+    // alles löschen gilt für beide; gelöschter Gist wird neu angelegt; trennen
+    await pc.evaluate(async () => (await app()).eraseAll()); await now(pc); await now(mobile); assert.equal(await verses(mobile), ''); delete gists.g1; await now(mobile); assert.equal(Object.keys(gists).length, 1); await open(mobile, '#mehr'); await mobile.click('button >> text=Trennen'); assert.equal(await mobile.evaluate(() => localStorage.getItem('verskarten.abgleich')), null);
+  },
+  // Lernen nur mit der Tastatur
+  async tastatur({page, url}) {
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#lernen/aufsagen/112/1-4');
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(40); await page.keyboard.press(i ? '3' : 'c'); await page.waitForTimeout(40); }
+    assert.ok(await page.locator('.result').isVisible()); await open(page, '#lernen'); await open(page, '#lernen/luecken/112/1-4'); await page.keyboard.press('a'); await page.waitForTimeout(60); await page.keyboard.press('Enter'); await page.waitForTimeout(60); assert.equal(await page.evaluate(async () => (await app()).currentRun().index), 1); await page.keyboard.press('Escape'); await page.waitForTimeout(120); assert.ok(await page.locator('#tabs').isVisible());
+    await page.keyboard.press('Tab'); assert.ok(await page.evaluate(() => document.activeElement !== document.body));
+    // Eingaben in Feldern lösen keine Übungstasten aus
+    await open(page, '#notizen/neu'); await page.fill('textarea', ''); await page.type('textarea', 'abc 123'); assert.equal(await page.inputValue('textarea'), 'abc 123');
+  },
+  // Umstieg von der bisherigen Live-Version, danach offline, danach auf eine noch neuere Version
+  async update({browser}) {
+    const folder = path.join(temp, 'seite'); fs.mkdirSync(folder); execSync('git -C "' + root + '" archive fd7abb6 | tar x -C "' + folder + '"'); const site = await serve(folder);
+    const context = await browser.newContext(phone); const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(10000);
+    await page.goto(site.url + '#lernen/luecken/114/1'); await page.waitForFunction(() => navigator.serviceWorker.controller);
+    for (let i = 0; i < 40 && await page.evaluate(() => round && !round.finished); i++) { await page.evaluate(() => { const b = [...document.querySelectorAll('.options .card')].find(x => x.textContent === round.question.answer); if (b && !b.disabled) b.click(); }); await page.waitForTimeout(120); }
+    await page.evaluate(() => { location.hash = '#notizen/neu-114-2'; }); await page.waitForTimeout(100); await page.fill('#noteText', 'alte Notiz'); await page.evaluate(() => { learned.sections['1-0'] = {level: 4, due: dayNumber() + 9}; writeStore(learnKey, learned); settings.theme = 'sand'; writeStore(settingsKey, settings); }); const old = await page.evaluate(() => JSON.stringify([learned.sections['114-0'], learned.days[dayNumber()]])); assert.match(old, /"level":1/);
+    copyApp(folder); await context.addInitScript(inPage); await page.goto(site.url); await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero'));
+    const state = await page.evaluate(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
+    assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
+    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.includes('verskarten-4.0.0') && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 114; });
+    for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
+    assert.ok(await complete(), 'alle Dateien und Texte liegen offline bereit');
+    // unterbrochenes Laden geht beim nächsten Start weiter
+    await page.evaluate(async () => { const c = await caches.open('verskarten-texte-1'); for (const k of (await c.keys()).slice(40)) await c.delete(k); }); await page.reload(); await page.waitForTimeout(300);
+    for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
+    assert.ok(await complete(), 'fehlende Texte werden nachgeladen');
+    // offline: starten, lernen, Texte einer nie geöffneten Sure
+    site.on = false; await page.goto(site.url + '#lektion/36/1-5'); await page.reload(); await page.waitForSelector('.learnCard .arabic'); assert.match(await text(page, '.learnCard'), /Yā Sīn/); await page.goto(site.url + '?x=1#stand'); await page.waitForFunction(() => window.app && document.querySelector('.cards')); site.on = true;
+    // neue Version: Hinweis erscheint, „Laden“ wechselt vollständig
+    for (const file of ['sw.js']) fs.writeFileSync(path.join(folder, file), fs.readFileSync(path.join(folder, file), 'utf8').replace(/VERSION = '[\d.]+'/, "VERSION = '4.0.99'")); fs.appendFileSync(path.join(folder, 'js/werkzeug.js'), '\nwindow.neueVersion = true;\n');
+    await page.goto(site.url); await page.reload(); await page.waitForSelector('#toast button'); assert.equal(await page.evaluate(() => window.neueVersion), undefined, 'bis zum Tipp bleibt die alte Version vollständig'); await Promise.all([page.waitForNavigation(), page.click('#toast button')]); await page.waitForFunction(() => window.neueVersion === true); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); assert.deepEqual(errors, []); site.close(); await context.close();
+  },
+  // Echter Ton von mp3quran.net
+  async ton({page, url, context}) {
+    const outside = []; page.on('request', r => { if (!r.url().startsWith('http://localhost')) outside.push(r.url()); });
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#hoeren/114/1-5'); assert.equal(outside.length, 0, 'keine Verbindung vor dem Antippen');
+    await page.evaluate(async () => { window.player = await import('./js/anhoeren.js'); });
+    const playingNow = () => page.waitForFunction(() => { const {playing, audio} = window.player; return playing && playing.status === 'playing' && !audio.muted && audio.currentTime > playing.part.start; }, null, {timeout: 20000});
+    await page.evaluate(async () => { const a = await app(); a.listen.speed = 6; a.listen.rounds = 1; window.log = []; a.onPlayer(p => { const x = p ? p.status + ':' + p.verses[p.index] : 'aus'; if (log[log.length - 1] !== x) log.push(x); }); });
+    await page.click('.mainPlay'); await page.waitForFunction(() => log.length > 3 && log[log.length - 1] === 'aus', null, {timeout: 30000}); assert.deepEqual((await page.evaluate(() => log)).filter(x => x.startsWith('playing')).map(x => x.split(':')[1]), ['1', '2', '3', '4', '5']); assert.equal(await page.evaluate(async () => { const a = await app(); return a.dayTotals(a.dayNumber()).heard; }), 5);
+    // Wiederholen, Nachsprechpause, Bereich, Stimme wechseln, einzelner Vers
+    await page.evaluate(async () => { const a = await app(); log.length = 0; a.listen.repeat = 2; a.listen.gap = 1; a.play(a.suras[113], [4, 5]); }); await page.waitForFunction(() => log[log.length - 1] === 'aus' && log.length > 6, null, {timeout: 30000}); assert.deepEqual((await page.evaluate(() => log)).filter(x => x !== 'aus'), ['loading:4', 'playing:4', 'gap:4', 'playing:4', 'gap:5', 'playing:5', 'gap:5', 'playing:5']);
+    await page.evaluate(async () => { const a = await app(); a.listen.speed = 1; a.listen.repeat = 1; a.listen.gap = 0; }); await page.click('.mainPlay'); await playingNow(); await page.click('[aria-label="Nächster Vers"]'); await page.click('[aria-label="Nächster Vers"]'); await page.locator('.player select').first().selectOption('125'); await playingNow(); assert.equal(await page.evaluate(async () => { const {playing} = await import('./js/anhoeren.js'); return playing.verses[playing.index] + playing.reciter.name; }), '3Maher al-Muaiqly'); assert.equal(await page.locator('.verses .heard').count(), 1); await page.click('.mainPlay'); assert.equal(await page.getAttribute('.mainPlay', 'aria-label'), 'Abspielen');
+    await page.locator('.fields select').first().selectOption('4'); await page.locator('.verses button').nth(1).click(); await playingNow(); assert.deepEqual(await page.evaluate(async () => (await import('./js/anhoeren.js')).playing.verses), [2]);
+    // in der Lektion: einmal antippen, danach von selbst; Hör-Quiz; Seitenwechsel beendet den Ton
+    await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard'); await page.click('.learnCard .listen'); await playingNow(); assert.equal(await page.evaluate(async () => (await app()).prefs.voice), 'an'); await open(page, '#lernen/hoeren/113/1-5'); assert.equal(await page.evaluate(async () => (await import('./js/anhoeren.js')).playing), null); await page.click('text=Vers abspielen'); await playingNow(); assert.equal(await text(page, '.question .status'), 'Welcher Vers ist das?'); await solve(page);
+    // alle 14 Aufnahmen
+    await open(page, '#hoeren/108'); const names = []; for (const id of await page.evaluate(async () => (await app()).reciters.map(r => r.id))) { await page.evaluate(async id => { const a = await app(); a.stop(); a.listen.reciter = id; a.play(a.suras[107], [1, 2, 3]); }, id); await playingNow(); names.push(id); } assert.equal(names.length, 14);
+    await page.evaluate(async () => (await app()).stop()); await context.setOffline(true); await open(page, '#hoeren/110'); await page.click('.mainPlay'); await page.waitForFunction(() => /brauchst du Internet/.test(document.querySelector('.playing').textContent)); await context.setOffline(false);
+  },
+  // Eigene Aufnahme mit nachgestelltem Mikrofon
+  async mikrofon({page, url, context}) {
+    await context.grantPermissions(['microphone']); await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#lernen/aufsagen/114/1-5'); await page.click('text=Aufnehmen'); await page.waitForSelector('text=Aufnahme läuft'); await page.waitForTimeout(500); await page.click('text=Aufdecken'); await page.waitForSelector('audio'); assert.match(await page.getAttribute('audio', 'src'), /^blob:/); assert.ok(await page.evaluate(() => new Promise(r => { const a = document.querySelector('audio'); a.onloadedmetadata = () => r(true); a.onerror = () => r(false); a.load(); }))); await page.click('text=Sicher'); await page.waitForTimeout(60); assert.equal(await page.locator('audio').count(), 0);
+  },
+};
+
+const wanted = process.argv[2] ? process.argv[2].split(',') : Object.keys(parts);
+const site = await serve(root);
+const browser = await chromium.launch({args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required']});
+const results = await Promise.allSettled(wanted.map(async name => {
+  const started = Date.now();
+  if (['update', 'abgleich'].includes(name)) { const note = await parts[name]({browser, url: site.url}); return [name, note, started]; }
+  const context = await browser.newContext({...(name === 'tastatur' ? desktop : phone), serviceWorkers: 'block', acceptDownloads: true});
+  await context.addInitScript(inPage);
+  const page = await context.newPage();
+  page.setDefaultTimeout(9000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+  try {
+    const note = await parts[name]({page, url: site.url, context, browser});
+    assert.deepEqual(errors, []);
+    return [name, note, started];
+  } catch (error) {
+    await page.screenshot({path: path.join(temp, name + '.png')}).catch(() => {});
+    error.message = name + ' (' + await page.evaluate(() => location.hash).catch(() => '') + ', Bild: ' + path.join(temp, name + '.png') + '): ' + error.message + (errors.length ? '\nFehler der Seite: ' + errors.join(' | ').slice(0, 600) : '');
+    throw error;
+  }
+}));
+for (const [i, r] of results.entries()) console.log(r.status === 'fulfilled' ? '✓ ' + r.value[0] + (r.value[1] ? ': ' + r.value[1] : '') : '✗ ' + wanted[i] + '\n' + String(r.reason.stack).split('\n').slice(0, 9).join('\n'));
+await browser.close();
+site.close();
+process.exit(results.every(r => r.status === 'fulfilled') ? 0 : 1);
