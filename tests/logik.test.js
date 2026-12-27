@@ -1,6 +1,7 @@
 // TESTS: Prüfen die Lernlogik. Starten mit: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {suras} from '../daten/suren.js';
 import {courses} from '../daten/kurse.js';
 import {groupOf, nextStrength, pauseFor, review, strengthFor} from '../js/gedaechtnis.js';
@@ -276,4 +277,24 @@ test('Islamisches Datum: bekannte Tage, Verschiebung und Monatswechsel', async (
   assert.equal(hijriDate(day('2027-02-08')), '1. Ramadan 1448');
   assert.equal(hijriDate(day('2027-02-08'), -1), hijriDate(day('2027-02-07')));
   for (let d = day('2026-01-01'); d < day('2060-01-01'); d++) assert.match(hijriDate(d), /^([1-9]|[12]\d|30)\. \D+ 1[45]\d\d$/);
+});
+
+test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden', async () => {
+  const {readTimes} = await import('../js/anhoeren.js');
+  assert.deepEqual(readTimes('120 60 72 2:45 80').map(t => [t.word, t.start, t.end]), [[1, 1.2, 1.8], [2, 1.8, 2.52], [2, 2.52, 2.97], [3, 2.97, 3.77]]);
+  const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+  for (const s of suras) {
+    const file = String(s.number).padStart(3, '0') + '.json';
+    const starts = read('zeiten/umschrift/' + file).map(line => line.split(' ').map(Number));
+    const {ar} = read('texte/' + file);
+    assert.equal(starts.length, s.verses.length);
+    starts.forEach((list, i) => {
+      // Pausenzeichen sind keine Wörter, und ۞ am Anfang gehört zum ersten Wort.
+      const words = ar[i].split(' ').filter(word => /[\u0621-\u064A\u0671]/.test(word));
+      assert.equal(list.length, words.length, s.number + ':' + (i + 1));
+      assert.ok(list[0] === 0 && list.every((at, k) => (k === 0 || at > list[k - 1]) && at < s.verses[i].length), s.number + ':' + (i + 1));
+    });
+  }
+  const basmala = read('zeiten/basmala.json');
+  for (const lines of Object.values(basmala)) for (const line of Object.values(lines)) assert.equal(readTimes(line).length, 4);
 });

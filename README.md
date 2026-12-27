@@ -11,7 +11,8 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren oder der ganze Quran.
 - **Acht Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
 - **Aktueller Stand, Statistik, Notizen.**
-- **Anhören:** 14 Aufnahmen mit freiem Versbereich, Wiederholungen, Pause zum Nachsprechen und Tempo.
+- **Anhören:** 14 Aufnahmen mit freiem Versbereich, Wiederholungen, Pause zum Nachsprechen und Tempo. Der Player steht unten und läuft weiter, wenn du die Seite wechselst.
+- **Mitlesen:** Der laufende Vers ist hervorgehoben, dazu das gerade rezitierte Wort, soweit es dafür Zeitmarken gibt (zurzeit bei der Basmala vor den Suren).
 - **Eigene Aufnahme:** beim Aufsagen aufnehmen und mit dem Rezitator vergleichen. Nichts davon wird gespeichert oder verschickt.
 - **Umschrift, arabische Schrift und Bedeutung auf Deutsch** für alle 6236 Verse.
 - Nach dem ersten Öffnen auch **offline**. Nur der Ton braucht Internet.
@@ -79,12 +80,14 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `index.html`, `stil.css`, `thema.js` | Gerüst, Aussehen, Farbwelt vor dem ersten Bild |
 | `daten/` | alle Verse in Umschrift, Anfänge der Juz, Kurse |
 | `texte/` | arabischer Text und Bedeutung, siehe `texte/QUELLE.txt` |
+| `zeiten/` | wann welches Wort zu hören ist, siehe `zeiten/QUELLE.txt` |
 | `js/app.js`, `js/wege.js` | Start und Wegweiser |
 | `js/seiten/` | eine Datei pro Seite |
 | `js/lernen.js`, `js/plan.js`, `js/gedaechtnis.js` | Lernlogik, Tagesplan, Gedächtnismodell |
 | `js/runde.js`, `js/aufgaben.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung |
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
-| `js/anhoeren.js`, `js/aufnahme.js` | Rezitationen und eigene Aufnahme |
+| `js/anhoeren.js`, `js/leiste.js`, `js/mitlaufen.js` | Rezitationen abspielen, Player unten, Wörter markieren |
+| `js/aufnahme.js` | eigene Aufnahme |
 | `sw.js` | hält die App offline verfügbar und aktuell |
 | `tests/` | Prüfungen der Logik und im Browser |
 
@@ -101,4 +104,5 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 - **Bedeutung auf Deutsch:** Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von [QuranEnc.com](https://quranenc.com/en/browse/german_bubenheim), unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.
 - **Umschrift:** eigene Arbeit, abgeleitet aus dem Text der [Noble Qur'an Encyclopedia](https://quranenc.com/) im Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0). Verglichen mit [Tanzil](https://tanzil.net/trans/), [Quran.com](https://quran.com/) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/).
 - **Rezitationen und Zeitmarken:** [mp3quran.net](https://www.mp3quran.net/eng/api), Schnittstelle v4.
+- **Zeitmarken der Wörter:** [quran-word-align](https://github.com/voltarostudio/quran-word-align) von Voltaro Studio, Version 3.8, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), auf Aufnahmen von mp3quran.net. Für diese App ausgewählt und gekürzt.
 - **Schriften:** Gentium Book Plus und Amiri Quran, SIL Open Font License (Texte in `schrift/`).

@@ -1,10 +1,10 @@
 // ANHÖREN: Spielt Verse von berühmten Rezitatoren ab.
 // Die Aufnahmen liegen bei mp3quran.net. Diese App speichert keine Kopien davon.
-// Hier steckt nur die Technik. Das Aussehen steht in seiten/hoeren.js.
+// Hier steckt nur die Technik. Der Player steht in leiste.js, das Markieren der Wörter in mitlaufen.js.
 import {saveState} from './speicher.js';
 import {addToDay} from './lernen.js';
 import {report, reportHeard} from './plan.js';
-import {readStore, writeStore} from './werkzeug.js';
+import {loadJson, readStore, writeStore} from './werkzeug.js';
 
 // 1. REZITATOREN: id und folder sind die Kennungen bei mp3quran.net, alle in der Lesart Ḥafṣ.
 const melodic = 'Mudschawwad: langsam und melodisch';
@@ -50,22 +50,51 @@ export function setListen(key, value) {
 }
 
 // 3. ZUHÖRER: Seiten melden sich an und zeichnen sich neu, wenn sich beim Abspielen etwas ändert.
+//    Die Leiste unten (watchAlways) bleibt angemeldet, alle anderen nur, solange ihre Seite zu sehen ist.
 const watchers = new Set();
+const always = new Set();
+export function watchAlways(watcher) { always.add(watcher); watcher(playing, ''); }
 export function onPlayer(watcher) { watchers.add(watcher); watcher(playing, ''); }
 export function forgetWatchers() { watchers.clear(); }
-function changed(message = '') { for (const watcher of watchers) watcher(playing, message); }
+function changed(message = '') { for (const watcher of [...always, ...watchers]) watcher(playing, message); }
 
 // 4. ZEITMARKEN: Pro Sure gibt es eine Audiodatei und eine Liste [Vers, Anfang, Ende] in Millisekunden.
 //    Vers 0 ist die Basmala. Wiederholt der Rezitator einen Vers, steht er mehrmals in der Liste.
+//    Dazu kommen die Zeiten der einzelnen Wörter, soweit es sie gibt. Sie liegen in zeiten/ in dieser App.
 const timingCache = {};
 async function loadTimings(reciter, number) {
   const key = reciter.id + '/' + number;
   if (!timingCache[key]) {
-    const response = await fetch('https://api.mp3quran.net/v4/recitations/' + reciter.id + '/surahs/' + number + '/ayah-timings');
-    if (!response.ok) throw new Error('Keine Zeitmarken');
-    timingCache[key] = (await response.json()).data.ayahs;
+    const [words, basmala] = await Promise.all([
+      reciter.words ? loadJson('zeiten/' + reciter.id + '/' + String(number).padStart(3, '0') + '.json') : {},
+      loadJson('zeiten/basmala.json').then(all => (all[reciter.id] || {})[number]),
+    ]);
+    const lines = {...words, ...(basmala && {0: basmala})};
+    const times = Object.fromEntries(Object.entries(lines).map(([verse, line]) => [verse, readTimes(line)]));
+    let list;
+    if (words[1]) list = Object.entries(times).map(([verse, t]) => [Number(verse), t[0].start * 1000, t[t.length - 1].end * 1000]);
+    else {
+      const response = await fetch('https://api.mp3quran.net/v4/recitations/' + reciter.id + '/surahs/' + number + '/ayah-timings');
+      if (!response.ok) throw new Error('Keine Zeitmarken');
+      list = (await response.json()).data.ayahs;
+    }
+    timingCache[key] = {list, words: times};
   }
   return timingCache[key];
+}
+// Eine Zeile wie "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s.
+// "2:45" = der Rezitator geht zu Wort 2 zurück und braucht dafür 0,45 s. Danach folgt Wort 3 und so weiter.
+export function readTimes(line) {
+  const [first, ...parts] = line.split(' ');
+  let time = Number(first);
+  let word = 0;
+  return parts.map(part => {
+    const [length, jump] = part.split(':').reverse();
+    word = jump ? Number(jump) : word + 1;
+    const start = time;
+    time += Number(length);
+    return {word, start: start / 100, end: time / 100};
+  });
 }
 // Wo beginnt und endet ein Vers? Direkt wiederholte Verse gehören zusammen.
 function findVerse(timings, verse) {
@@ -96,15 +125,15 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
   const started = audio.play();
   changed();
   try {
-    const [timings] = await Promise.all([loadTimings(reciter, s.number), started]);
+    const [{list: timings, words}] = await Promise.all([loadTimings(reciter, s.number), started]);
     if (playing !== mine) return;
-    mine.timings = timings;
+    Object.assign(mine, {timings, words});
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme einzeln vorkommt.
     if (verses[0] === 1 && verses.length > 1 && findVerse(timings, 0)) {
       mine.verses = [0, ...verses];
       if (from !== 1) mine.index++;
     }
-    playPart(true);
+    playPart(START);
   } catch (error) {
     if (playing !== mine) return;
     stop(error.name === 'NotAllowedError' ? 'Tippe noch einmal auf Abspielen.'
@@ -112,11 +141,13 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
       : 'Zum Anhören brauchst du Internet. Alles andere geht auch offline.');
   }
 }
-// Spielt den aktuellen Vers. jump = an den Anfang springen, sonst läuft die Aufnahme einfach weiter.
-function playPart(jump) {
+// Spielt den aktuellen Vers. at = zu dieser Sekunde springen, START = zum Anfang des Verses.
+// Ohne Angabe läuft die Aufnahme einfach weiter.
+const START = -1;
+function playPart(at) {
   playing.part = findVerse(playing.timings, playing.verses[playing.index]);
   playing.status = 'playing';
-  if (jump) audio.currentTime = playing.part.start;
+  if (at !== undefined) audio.currentTime = at === START ? playing.part.start : at;
   audio.playbackRate = listen.speed;
   audio.muted = false;
   if (audio.paused) audio.play().catch(() => pause());
@@ -140,11 +171,11 @@ function verseFinished() {
   if (!nextStep()) return stop();
   // Läuft die Aufnahme sowieso mit dem nächsten Vers weiter, müssen wir nicht springen.
   const flows = part.next === verses[playing.index] && playing.index === index + 1;
-  if (!listen.gap || playing.once || verse === 0) return playPart(!flows);
+  if (!listen.gap || playing.once || verse === 0) return playPart(flows ? undefined : START);
   playing.status = 'gap';
   audio.pause();
   changed();
-  timer = setTimeout(() => playPart(true), length * listen.gap * 1000 / listen.speed);
+  timer = setTimeout(() => playPart(START), length * listen.gap * 1000 / listen.speed);
 }
 // Gehörte Verse zählen für den Tagesplan und die Statistik.
 function countHeard(s, verse) {
@@ -184,7 +215,7 @@ export function toggle(start) {
   if (playing.status === 'paused') {
     // Mitten im Vers einfach weiterspielen. Nach einer Nachsprechpause neu ansetzen.
     const part = findVerse(playing.timings, playing.verses[playing.index]);
-    return playPart(audio.currentTime < part.start || audio.currentTime >= part.end - 0.05);
+    return playPart(audio.currentTime < part.start || audio.currentTime >= part.end - 0.05 ? START : undefined);
   }
   pause();
 }
@@ -193,7 +224,40 @@ export function skip(step) {
   clearTimeout(timer);
   playing.index = Math.max(0, Math.min(playing.verses.length - 1, playing.index + step));
   playing.repeat = 1;
-  playPart(true);
+  playPart(START);
+}
+// Wo sind wir im gewählten Bereich? Für den Schieber im Player, in Sekunden.
+export function progress() {
+  if (!playing || !playing.timings) return null;
+  const {timings, verses} = playing;
+  const start = findVerse(timings, verses[0]).start;
+  const length = findVerse(timings, verses[verses.length - 1]).end - start;
+  return {start, length, now: Math.max(0, Math.min(length, audio.currentTime - start))};
+}
+// Springt zu einer Stelle im Bereich. War Pause, bleibt Pause.
+export function seek(seconds) {
+  const where = progress();
+  if (!where) return;
+  clearTimeout(timer);
+  const time = where.start + Math.max(0, Math.min(where.length - 0.2, seconds));
+  // der letzte Vers, der an dieser Stelle schon begonnen hat
+  playing.index = Math.max(0, playing.verses.filter(verse => findVerse(playing.timings, verse).start <= time).length - 1);
+  playing.repeat = 1;
+  if (playing.status !== 'paused') return playPart(time);
+  playing.part = findVerse(playing.timings, playing.verses[playing.index]);
+  audio.currentTime = time;
+  changed();
+}
+// Welches Wort des Verses ist gerade zu hören? 0 = keins oder unbekannt
+export function wordNow() {
+  if (!playing || !playing.words || playing.status === 'gap') return 0;
+  const times = playing.words[playing.verses[playing.index]] || [];
+  let word = 0;
+  for (const t of times) {
+    if (t.start > audio.currentTime) break;
+    word = t.word;
+  }
+  return word;
 }
 // Text für die Anzeige, zum Beispiel: „Vers 3 · 2. von 3 Mal · jetzt du“
 export function describe(p = playing) {

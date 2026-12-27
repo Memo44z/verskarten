@@ -58,6 +58,12 @@ export function timeText(seconds) {
   const whole = Math.round(seconds);
   return whole < 60 ? whole + ' Sek.' : Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0') + ' Min.';
 }
+// Wie auf einem Player: 0:07, 12:30, 1:52:03
+export function clockText(seconds) {
+  const whole = Math.floor(seconds);
+  const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, String(whole % 60).padStart(2, '0')];
+  return hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + rest : minutes + ':' + rest;
+}
 // 100 % gibt es nur, wenn wirklich alles geschafft ist.
 export function percent(share) {
   if (share > 0 && share < 0.01) return '<1 %';
@@ -81,6 +87,13 @@ export function endOf(text, most) {
 }
 export const rangeText = verses => verses.length === 1 ? 'Vers ' + verses[0] : 'Verse ' + verses[0] + '–' + verses[verses.length - 1];
 
+// Holt eine Datei der App, zum Beispiel texte/112.json. Klappt das nicht, kommt ein leeres Objekt zurück.
+export async function loadJson(file) {
+  try {
+    const response = await fetch(file);
+    return response.ok ? await response.json() : {};
+  } catch { return {}; }
+}
 // SPEICHER DES BROWSERS: lesen und schreiben, ohne dass ein Fehler die Seite anhält
 export function readStore(key) {
   try {

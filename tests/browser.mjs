@@ -36,7 +36,7 @@ function serve(folder) {
 const copyApp = folder => { fs.rmSync(folder, {recursive: true, force: true}); fs.cpSync(root, folder, {recursive: true, filter: f => !/\/(\.git|tests)$/.test(f)}); };
 
 // Helfer in der Seite: die Module der App, wie sie gerade laufen
-const inPage = `window.app = async () => { const names = ['speicher','lernen','plan','runde','aufgaben','anhoeren','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
+const inPage = `window.app = async () => { const names = ['speicher','lernen','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
 window.press = key => document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
 // Löst den aktuellen Schritt. right = richtig oder (beim ersten Mal) falsch
 window.solveStep = async right => {
@@ -284,7 +284,28 @@ const parts = {
     await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard'); await page.click('.learnCard .listen'); await playingNow(); assert.equal(await page.evaluate(async () => (await app()).prefs.voice), 'an'); await open(page, '#lernen/hoeren/113/1-5'); assert.equal(await page.evaluate(async () => (await import('./js/anhoeren.js')).playing), null); await page.click('text=Vers abspielen'); await playingNow(); assert.equal(await text(page, '.question .status'), 'Welcher Vers ist das?'); await solve(page);
     // alle 14 Aufnahmen
     await open(page, '#hoeren/108'); const names = []; for (const id of await page.evaluate(async () => (await app()).reciters.map(r => r.id))) { await page.evaluate(async id => { const a = await app(); a.stop(); a.listen.reciter = id; a.play(a.suras[107], [1, 2, 3]); }, id); await playingNow(); names.push(id); } assert.equal(names.length, 14);
-    await page.evaluate(async () => (await app()).stop()); await context.setOffline(true); await open(page, '#hoeren/110'); await page.click('.mainPlay'); await page.waitForFunction(() => /brauchst du Internet/.test(document.querySelector('.playing').textContent)); await context.setOffline(false);
+    await page.evaluate(async () => (await app()).stop()); await context.setOffline(true); await open(page, '#hoeren/110'); await page.click('.mainPlay'); await page.waitForFunction(() => /brauchst du Internet/.test(document.querySelector('.playInfo').textContent)); await context.setOffline(false);
+  },
+  // Player unten und mitlaufende Wörter. Die Zeiten der Wörter sind hier ausgedacht, der Ton ist echt.
+  async player({page, url, context}) {
+    await context.route('**/zeiten/118/*.json', r => r.fulfill({json: !r.request().url().endsWith('112.json') ? {} : {1: '760 40 40 40 40', 2: '920 50 50', 3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'}}));
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
+    await page.evaluate(async () => { window.A = await import('./js/anhoeren.js'); A.setListen('reciter', 118); A.reciters.find(r => r.id === 118).words = true; });
+    assert.ok(await page.locator('#player').isHidden(), 'ohne Auswahl keine Leiste');
+    await open(page, '#hoeren/112'); await page.waitForSelector('.verses .arabic'); assert.equal(await text(page, '.playInfo'), 'Verse 1–4'); assert.ok(await page.locator('.playTime input').isDisabled());
+    const before = await page.locator('.verses').evaluate(n => [n.offsetHeight, n.textContent]);
+    await page.evaluate(() => { window.heard = []; const look = () => { const now = [...document.querySelectorAll('.verses .spoken')].map(n => n.textContent).join('|'); if (now && heard[heard.length - 1] !== now) heard.push(now); requestAnimationFrame(look); }; look(); });
+    await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.verses[A.playing.index] === 4, null, {timeout: 25000}); await page.waitForFunction(() => !A.playing, null, {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => heard.map(x => x.normalize('NFC'))), ['قُلْ|Qul', 'هُوَ|huwa', 'ٱللَّهُ|llāhu', 'أَحَدٌ|aḥad', 'ٱللَّهُ|Allāhu', 'ٱلصَّمَدُ|ṣ-ṣamad', 'لَمْ|Lam', 'يَلِدْ|yalid', 'لَمْ|Lam', 'يَلِدْ|yalid', 'وَلَمْ|wa lam', 'يُولَدْ|yūlad', 'وَلَمْ|Wa lam', 'يَكُن|yakul', 'لَّهُۥ|lahū', 'كُفُوًا|kufuwan', 'أَحَدٌۢ|aḥad'].map(x => x.normalize('NFC')));
+    assert.deepEqual(await page.locator('.verses').evaluate(n => [n.offsetHeight, n.textContent]), before, 'nichts verrutscht, Text unverändert'); assert.equal(await page.locator('.spoken').count(), 0);
+    // Schieber: springt zur Stelle, auch in der Pause; Leertaste hält an
+    await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing'); await page.evaluate(() => { document.activeElement.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true})); }); assert.equal(await page.evaluate(() => A.playing.status), 'paused');
+    await page.locator('.playTime input').evaluate(n => { n.value = 13; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); assert.deepEqual(await page.evaluate(() => { const where = A.progress(); return [A.playing.status, A.playing.verses[A.playing.index], Math.round(where.now)]; }), ['paused', 4, 13]); assert.equal(await page.getAttribute('.playTime input', 'aria-valuetext').then(t => t.slice(0, 8)), '0:13 von');
+    // Seitenwechsel: läuft weiter, der Name führt zurück; eine andere Sure oder eine Übung beendet es
+    await page.evaluate(() => { A.listen.rounds = 0; }); await page.click('.mainPlay'); await open(page, '#stand'); assert.ok(await page.evaluate(() => A.playing && A.playing.status === 'playing')); assert.ok(await page.locator('#player').isVisible()); await page.click('.playName'); await page.waitForTimeout(80); assert.equal(await page.evaluate(() => location.hash), '#hoeren/112/1-4'); assert.equal(await page.locator('.verses .heard').count(), 1);
+    await open(page, '#hoeren/113'); assert.equal(await page.evaluate(() => A.playing), null); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await open(page, '#lernen/luecken/113/1-5'); assert.equal(await page.evaluate(() => A.playing), null); assert.ok(await page.locator('#player').isHidden());
+    // Lektion: Auch dort laufen die Wörter mit.
+    await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard .arabic'); await page.click('.learnCard .listen'); await page.waitForFunction(() => document.querySelectorAll('.learnCard .spoken').length === 2, null, {timeout: 20000}); assert.ok(await page.locator('#player').isHidden());
   },
   // Eigene Aufnahme mit nachgestelltem Mikrofon
   async mikrofon({page, url, context}) {

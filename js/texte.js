@@ -1,20 +1,16 @@
 // TEXTE: Arabischer Text und Bedeutung auf Deutsch.
 // Sie liegen in texte/001.json bis texte/114.json und werden erst geladen, wenn du sie brauchst.
 import {prefs} from './vorlieben.js';
-import {startOf} from './werkzeug.js';
+import {loadJson, startOf} from './werkzeug.js';
 
 const loaded = new Map();
 export async function loadTexts(...suras) {
   await Promise.all(suras.filter(s => s && !loaded.has(s.number)).map(async s => {
-    try {
-      const response = await fetch('texte/' + String(s.number).padStart(3, '0') + '.json');
-      if (!response.ok) return;
-      const {ar, de} = await response.json();
-      if (ar.length !== s.verses.length) return;
-      // Pausenzeichen stehen im Text als eigenes „Wort“. Für die Übungen gehören sie zum Wort davor.
-      const joined = ar.map(text => text.replace(/ (?=[\u06D6-\u06ED]+(?: |$))/g, '\u00A0').replace(/^([\u06DE]) /, '$1\u00A0'));
-      loaded.set(s.number, {ar: joined, de});
-    } catch {} // Ohne Internet und ohne Kopie zeigen wir einfach nur die Umschrift.
+    const {ar, de} = await loadJson('texte/' + String(s.number).padStart(3, '0') + '.json');
+    if (!ar || ar.length !== s.verses.length) return; // Ohne Internet und ohne Kopie zeigen wir einfach nur die Umschrift.
+    // Pausenzeichen stehen im Text als eigenes „Wort“. Für die Übungen gehören sie zum Wort davor.
+    const joined = ar.map(text => text.replace(/ (?=[\u06D6-\u06ED]+(?: |$))/g, '\u00A0').replace(/^([\u06DE]) /, '$1\u00A0'));
+    loaded.set(s.number, {ar: joined, de});
   }));
 }
 export const arabicOf = (s, verse) => { const texts = loaded.get(s.number); return texts ? texts.ar[verse - 1] : ''; };

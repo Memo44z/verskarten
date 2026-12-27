@@ -4,6 +4,7 @@ import {forgetWatchers, playing, setupPlayer, stop} from './anhoeren.js';
 import {handleKey, stageOpen} from './buehne.js';
 import {closeWindow, toast} from './fenster.js';
 import {watchInstall} from './geraet.js';
+import {offerToPlay, setupBar} from './leiste.js';
 import {exercisePage, leaveRun, setNavigation} from './runde.js';
 import {todayPage} from './seiten/heute.js';
 import {learnPage} from './seiten/lernen.js';
@@ -57,15 +58,18 @@ function route() {
   if (trail[trail.length - 1] !== hash) trail.push(hash);
   replacing = false;
   leaveRun();
-  stop();
+  if (!keepsPlaying(way)) stop();
   closeWindow();
   show(way, hash, old !== undefined);
   window.scrollTo(0, returning ? positions[hash] || 0 : 0);
 }
+// Beim Wechseln der Seite läuft die Rezitation weiter, außer du startest eine Übung oder öffnest eine andere Sure.
+const keepsPlaying = way => playing && !playing.once && !isExercise(way) && way.page !== 'einrichten' && !(way.page === 'hoeren' && way.sura && way.sura !== playing.sura);
 const isBrandNew = () => state.profile.t === undefined && !Object.keys(state.verses).length && !Object.keys(state.days).length;
 
 function show(way, hash, moveFocus) {
   forgetWatchers();
+  offerToPlay(null);
   const exercise = isExercise(way);
   const page = exercise ? exercisePage(way, back) : pages[way.page](way, go, back);
   document.body.classList.remove('loading');
@@ -90,7 +94,7 @@ function show(way, hash, moveFocus) {
 // Dieselbe Seite neu zeichnen, zum Beispiel wenn vom anderen Gerät etwas Neues kam. Nie mitten in einer Übung oder beim Schreiben.
 function refresh() {
   const active = document.activeElement;
-  if (stageOpen() || playing || element('window').open || /^#(notizen\/|einrichten|mehr)/.test(location.hash) || (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
+  if (stageOpen() || element('window').open || /^#(notizen\/|einrichten|mehr|hoeren\/)/.test(location.hash) || (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
   const {scrollY} = window;
   show(readAddress(location.hash || '#'), location.hash || '#', false);
   window.scrollTo(0, scrollY);
@@ -100,6 +104,7 @@ function refresh() {
 loadPrefs();
 loadState();
 setupPlayer();
+setupBar();
 setNavigation(go);
 element('back').onclick = back;
 element('skip').onclick = event => { event.preventDefault(); element('page').tabIndex = -1; element('page').focus(); };

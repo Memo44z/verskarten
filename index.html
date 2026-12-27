@@ -28,7 +28,9 @@
 <link rel="modulepreload" href="js/fenster.js">
 <link rel="modulepreload" href="js/gedaechtnis.js">
 <link rel="modulepreload" href="js/geraet.js">
+<link rel="modulepreload" href="js/leiste.js">
 <link rel="modulepreload" href="js/lernen.js">
+<link rel="modulepreload" href="js/mitlaufen.js">
 <link rel="modulepreload" href="js/plan.js">
 <link rel="modulepreload" href="js/runde.js">
 <link rel="modulepreload" href="js/speicher.js">
@@ -56,6 +58,8 @@
   </header>
   <main id="page"><p class="splash"><span class="star full"></span>Verskarten</p></main>
 </div>
+<!-- Player, füllt sich in js/leiste.js -->
+<section id="player" aria-label="Player" hidden></section>
 <!-- Rückmeldung in den Übungen, kleine Fenster und kurze Meldungen -->
 <div id="sheet" hidden><p id="sheetText" role="status"></p><button class="action" id="sheetNext">Weiter</button></div>
 <dialog id="window"></dialog>

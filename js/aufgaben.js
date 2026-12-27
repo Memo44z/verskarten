@@ -6,6 +6,7 @@
 import {suras} from '../daten/suren.js';
 import {canRecord, dropRecording, isRecording, startRecording, stopRecording} from './aufnahme.js';
 import {describe, onPlayer, play, stop} from './anhoeren.js';
+import {follow} from './mitlaufen.js';
 import {choiceKeys, praise, praiseThen, showStep, tell} from './buehne.js';
 import {partsOf} from './lernen.js';
 import {arabicOf, inArabic, meaningOf, verseLang, verseText} from './texte.js';
@@ -108,6 +109,7 @@ function meet(step, done) {
   showStep('Lerne den Vers kennen', card, hint, make('div', {class: 'stack'}, button,
     make('button', {class: 'quiet', onclick: leave}, 'Den kann ich schon')));
   show();
+  follow(s, card, () => [...cover.children]);
   if (prefs.voice === 'an' && navigator.onLine) play(s, [verse], {once: true});
 }
 

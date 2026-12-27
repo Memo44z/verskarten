@@ -3,14 +3,14 @@
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
 // Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '4.1.0';
+const VERSION = '4.2.0';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-1'; // arabischer Text und Bedeutung, ändern sich selten
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'daten/suren.js', 'daten/kurse.js',
   'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
-  'js/gedaechtnis.js', 'js/geraet.js', 'js/lernen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
+  'js/gedaechtnis.js', 'js/geraet.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
   'js/seiten/bausteine.js', 'js/seiten/einrichten.js', 'js/seiten/heute.js', 'js/seiten/hoeren.js', 'js/seiten/lernen.js', 'js/seiten/mehr.js',
   'js/seiten/notizen.js', 'js/seiten/stand.js', 'js/seiten/statistik.js',
   'schrift/amiri-quran.woff2', 'schrift/gentium-latin.woff2', 'schrift/gentium-latin-ext.woff2',

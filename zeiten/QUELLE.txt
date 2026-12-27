@@ -1,0 +1,17 @@
+ZEITEN IN DIESEM ORDNER
+
+1. Wann welches Wort zu hören ist (basmala.json)
+Word timings: quran-word-align by Voltaro Studio (CC-BY 4.0), on recordings from mp3quran.net.
+Quelle: https://github.com/voltarostudio/quran-word-align, Datensatz v3.8, geholt am 27.12.2026.
+Lizenz: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Geändert: nur die Rezitationen dieser App, auf Hundertstelsekunden gerundet, kürzer aufgeschrieben, ohne die Angaben zur
+Sicherheit. Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
+
+Aufbau: {"Rezitator": {"Sure": "Anfang Dauer Dauer ..."}}. Die Nummern der Rezitatoren stehen in js/anhoeren.js.
+Beispiel: "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s, dann wiederholt
+der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s).
+
+2. Welches Stück der Umschrift zu welchem arabischen Wort gehört (umschrift/)
+Eigene Arbeit. Für jeden Vers steht dort, bei welchem Buchstaben der Umschrift die arabischen Wörter beginnen, gezählt ab 0.
+Beispiel: "Qul huwallāhu aḥad" mit "0 3 8 13" ergibt Qul | huwa | llāhu | aḥad.
+Wer in daten/suren.js einen Vers ändert, muss auch diese Zahlen anpassen.

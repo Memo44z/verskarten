@@ -1,9 +1,12 @@
-// ANHÖREN: Player mit freier Auswahl des Bereichs. Die Technik steckt in anhoeren.js.
-import {describe, listen, onPlayer, play, reciters, setListen, skip, stop, toggle} from '../anhoeren.js';
+// ANHÖREN: Rezitator, Bereich und Einstellungen wählen, Verse mitlesen. Der Player selbst ist die Leiste unten (leiste.js).
+import {listen, onPlayer, play, playing, reciters, setListen, stop} from '../anhoeren.js';
+import {offerToPlay} from '../leiste.js';
+import {suras} from '../lernen.js';
+import {follow} from '../mitlaufen.js';
 import {arabicOf, loadTexts, meaningOf} from '../texte.js';
 import {todaysPlan} from '../plan.js';
 import {prefs, setPref} from '../vorlieben.js';
-import {count, drawing, make} from '../werkzeug.js';
+import {count, make, rangeText} from '../werkzeug.js';
 import {listPage} from './lernen.js';
 
 export function listenPage(way) {
@@ -13,6 +16,13 @@ export function listenPage(way) {
   // Kommt man aus dem Tagesplan, wird der Abschnitt gleich dreimal gespielt.
   const task = todaysPlan().tasks.find(t => t.id === 'zuhoeren' && t.sura === s.number && t.from === from && t.to === to && t.have < t.goal);
   if (task && listen.rounds === 1) setListen('rounds', 3);
+  // Läuft diese Sure schon, übernimmt die Seite den Bereich. Will der Link einen anderen, hört das alte auf.
+  if (playing) {
+    const running = playing.verses.filter(Boolean);
+    const [first, last] = [running[0], running[running.length - 1]];
+    if (!way.section || (first === from && last === to)) [from, to] = [first, last];
+    else stop();
+  }
 
   const range = () => Array.from({length: to - from + 1}, (_, i) => from + i);
   const start = () => play(s, range());
@@ -20,6 +30,7 @@ export function listenPage(way) {
     const verse = i + 1;
     if (verse >= from && verse <= to) play(s, range(), {from: verse}); else play(s, [verse]);
   }}, make('b', {}, String(i + 1)), make('span', {}, make('span', {class: 'verse', lang: 'ar-Latn'}, text))));
+  const basmala = make('div', {class: 'basmala', hidden: s.number === 1 || s.number === 9}); // Sure 1 hat sie als Vers 1, Sure 9 hat keine.
   const list = make('ol', {class: 'verses'}, ...verseButtons.map(button => make('li', {}, button)));
 
   // Bereich
@@ -31,25 +42,20 @@ export function listenPage(way) {
     fromSelect.value = from;
     toSelect.value = to;
     [...list.children].forEach((item, i) => item.classList.toggle('outside', i + 1 < from || i + 1 > to));
+    offerToPlay({name: s.name, info: rangeText(range()), start});
   };
 
-  // Knöpfe
-  const main = make('button', {class: 'mainPlay', onclick: () => toggle(start), data: {key: 'space'}});
-  const round = (shape, label, onclick) => make('button', {class: 'round', 'aria-label': label, onclick}, drawing(shape));
-  const [back, forward, end] = [round('zurueckspulen', 'Vorheriger Vers', () => skip(-1)), round('vor', 'Nächster Vers', () => skip(1)), round('stopp', 'Stopp', () => stop())];
-  const status = make('p', {class: 'playing', role: 'status'});
-  let shown = 0;
-  const show = (now, message) => {
-    const active = now && now.status !== 'paused';
-    main.replaceChildren(drawing(active ? 'pause' : 'spielen'));
-    main.setAttribute('aria-label', active ? 'Pause' : 'Abspielen');
-    back.disabled = forward.disabled = end.disabled = !now;
-    status.textContent = message || describe(now);
-    const verse = now && now.sura === s && now.status !== 'loading' ? now.verses[now.index] : 0;
+  // Der Vers, der gerade läuft, wird hervorgehoben und ins Bild geholt.
+  let shown = -1; // 0 ist die Basmala, -1 heißt: gerade keiner
+  let looking = false; // Du hast selbst gescrollt. Dann bleibt die Seite bis zum nächsten Vers stehen.
+  const bring = node => node.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  const show = now => {
+    const verse = now && now.sura === s && now.status !== 'loading' ? now.verses[now.index] : -1;
     [...list.children].forEach((item, i) => item.classList.toggle('heard', i + 1 === verse));
-    if (verse && verse !== shown) list.children[verse - 1].scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    if (verse >= 0 && verse !== shown) { looking = false; bring(verse ? list.children[verse - 1] : basmala); }
     shown = verse;
   };
+  const linesOf = verse => [...(verse ? verseButtons[verse - 1] : basmala).querySelectorAll('.arabic, .verse')];
 
   // Stimme und Einstellungen
   const voices = make('select', {onchange: event => setListen('reciter', Number(event.target.value))});
@@ -60,14 +66,15 @@ export function listenPage(way) {
   const times = n => [n, n + ' Mal'];
 
   // Arabischer Text und Bedeutung unter jedem Vers
-  const showTexts = () => verseButtons.forEach((button, i) => {
-    const box = button.lastChild;
-    box.replaceChildren(...[
-      prefs.arabic === 'an' && arabicOf(s, i + 1) && make('span', {class: 'arabic', lang: 'ar', dir: 'rtl'}, arabicOf(s, i + 1)),
-      make('span', {class: 'verse', lang: 'ar-Latn'}, s.verses[i]),
-      prefs.meaning === 'an' && meaningOf(s, i + 1) && make('span', {class: 'meaning', lang: 'de'}, meaningOf(s, i + 1)),
-    ].filter(Boolean));
-  });
+  const textOf = (sura, verse) => [
+    prefs.arabic === 'an' && arabicOf(sura, verse) && make('span', {class: 'arabic', lang: 'ar', dir: 'rtl'}, arabicOf(sura, verse)),
+    make('span', {class: 'verse', lang: 'ar-Latn'}, sura.verses[verse - 1]),
+    prefs.meaning === 'an' && meaningOf(sura, verse) && make('span', {class: 'meaning', lang: 'de'}, meaningOf(sura, verse)),
+  ].filter(Boolean);
+  const showTexts = () => {
+    verseButtons.forEach((button, i) => button.lastChild.replaceChildren(...textOf(s, i + 1)));
+    basmala.replaceChildren(...textOf(suras[0], 1));
+  };
   const switchFor = (name, label) => make('label', {class: 'check'}, make('input', {type: 'checkbox', checked: prefs[name] === 'an', onchange: event => { setPref(name, event.target.checked ? 'an' : 'aus'); showTexts(); }}), label);
 
   return {
@@ -75,17 +82,21 @@ export function listenPage(way) {
     nodes: [make('div', {class: 'listenGrid'},
       make('section', {class: 'panel player'},
         make('label', {}, 'Rezitator', voices),
-        make('div', {class: 'controls'}, back, main, forward, end), status,
         make('div', {class: 'fields'}, make('label', {}, 'Von', fromSelect), make('label', {}, 'Bis', toSelect)),
         make('details', {}, make('summary', {}, 'Zum Auswendiglernen einstellen'), make('div', {class: 'fields'},
           setting('repeat', 'Jeden Vers', [1, 2, 3, 5, 10].map(times)), setting('rounds', 'Ganzer Bereich', [...[1, 3, 5].map(times), [0, 'endlos']]),
           setting('gap', 'Nachsprechen', [[0, 'ohne Pause'], [1, 'mit Pause'], [1.5, 'lange Pause']]), setting('speed', 'Tempo', [[0.75, 'langsam'], [1, 'normal'], [1.25, 'schneller']])),
         make('p', {class: 'note'}, 'Die Nachsprechpause ist so lang wie der Vers.')),
         make('details', {}, make('summary', {}, 'Anzeige'), switchFor('arabic', 'Arabischer Text'), switchFor('meaning', 'Bedeutung auf Deutsch'))),
-      make('div', {}, make('p', {class: 'note'}, 'Tippe einen Vers an, um dort zu starten.'), list,
+      make('div', {}, make('p', {class: 'note'}, 'Tippe einen Vers an, um dort zu starten.'), basmala, list,
         make('p', {class: 'note'}, 'Der Ton kommt von ', make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), ' und braucht Internet. Erst beim Abspielen verbindet sich dein Gerät dorthin und überträgt wie bei jedem Seitenaufruf deine IP-Adresse. ',
           make('a', {href: 'https://quran.com/' + s.number}, 'Sure auf Quran.com nachlesen')))),
     ],
-    ready: () => { showRange(true); onPlayer(show); loadTexts(s).then(showTexts); },
+    ready: () => {
+      showRange(true);
+      onPlayer(show);
+      for (const name of ['wheel', 'touchmove']) list.addEventListener(name, () => { looking = true; }, {passive: true});
+      loadTexts(s, suras[0]).then(() => { showTexts(); follow(s, list, linesOf, word => { if (!looking) bring(word); }); });
+    },
   };
 }
