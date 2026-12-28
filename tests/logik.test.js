@@ -302,7 +302,7 @@ test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden',
   }
   // Alle Aufnahmen: jeder Vers da, jedes Wort mindestens einmal, alles der Reihe nach
   assert.equal(reciters.length, 14);
-  const unknownAllowed = 48; // Verse, deren Wörter noch nicht zugeordnet sind (in der Datei „0:Dauer“)
+  const unknownAllowed = 0; // Verse, deren Wörter noch nicht zugeordnet sind (in der Datei „0:Dauer“)
   let unknown = 0;
   for (const {id} of reciters) {
     const again = read('zeiten/' + id + '/wiederholt.json');
