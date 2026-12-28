@@ -16,6 +16,8 @@ festen Stücken und einmal Atemzug für Atemzug. Eine Zuordnung nach dem Vorbild
 jedem Wort die Stelle. Sie erkennt auch, wenn der Rezitator zu früheren Wörtern oder Versen zurückgeht.
 Nach einer Pause beginnt ein Wort dort, wo die Stimme wiederkommt. Die Verszeiten von mp3quran.net dienten als Kontrolle.
 22 Mal war die Basmala nicht sicher zu erkennen. Dort gilt die übliche Einteilung des Rezitators.
+Nachgebessert am selben Tag: 9:1 bei 52, 83, 97 und 118 (der Zufluchtsspruch davor gehört nicht zum Vers), 84:25 und 110:1 bei
+283 (dort wird nichts wiederholt). Danach 4788 Stellen aus allen 1596 Aufnahmen mit dem Sprachmodell nachgehört.
 
 Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
 
@@ -23,6 +25,12 @@ Aufbau: {"Vers": "Anfang Dauer Dauer ..."}, Vers 0 ist die Basmala.
 Beispiel: "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s, dann wiederholt
 der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s).
 wiederholt.json: {"Sure": ["Vers Anfang Dauer Dauer ..."]} für Verse, zu denen der Rezitator später noch einmal zurückgeht.
+
+dateien.json: Wo in der MP3-Datei steckt welche Sekunde? Ermittelt am 28.12.2026, Rahmen für Rahmen in allen 1596 Dateien.
+{"Sure": [erstes Tonbyte, kbit/s, Hertz, Vorlauf, Dateigröße]}. Einen Vorlauf (in Tonwerten) haben nur Dateien, deren
+eingebautes Inhaltsverzeichnis zu grob ist, um darin zu springen. Wechselt die Bitrate, steht dort mehr, erklärt in js/ton.js.
+Die App lädt damit genau das gebrauchte Stück. Gespeichert oder weitergegeben wird keine Aufnahme.
+Wird eine Datei bei mp3quran.net ersetzt, merkt die App das an der Größe. Dann muss dateien.json neu ermittelt werden.
 
 2. Welches Stück der Umschrift zu welchem arabischen Wort gehört: umschrift/<Sure>.json
 Eigene Arbeit. Für jeden Vers steht dort, bei welchem Buchstaben der Umschrift die arabischen Wörter beginnen, gezählt ab 0.

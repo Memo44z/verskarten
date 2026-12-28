@@ -5,6 +5,7 @@ import {saveState} from './speicher.js';
 import {addToDay} from './lernen.js';
 import {report, reportHeard} from './plan.js';
 import {t} from './sprache.js';
+import {clip, fetchPiece, fileInfo, isLoaded, longestClip, longestSlice, silence, slice} from './ton.js';
 import {loadJson, readStore, writeStore} from './werkzeug.js';
 
 // 1. REZITATOREN: id und folder sind die Kennungen bei mp3quran.net, alle in der Lesart Ḥafṣ.
@@ -44,7 +45,7 @@ export function loadListen() {
 export function setListen(key, value) {
   listen[key] = value;
   writeStore(listenKey, listen);
-  if (key === 'speed') { audio.playbackRate = value; watch(); }
+  if (key === 'speed') { audio.defaultPlaybackRate = audio.playbackRate = value; watch(); }
   else if (key === 'reciter' && playing) {
     // gleich mit der neuen Stimme weiter, beim selben Vers
     play(playing.sura, playing.range, {from: playing.verses[playing.index] || 1, once: playing.once, secret: playing.secret});
@@ -127,12 +128,31 @@ export function routeOf(parts, verses, practice = false) {
 }
 
 // 5. ABSPIELEN
+//    Wörter, einzelne Verse und kürzere Bereiche schneidet ton.js genau zu. Sie spielen immer von Anfang an, ohne Sprung.
+//    Nur lange Bereiche kommen als Strom direkt vom Server, damit das Hören auch bei gesperrtem Bildschirm weitergeht.
 export const audio = typeof Audio === 'undefined' ? null : new Audio();
 if (audio) audio.preload = 'none';
+const shortRange = 120; // bis zu zwei Minuten am Stück
 // range = die gewählten Verse, parts = der Weg durch die Aufnahme, verses = die Nummern der Verse auf diesem Weg,
 // index = wo wir auf dem Weg sind, part = der Teil, der gerade läuft. playing = null heißt: Es läuft nichts.
+// exact = zugeschnitten statt Strom, held = Hier geht es nach der Pause weiter (Schieber).
 export let playing = null;
 let timer;
+let turn = 0;       // zählt die Sprünge. Nur der letzte gilt.
+let base = 0;       // Welche Sekunde der Aufnahme ist der Anfang der Tondatei, die gerade geladen ist?
+let until = Infinity; // und welche ihr Ende?
+let cut = '';       // ihre Adresse, wenn sie nach dem Spielen weg kann
+export const now = () => base + audio.currentTime; // Sekunde in der Aufnahme
+
+// Das iPhone erlaubt Ton nur, wenn beim Antippen sofort etwas spielt. Darum gleich ein Augenblick Stille,
+// danach darf dasselbe Element auch später starten, wenn das Stück geladen ist.
+let allowed = false;
+function askPermission() {
+  if (allowed) return;
+  audio.muted = false;
+  audio.src = silence();
+  audio.play().then(() => { allowed = true; }, () => {});
+}
 
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
 // word = nur dieses Wort des Verses (words = so viele ab dort), voice = ein bestimmter Rezitator statt des eingestellten
@@ -140,28 +160,152 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
   stop();
   const reciter = reciters.find(r => r.id === voice);
   const mine = playing = {range: verses, verses, once, secret, word, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
-  const source = 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(s.number).padStart(3, '0') + '.mp3';
-  if (audio.src !== source || audio.error) audio.src = source; // nach einem Fehler neu laden
-  // Das iPhone erlaubt Ton nur direkt beim Antippen. Darum starten wir sofort, aber stumm,
-  // und schalten den Ton ein, sobald wir an der richtigen Stelle sind.
-  audio.muted = true;
-  const started = audio.play();
+  askPermission();
   changed();
   try {
-    const [parts] = await Promise.all([loadParts(reciter, s.number), started]);
+    const [parts, info] = await Promise.all([loadParts(reciter, s.number), fileInfo(reciter, s.number)]);
     if (playing !== mine) return;
+    if (!info) throw new Error('Das Verzeichnis der Aufnahme fehlt.');
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme zu hören ist.
     const basmala = verses[0] === 1 && verses.length > 1 && parts.some(part => part.verse === 0);
     mine.parts = word ? [wordPart(parts, verses[0], word, words)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
     mine.verses = mine.parts.map(part => part.verse);
     mine.index = from === verses[0] ? 0 : mine.parts.findIndex(part => part.main && part.verse === from);
-    playPart(START);
+    mine.info = info;
+    mine.exact = once || info.jumpy || mine.parts.reduce((all, part) => all + part.end - part.start, 0) <= shortRange;
+    await jump(mine.parts[mine.index].start);
   } catch (error) {
-    if (playing !== mine) return;
-    stop(error.name === 'NotAllowedError' ? 'Tippe noch einmal auf Abspielen.'
-      : navigator.onLine ? 'Die Aufnahme lässt sich gerade nicht laden. Versuch es später oder mit einem anderen Rezitator.'
-      : 'Zum Anhören brauchst du Internet. Alles andere geht auch offline.');
+    if (playing === mine) stop(problemText(error));
   }
+}
+// Ein Wort schon bereitlegen, das gleich angetippt werden könnte
+export async function prepareWord(s, verse, word, words, voice) {
+  try {
+    const reciter = reciters.find(r => r.id === voice);
+    const [parts, info] = await Promise.all([loadParts(reciter, s.number), fileInfo(reciter, s.number)]);
+    const part = wordPart(parts, verse, word, words);
+    if (info && part.end - part.start <= longestClip) await clip(info, part.start, part.end);
+  } catch {} // Dann wird es eben beim Antippen geholt.
+}
+const problemText = error => error.name === 'NotAllowedError' ? 'Tippe noch einmal auf Abspielen.'
+  : navigator.onLine ? 'Die Aufnahme lässt sich gerade nicht laden. Versuch es später oder mit einem anderen Rezitator.'
+  : 'Zum Anhören brauchst du Internet. Alles andere geht auch offline.';
+
+// Bis wohin läuft die Aufnahme auf unserem Weg durch, ohne Sprung? Höchstens most Sekunden, aber mindestens bis zum Ende des Verses.
+function runEnd({parts, index}, time, most) {
+  let k = index;
+  while (parts[k + 1] && parts[k + 1].at === parts[k].at + 1 && parts[k + 1].end - time <= most) k++;
+  return parts[k].end;
+}
+// Wie weit reicht das nächste Stück? Bis zu einem Versende oder, bei langen Versen, bis zu einer Atempause.
+function pieceEnd(mine, time) {
+  const most = longestSlice(mine.info);
+  const end = runEnd(mine, time, most);
+  if (end - time <= most) return end;
+  // Das Wort vor einer Atempause dauert am längsten, denn die Pause zählt noch dazu.
+  const choices = mine.part.words.filter(w => w.end > time + most * 0.4 && w.end < time + most);
+  const longest = choices.sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+  return longest ? longest.end - 0.04 : time + most;
+}
+// Spielt ab dieser Sekunde der Aufnahme. Bis die richtige Stelle da ist, bleibt es still.
+async function jump(time) {
+  const mine = playing;
+  const my = ++turn;
+  const gone = () => playing !== mine || my !== turn;
+  clearTimeout(timer);
+  mine.part = mine.parts[mine.index];
+  const hurry = mine.moving; // Es wird schnell hintereinander getippt.
+  mine.held = null;
+  mine.goal = time;
+  mine.moving = true;
+  if (mine.exact) audio.pause();
+  else audio.muted = true;
+  const patience = setTimeout(() => { if (!gone() && mine.moving) { mine.status = 'loading'; changed(); } }, 200);
+  try {
+    if (hurry) await wait(150);
+    if (gone()) return; // Nur der letzte Sprung zählt.
+    for (const way of waysTo(mine, time)) {
+      try {
+        await way(mine, time, gone);
+        if (gone()) return;
+        audio.defaultPlaybackRate = audio.playbackRate = listen.speed;
+        audio.muted = false;
+        if (audio.paused) await begin();
+        if (gone()) return;
+        allowed = true;
+        mine.moving = false;
+        mine.status = 'playing';
+        changed();
+        watch();
+        if (mine.exact) prepareNext(mine);
+        return;
+      } catch (error) {
+        if (gone()) return; // Inzwischen wurde etwas anderes angetippt.
+        if (error.name === 'AbortError') return pause();
+        mine.problem = error;
+        if (error.name === 'NotAllowedError') allowed = false; // Beim nächsten Antippen neu um Erlaubnis bitten
+        if (error.name === 'NotAllowedError' || !navigator.onLine) break;
+      }
+    }
+    stop(problemText(mine.problem));
+  } finally { clearTimeout(patience); }
+}
+// Manchmal lehnt ein Browser eine Tondatei ab. Dann versuchen wir es noch einmal oder auf einem anderen Weg.
+// Den Strom nehmen wir nur bei Aufnahmen, in denen Browser genau springen. Lieber gar kein Ton als der falsche Vers.
+function waysTo(mine, time) {
+  if (!mine.exact) return [openStream, openStream];
+  const short = mine.once && mine.part.end - time <= longestClip;
+  return [short ? openClip : openSlice, short ? openClip : openSlice, openSlice, ...(mine.info.jumpy ? [] : [openStream])];
+}
+async function openClip(mine, time, gone) {
+  const piece = await clip(mine.info, time, mine.part.end);
+  if (!gone()) load(piece, '');
+}
+async function openSlice(mine, time, gone) {
+  const piece = await slice(mine.info, time, pieceEnd(mine, time));
+  if (gone()) URL.revokeObjectURL(piece.address);
+  else load(piece, piece.address);
+}
+function load(piece, disposable) {
+  const old = cut;
+  audio.src = piece.address;
+  [base, until, cut] = [piece.from, piece.to, disposable];
+  if (old) URL.revokeObjectURL(old);
+}
+// Startet den Ton. Manche Browser antworten nach schnellem Stopp und Start nie, darum warten wir höchstens eine Sekunde.
+function begin() {
+  const started = audio.play();
+  started.catch(() => {});
+  return Promise.race([started, wait(1000)]);
+}
+async function openStream(mine, time, gone) {
+  audio.muted = true;
+  if (audio.src !== streamOf(mine) || audio.error) load({address: streamOf(mine), from: 0, to: Infinity}, '');
+  if (audio.paused) await begin();
+  // Erst wenn der Sprung fertig ist, darf man etwas hören. Sonst klingt kurz der Anfang der Aufnahme.
+  for (let i = 0, asked = false; i < 600; i++) {
+    if (gone()) return;
+    if (audio.readyState > 0 && !audio.seeking) {
+      if (asked && audio.readyState > 1 && Math.abs(audio.currentTime - time) < 1) return;
+      if (!asked || Math.abs(audio.currentTime - time) >= 1) { audio.currentTime = time; asked = true; }
+    }
+    if (audio.error) break;
+    await wait(25);
+  }
+  throw new Error('Strom: Die Stelle war nicht zu erreichen.');
+}
+const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+const streamOf = ({reciter, sura}) => 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(sura.number).padStart(3, '0') + '.mp3';
+// Schon einmal holen, was als Nächstes kommt: die nächste Minute am selben Faden oder die nächste Stelle auf dem Weg
+function prepareNext(mine) {
+  const {parts, info, part} = mine;
+  let k = mine.index;
+  while (parts[k + 1] && parts[k + 1].at === parts[k].at + 1 && parts[k + 1].end <= until + 0.05) k++;
+  const next = until < part.end - 0.1 ? part : parts[k + 1];
+  if (!next) return;
+  const from = next === part ? until : next.start;
+  const end = Math.min(from + 60, runEnd({parts, index: next === part ? mine.index : k + 1}, from, 60));
+  if (!isLoaded(info, from - 0.2, Math.min(end, from + longestSlice(info)))) fetchPiece(info, Math.max(0, from - 0.2), end).catch(() => {});
 }
 // Ein einzelnes Wort als eigener kleiner Teil, mit etwas Luft davor und danach
 export function wordPart(parts, verse, word, words = 1) {
@@ -170,39 +314,34 @@ export function wordPart(parts, verse, word, words = 1) {
   const last = part.words.findLast(w => w.word === word + words - 1);
   return first && last ? {...part, words: [first, last], start: Math.max(0, first.start - 0.05), end: last.end + 0.04} : part;
 }
-// Spielt den aktuellen Teil. at = zu dieser Sekunde springen, START = zu seinem Anfang.
-// Ohne Angabe läuft die Aufnahme einfach weiter.
-const START = -1;
-function playPart(at) {
-  playing.part = playing.parts[playing.index];
-  playing.status = 'playing';
-  if (at !== undefined) audio.currentTime = at === START ? playing.part.start : at;
-  audio.playbackRate = listen.speed;
-  audio.muted = false;
-  if (audio.paused) audio.play().catch(() => pause());
-  changed();
-  watch();
-}
 // Prüft, ob der Vers zu Ende ist, und stellt sich sonst einen Wecker für das Ende.
 function watch() {
-  if (!playing || playing.status !== 'playing') return; // In der Nachsprechpause gehört der Wecker der Pause.
+  if (!playing || playing.status !== 'playing' || playing.moving) return; // In der Nachsprechpause gehört der Wecker der Pause.
   clearTimeout(timer);
   if (audio.seeking || (audio.paused && !audio.ended)) return;
-  const left = playing.part.end - audio.currentTime;
-  if (left > 0.02 && !audio.ended) timer = setTimeout(watch, left * 1000 / audio.playbackRate);
+  const left = playing.part.end - now();
+  if (left <= 0.02) return verseFinished();
+  if (!audio.ended) timer = setTimeout(watch, Math.max(10, left * 1000 / audio.playbackRate));
+  else if (playing.exact && until < playing.part.end - 0.1) jump(until); // Das Stück war kürzer als der Vers.
   else verseFinished();
 }
 function verseFinished() {
   const {part, index} = playing;
   if (part.verse && part.main && !playing.word) countHeard(playing.sura, part.verse);
   if (!nextStep()) return stop();
+  const next = playing.parts[playing.index];
   // Läuft die Aufnahme sowieso mit dem nächsten Teil weiter, müssen wir nicht springen.
-  const flows = playing.index === index + 1 && playing.parts[playing.index].at === part.at + 1;
-  if (!listen.gap || playing.once || part.verse === 0) return playPart(flows ? undefined : START);
+  const flows = playing.index === index + 1 && next.at === part.at + 1 && next.end <= until + 0.1 && !audio.ended;
+  if (!listen.gap || playing.once || part.verse === 0) {
+    if (!flows) return jump(next.start);
+    playing.part = next;
+    changed();
+    return watch();
+  }
   playing.status = 'gap';
   audio.pause();
   changed();
-  timer = setTimeout(() => playPart(START), (part.end - part.start) * listen.gap * 1000 / listen.speed);
+  timer = setTimeout(() => jump(next.start), (part.end - part.start) * listen.gap * 1000 / listen.speed);
 }
 // Gehörte Verse zählen für den Tagesplan und die Statistik.
 function countHeard(s, verse) {
@@ -225,12 +364,15 @@ function nextStep() {
 }
 export function pause() {
   clearTimeout(timer);
+  turn++;
+  if (playing && playing.moving) { playing.moving = false; playing.held = playing.goal; }
   audio.pause();
   if (playing) playing.status = 'paused';
   changed();
 }
 export function stop(message = '') {
   clearTimeout(timer);
+  turn++;
   audio.pause();
   playing = null;
   changed(message);
@@ -242,7 +384,11 @@ export function toggle(start) {
   if (playing.status === 'paused') {
     // Mitten im Vers einfach weiterspielen. Nach einer Nachsprechpause neu ansetzen.
     const part = playing.parts[playing.index];
-    return playPart(audio.currentTime < part.start || audio.currentTime >= part.end - 0.05 ? START : undefined);
+    if (playing.held !== null) return jump(playing.held);
+    if (now() < part.start - 0.2 || now() >= part.end - 0.05) return jump(part.start);
+    playing.status = 'playing';
+    changed();
+    return audio.play().then(watch, () => pause());
   }
   pause();
 }
@@ -255,7 +401,7 @@ export function skip(step) {
   const found = step > 0 ? verses.indexOf(wanted, index + 1) : verses.slice(0, index).lastIndexOf(wanted);
   playing.index = found >= 0 ? found : Math.max(0, Math.min(verses.length - 1, index + step));
   playing.repeat = 1;
-  playPart(START);
+  jump(playing.parts[playing.index].start);
 }
 // Wo sind wir im gewählten Bereich? Für den Schieber im Player, in Sekunden.
 export function progress() {
@@ -263,7 +409,8 @@ export function progress() {
   const {parts} = playing;
   const start = parts[0].start;
   const length = parts[parts.length - 1].end - start;
-  return {start, length, now: Math.max(0, Math.min(length, audio.currentTime - start))};
+  const time = playing.held ?? (playing.moving ? playing.goal : now());
+  return {start, length, now: Math.max(0, Math.min(length, time - start))};
 }
 // Springt zu einer Stelle im Bereich. War Pause, bleibt Pause.
 export function seek(seconds) {
@@ -273,17 +420,18 @@ export function seek(seconds) {
   const time = where.start + Math.max(0, Math.min(where.length - 0.2, seconds));
   playing.index = Math.max(0, playing.parts.filter(part => part.start <= time).length - 1); // der letzte Teil, der dort schon begonnen hat
   playing.repeat = 1;
-  if (playing.status !== 'paused') return playPart(time);
+  if (playing.status !== 'paused') return jump(time);
   playing.part = playing.parts[playing.index];
-  audio.currentTime = time;
+  playing.held = time;
   changed();
 }
 // Welches Wort des Verses ist gerade zu hören? 0 = keins oder unbekannt
 export function wordNow() {
-  if (!playing || !playing.parts || playing.status === 'gap') return 0;
+  if (!playing || !playing.parts || playing.status === 'gap' || playing.moving) return 0;
+  const time = playing.held ?? now();
   let word = 0;
   for (const t of playing.parts[playing.index].words) {
-    if (t.start > audio.currentTime) break;
+    if (t.start > time) break;
     word = t.word;
   }
   return word;
@@ -306,11 +454,11 @@ export function setupPlayer() {
   loadListen();
   for (const name of ['timeupdate', 'seeked', 'playing', 'ended']) audio.addEventListener(name, watch);
   audio.addEventListener('error', () => {
-    if (!playing || playing.status === 'loading') return; // Beim Laden kümmert sich play() darum.
+    if (!playing || playing.status === 'loading' || playing.moving) return; // Beim Laden kümmert sich jump() darum.
     stop('Die Verbindung ist abgebrochen. Tippe noch einmal auf Abspielen.');
   });
   // Pausiert das Gerät selbst (Anruf, Kopfhörer raus), soll der Knopf das auch zeigen.
-  audio.addEventListener('pause', () => { if (playing && playing.status === 'playing' && audio.paused && !audio.ended) pause(); });
+  audio.addEventListener('pause', () => { if (playing && playing.status === 'playing' && !playing.moving && audio.paused && !audio.ended) pause(); });
   if ('mediaSession' in navigator) {
     // Tasten und Titel auf dem Sperrbildschirm
     const keys = {play: () => playing && playing.status === 'paused' && toggle(), pause: () => playing && pause(), previoustrack: () => skip(-1), nexttrack: () => skip(1)};

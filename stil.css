@@ -462,6 +462,7 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .example .verse{font:1.3rem/1.3 var(--serif)}
 .question .example .listen,.learnCard .example .listen{width:52px;min-height:52px;margin:0;padding:0}
 .example .action.listen[data-key]:after{content:none}
+.sounding{border-color:var(--accent);background:var(--soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
 .signCard .status:empty{display:none}
 .glyphBox{text-align:center}
 .question.glyphBox .arabic{text-align:center}

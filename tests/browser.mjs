@@ -78,6 +78,8 @@ window.solveStep = async right => {
       if (ok) { x.click(); y.click(); break; } } } } press('Enter'); return step.type; }
 };`;
 async function solve(page, {wrongAt = []} = {}) { // wrongAt = Nummern der Schritte, die falsch beantwortet werden
+  // Auf langsamen Rechnern warten, bis die Übung da ist
+  for (let i = 0; i < 60 && !(await page.evaluate(async () => { const run = (await app()).currentRun(); return Boolean(run && !run.finished && document.getElementById('stageBody').children.length); })); i++) await page.waitForTimeout(50);
   const seen = [];
   for (let i = 0; i < 400; i++) {
     const type = await page.evaluate(right => window.solveStep(right), !wrongAt.includes(i));
@@ -435,7 +437,7 @@ const parts = {
     const outside = []; page.on('request', r => { if (!r.url().startsWith('http://localhost')) outside.push(r.url()); });
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#hoeren/114/1-5'); assert.equal(outside.length, 0, 'keine Verbindung vor dem Antippen');
     await page.evaluate(async () => { window.player = await import('./js/anhoeren.js'); });
-    const playingNow = () => page.waitForFunction(() => { const {playing, audio} = window.player; return playing && playing.status === 'playing' && !audio.muted && audio.currentTime > playing.part.start; }, null, {timeout: 20000});
+    const playingNow = () => page.waitForFunction(() => { const {playing, audio, now} = window.player; return playing && playing.status === 'playing' && !playing.moving && !audio.muted && !audio.paused && now() > playing.part.start + 0.05; }, null, {timeout: 20000});
     await page.evaluate(async () => { const a = await app(); a.listen.speed = 6; a.listen.rounds = 1; window.log = []; a.onPlayer(p => { const x = p ? p.status + ':' + p.verses[p.index] : 'aus'; if (log[log.length - 1] !== x) log.push(x); }); });
     await page.click('.mainPlay'); await page.waitForFunction(() => log.length > 3 && log[log.length - 1] === 'aus', null, {timeout: 30000}); assert.deepEqual((await page.evaluate(() => log)).filter(x => x.startsWith('playing')).map(x => x.split(':')[1]), ['1', '2', '3', '4', '5']); assert.equal(await page.evaluate(async () => { const a = await app(); return a.dayTotals(a.dayNumber()).heard; }), 5);
     // Wiederholen, Nachsprechpause, Bereich, Stimme wechseln, einzelner Vers
@@ -444,6 +446,18 @@ const parts = {
     await page.locator('.fields select').first().selectOption('4'); await page.locator('.verses button').nth(1).click(); await playingNow(); assert.deepEqual(await page.evaluate(async () => (await import('./js/anhoeren.js')).playing.verses), [2]);
     // in der Lektion: einmal antippen, danach von selbst; Hör-Quiz; Seitenwechsel beendet den Ton
     await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard'); await page.click('.learnCard .listen'); await playingNow(); assert.equal(await page.evaluate(async () => (await app()).prefs.voice), 'an'); await open(page, '#lernen/hoeren/113/1-5'); assert.equal(await page.evaluate(async () => (await import('./js/anhoeren.js')).playing), null); await page.click('text=Vers abspielen'); await playingNow(); assert.equal(await text(page, '.question .status'), 'Welcher Vers ist das?'); await solve(page);
+    // Buchstaben: So oft antippen, wie man will. Jedes Mal klingt dasselbe Wort von vorn, geholt wird es nur einmal.
+    await open(page, '#schrift'); await page.click('[aria-label="Jīm"]'); outside.length = 0;
+    await page.evaluate(() => { window.starts = []; const {audio} = window.player; audio.addEventListener('playing', () => { if (player.playing && player.playing.word) starts.push([audio.src, Math.round(player.playing.part.start * 100), audio.currentTime < 0.3]); }); });
+    for (let i = 1; i <= 5; i++) { await page.click('dialog .listen'); await page.waitForFunction(i => starts.length >= i, i, {timeout: 15000}); await page.waitForTimeout(i % 2 ? 60 : 500); }
+    { const starts = await page.evaluate(() => window.starts); assert.equal(starts.length, 5); assert.equal(new Set(starts.map(String)).size, 1, 'immer dasselbe Wort'); assert.ok(starts.every(x => x[0].startsWith('blob:') && x[2])); assert.equal(outside.filter(u => u.includes('mp3quran')).length, 1, 'nur einmal geladen'); }
+    await page.waitForFunction(() => !player.playing); await page.keyboard.press('Escape');
+    // Lehnt der Browser ein Stück ab, geht es anders weiter. Der Strom kommt nur bei Aufnahmen, in denen Browser genau springen.
+    await page.evaluate(() => { window.refuse = kind => { const real = HTMLMediaElement.prototype.play; player.audio.play = function () { return kind.test(this.src) ? Promise.reject(new DOMException('Test', 'NotSupportedError')) : real.call(this); }; }; });
+    const listenTo = (voice, sura, from) => page.evaluate(async ([voice, sura, from]) => { const a = await app(); a.stop(); a.listen.reciter = voice; a.play(a.suras[sura - 1], [from, from + 1]); }, [voice, sura, from]);
+    await page.evaluate(() => refuse(/^blob:/)); await listenTo(118, 67, 3); await playingNow(); assert.match(await page.evaluate(() => player.audio.src), /mp3quran/); assert.ok(await page.evaluate(() => Math.abs(player.audio.currentTime - player.playing.part.start) < 3));
+    await listenTo(283, 67, 3); await page.waitForFunction(() => !player.playing, null, {timeout: 15000}); assert.doesNotMatch(await page.evaluate(() => player.audio.src), /mp3quran/, 'lieber kein Ton als der falsche Vers');
+    await page.evaluate(() => { delete player.audio.play; }); await listenTo(283, 67, 3); await playingNow();
     // alle 14 Aufnahmen
     await open(page, '#hoeren/108'); const names = []; for (const id of await page.evaluate(async () => (await app()).reciters.map(r => r.id))) { await page.evaluate(async id => { const a = await app(); a.stop(); a.listen.reciter = id; a.play(a.suras[107], [1, 2, 3]); }, id); await playingNow(); names.push(id); } assert.equal(names.length, 14);
     await page.evaluate(async () => (await app()).stop()); await context.setOffline(true); await open(page, '#hoeren/110'); await page.click('.mainPlay'); await page.waitForFunction(() => /brauchst du Internet/.test(document.querySelector('.playInfo').textContent)); await context.setOffline(false);
@@ -475,8 +489,8 @@ const parts = {
     await page.evaluate(() => { A.listen.rounds = 0; }); await page.click('.mainPlay'); await open(page, '#stand'); assert.ok(await page.evaluate(() => A.playing && A.playing.status === 'playing')); assert.ok(await page.locator('#player').isVisible()); await page.click('.playName'); await page.waitForTimeout(80); assert.equal(await page.evaluate(() => location.hash), '#hoeren/112/1-4'); assert.equal(await page.locator('.verses .heard').count(), 1);
     await open(page, '#hoeren/113'); assert.equal(await page.evaluate(() => A.playing), null); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await open(page, '#lernen/luecken/113/1-5'); assert.equal(await page.evaluate(() => A.playing), null); assert.ok(await page.locator('#player').isHidden());
     // Langer Vers: Das Wort in der Umschrift bleibt zwischen Kopfzeile und Player zu sehen.
-    await open(page, '#hoeren/2/255-255'); await page.waitForSelector('.verses .arabic'); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await page.locator('.playTime input').evaluate(n => { n.value = 30; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); await page.waitForTimeout(1500);
-    assert.ok(await page.evaluate(() => { const word = document.querySelector('.verses .verse .spoken').getBoundingClientRect(); return word.top >= document.getElementById('bar').getBoundingClientRect().bottom && word.bottom <= document.getElementById('player').getBoundingClientRect().top; }));
+    await open(page, '#hoeren/2/255-255'); await page.waitForSelector('.verses .arabic'); await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing', null, {timeout: 20000}); await page.locator('.playTime input').evaluate(n => { n.value = 30; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); });
+    await page.waitForFunction(() => { const part = document.querySelector('.verses .verse .spoken'); if (!part) return false; const word = part.getBoundingClientRect(); return A.now() - A.playing.part.start > 30 && word.top >= document.getElementById('bar').getBoundingClientRect().bottom && word.bottom <= document.getElementById('player').getBoundingClientRect().top; }, null, {timeout: 8000});
     // Lektion: Auch dort laufen die Wörter mit.
     await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard .arabic'); await page.click('.learnCard .listen'); await page.waitForFunction(() => document.querySelectorAll('.learnCard .spoken').length === 2, null, {timeout: 20000}); assert.ok(await page.locator('#player').isHidden());
   },

@@ -356,6 +356,36 @@ test('Wiederholte Abschnitte: Der Weg folgt dem Rezitator, solange er im Bereich
   assert.equal(way([3]), '3');
 });
 
+test('Ton: Die Verzeichnisse der Aufnahmen führen zur richtigen Stelle', async () => {
+  const {fileInfo, frameLength, placeOf} = await import('../js/ton.js');
+  const {reciters} = await import('../js/anhoeren.js');
+  // Alle 14 × 114 Aufnahmen haben ein Verzeichnis, und spätere Sekunden liegen weiter hinten in der Datei.
+  const real = globalThis.fetch;
+  globalThis.fetch = async file => new Response(readFileSync(new URL('../' + file, import.meta.url)));
+  const infos = {};
+  for (const reciter of reciters) for (const s of suras) {
+    const info = infos[reciter.id + '/' + s.number] = await fileInfo(reciter, s.number);
+    assert.ok(info && info.seconds > 0.01, reciter.id + ' Sure ' + s.number);
+    assert.match(info.address, /^https:\/\/cdn\.mp3quran\.net\/audio\/.+\/\d{3}\.mp3$/);
+    let last = -1;
+    for (const time of [0, 5, 30, 60]) { const {byte} = placeOf(info, time); assert.ok(byte > last, reciter.id + ' ' + s.number); last = byte; }
+  }
+  globalThis.fetch = real;
+  // Bei 128 kbit/s sind es 16 000 Byte je Sekunde.
+  near(Math.round((placeOf(infos['118/67'], 101).byte - placeOf(infos['118/67'], 1).byte) / 1000) / 1600, 1);
+  // Aufnahmen, in denen Browser danebenspringen, sind gekennzeichnet: die Lehrstimme überall, Yasser ad-Dossari in Sure 4.
+  assert.ok(suras.every(s => infos['283/' + s.number].jumpy));
+  assert.deepEqual(['89/4', '97/76', '97/100', '49/6', '89/2', '118/67'].map(k => infos[k].jumpy), [true, true, true, true, false, false]);
+  // Al-Insān wechselt nach 177 Rahmen von 128 auf 192 kbit/s.
+  const change = infos['97/76'];
+  assert.deepEqual([placeOf(change, 0), placeOf(change, 177 * change.seconds + 0.001)], [{frame: 0, byte: 25674}, {frame: 177, byte: 99652}]);
+  // Ein Rahmen mit 128 kbit/s und 44 100 Hz ist 417 Byte lang, mit Füllbyte 418. Anderes ist kein Rahmen.
+  assert.equal(frameLength([255, 0xFB, 0x90, 0x64], 0, 44100), 417);
+  assert.equal(frameLength([255, 0xFB, 0x92, 0x64], 0, 44100), 418);
+  assert.equal(frameLength([255, 0xFB, 0x92, 0x64], 0, 48000), 0);
+  assert.equal(frameLength([73, 68, 51, 3], 0, 44100), 0);
+});
+
 test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {
   // Alle 30 zusammen: jeder Vers genau einmal
   const every = Array.from({length: 30}, (_, i) => i + 1);

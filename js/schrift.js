@@ -2,7 +2,7 @@
 // Die Buchstaben, Lektionen und Wörter stehen in daten/schrift.js, die Übersicht in seiten/schrift.js.
 import {lessons, signs, words} from '../daten/schrift.js';
 import {suras} from '../daten/suren.js';
-import {onPlayer, play, stop} from './anhoeren.js';
+import {forgetWatchers, onPlayer, play, playing, prepareWord, stop} from './anhoeren.js';
 import {drawPage} from './buch.js';
 import {choiceKeys, praise, praiseThen, setChain, showStep, stageFrame, star, tell} from './buehne.js';
 import {review} from './gedaechtnis.js';
@@ -165,7 +165,13 @@ const say = word => { const [sura, verse, at, words = 1] = word.place; play(sura
 export function hearButton(word, label = 'Anhören', kind = 'secondary listen') {
   const button = make('button', {class: 'action ' + kind, data: {key: 'space'}, onclick: () => { heard = true; say(word); }}, drawing('spielen'), label);
   const status = make('p', {class: 'note status', role: 'status'});
-  onPlayer((playing, message) => { status.textContent = message; });
+  const mine = () => playing && playing.word && playing.sura.number === word.place[0] && playing.range[0] === word.place[1] && playing.word === word.place[2];
+  onPlayer((now, message) => {
+    button.classList.toggle('sounding', Boolean(mine()));
+    status.textContent = message || (mine() && now.status === 'loading' ? 'Wird geladen …' : '');
+  });
+  // Wer schon zugehört hat, bekommt das nächste Wort ohne Wartezeit. Vorher verbindet sich die App nicht mit dem Server.
+  if (heard && navigator.onLine !== false) { const [sura, verse, at, words = 1] = word.place; prepareWord(suras[sura - 1], verse, at, words, teacher); }
   return [button, status];
 }
 // Ein Buchstabe im Überblick: für die Lektion und für das Fenster in der Übersicht
@@ -347,6 +353,7 @@ async function begin(lesson, go) {
 }
 export const currentReading = () => run;
 function next() {
+  forgetWatchers();
   const mine = run;
   const step = run.steps[run.index];
   if (!step) return finish();

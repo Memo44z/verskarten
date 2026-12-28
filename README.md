@@ -63,6 +63,8 @@ Die App hört deine Aussprache nicht. Sie ersetzt keine Wiederholung (Murādscha
 
 Es gibt 14 Aufnahmen von zehn Rezitatoren, zum Beispiel Yasser ad-Dossari oder Maher al-Muaiqly: zehn in Murattal, drei in Mudschawwad und eine in Muʿallim. Alle folgen der Lesart Ḥafṣ. Zum Auswendiglernen gibt es Wiederholungen pro Vers und pro Bereich, eine Pause zum Nachsprechen und das Tempo.
 
+**Immer die richtige Stelle:** Browser schätzen beim Springen in langen MP3-Dateien und liegen manchmal weit daneben. Darum springt die Seite bei Wörtern, Versen und kürzeren Bereichen gar nicht. Sie lädt nur die Bytes, die sie braucht, schneidet sie zu und spielt das Stück von vorn bis hinten.
+
 **Rechte an den Aufnahmen:** Die Aufnahmen gehören nicht zu diesem Projekt und liegen nicht in diesem Repository. Die Seite spielt sie direkt von [mp3quran.net](https://www.mp3quran.net/) ab. Dort steht (abgerufen am 26.12.2026):
 
 > All rights are available to everyone, and we allow any visitor or developer to copy any material or use any link on the websites
@@ -98,6 +100,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
 | `js/konto.js`, `js/github.js`, `js/netz.js` | die zwei Orte für den Abgleich: Konto bei Firebase oder GitHub |
 | `daten/konto.js`, `firestore.rules` | Adresse des Firebase-Projekts und die Regeln, wer was lesen darf |
+| `js/ton.js` | holt genau die Bytes eines Wortes oder Verses und schneidet sie zu |
 | `js/anhoeren.js`, `js/leiste.js`, `js/mitlaufen.js` | Rezitationen abspielen, Player unten, Wörter markieren |
 | `js/aufnahme.js` | eigene Aufnahme |
 | `sw.js` | hält die App offline verfügbar und aktuell |
