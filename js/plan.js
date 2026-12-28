@@ -2,7 +2,7 @@
 //
 // Vorbild ist die klassische Hifz-Schule: jeden Tag Altes wiederholen (Sabqi, Manzil), Neues lernen (Sabaq)
 // und es festigen. Warten zu viele Wiederholungen, gibt es an dem Tag nichts Neues.
-import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, lessonSteps, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
+import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, isTicked, lessonSteps, nextLesson, sectionTitle, sectionsOf, suras, tickKey, ticksOver, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
 import {saveState, seconds, state} from './speicher.js';
 import {count, dayNumber, sum} from './werkzeug.js';
 
@@ -101,6 +101,17 @@ export function renewPlan(today = dayNumber()) {
 export function setProfile(changes) {
   state.profile = {...state.profile, ...changes, t: seconds()};
   renewPlan();
+  saveState();
+}
+// Den Haken setzen oder wegnehmen. parts = eine oder mehrere Stellen, zum Beispiel alle drei Quls
+export function setTick(parts, on) {
+  const before = nextLesson();
+  const mark = (key, value) => { state.ticks[key] = {on: value, t: Math.max(Date.now(), ((state.ticks[key] || {}).t || 0) + 1)}; };
+  for (const part of parts) {
+    if (!on) ticksOver(part).forEach(key => mark(key, 0));
+    else if (!isTicked(part)) mark(tickKey(part), 1);
+  }
+  if (nextLesson() !== before) renewPlan();
   saveState();
 }
 export const isDone = task => task.have >= task.goal;

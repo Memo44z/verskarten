@@ -161,7 +161,7 @@ const parts = {
     for (const [from, to] of [['#sure-89', '#lernen/reihenfolge/89'], ['#juz-30-sure-89', '#lernen/reihenfolge/juz-30/89'], ['#suren', '#lernen'], ['#foo', ''], ['#lernen/paare/115', ''], ['#lernen/paare/114/1', '#lernen/paare/114/1'], ['#stand/3', ''], ['#notizen/weg', '#notizen'], ['#lektion/114', ''], ['#besondere/xyz', '']]) { await page.goto(url + from); await page.waitForTimeout(130); assert.equal(await page.evaluate(() => location.hash), to, from); }
     // Kurse
     for (const id of ['gebet', 'amma', 'stellen', 'lang', 'quran']) { await open(page, '#lernen/kurs/' + id); assert.ok(await page.locator('.unit').count() >= 4, id); }
-    await open(page, '#lernen/kurs/stellen'); await page.click('text=Diesen Kurs lernen'); await page.waitForTimeout(100); assert.match(await text(page, '.courseHead .action'), /Al-Baqara, Vers 255/); await page.locator('.node').first().click(); assert.ok(await page.locator('dialog[open]').isVisible()); assert.match(await text(page, 'dialog'), /Al-Baqara, Vers 255/); await page.click('dialog >> text=Lektion starten'); await page.waitForTimeout(120); assert.ok(!(await page.locator('dialog[open]').isVisible())); assert.match(await text(page, '#place'), /Al-Baqara · Vers 255/); const types = await solve(page); assert.equal(types.filter(t => t === 'bauen').length, 6, 'langer Vers in Teilen'); await open(page, '#lernen'); assert.equal(await page.locator('.unit.complete').count(), 1);
+    await open(page, '#lernen/kurs/stellen'); await page.click('text=Diesen Kurs lernen'); await page.waitForTimeout(100); assert.match(await text(page, '.courseHead .action'), /Al-Baqara, Vers 255/); await page.locator('.node').first().click(); assert.ok(await page.locator('dialog[open]').isVisible()); assert.match(await text(page, 'dialog'), /Al-Baqara, Vers 255/); await page.click('dialog >> text=Lektion starten'); await page.waitForTimeout(120); assert.ok(!(await page.locator('dialog[open]').isVisible())); assert.match(await text(page, '#place'), /Al-Baqara · Vers 255/); const types = await solve(page); assert.equal(types.filter(t => t === 'bauen').length, 6, 'langer Vers in Teilen'); await open(page, '#lernen'); assert.equal(await page.locator('.unit.complete').count(), 0); await page.click('.unit + .tick >> nth=0'); assert.equal(await page.locator('.unit.complete').count(), 1);
     await open(page, '#'); assert.match(await text(page, '.course'), /Al-Baqara, Vers 285/);
   },
   // Jede Übung für jeden Abschnitt auf dem schmalsten Handy, in Umschrift und in arabischer Schrift
@@ -261,6 +261,27 @@ const parts = {
     assert.equal(await text(page, '#heading'), 'Die drei Quls'); assert.match(await text(page, '.panel .action'), /Weiter: Al-Falaq/); assert.equal(await page.locator('.row.done').count(), 1); await page.click('#back'); await page.waitForTimeout(100); assert.match(await text(page, 'a[href="#besondere/quls"]'), /1\/\d/);
     await page.click('text=Als Kurs lernen'); await page.waitForTimeout(100); assert.match(await text(page, '.course'), /Besondere Verse/); await open(page, '#lernen'); await page.click('text=Was die Hadithe berichten'); await page.waitForTimeout(80); assert.match(await text(page, '.panel .action'), /^Weiter: Al-Fātiḥa/); assert.match(await text(page, '.panel .note'), /Das ist dein Kurs/);
     assert.deepEqual(errors, []);
+  },
+  // Der Haken: kommt nie von selbst, lässt sich überall setzen und wegnehmen und gilt in allen Bereichen
+  async haken({page, url}) {
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
+    const lists = ['#lernen/kurs/gebet', '#lernen/kurs/frei', '#lernen/reihenfolge', '#lernen/reihenfolge/juz-30', '#lernen/luecken/buch', '#besondere', '#hoeren', '#hoeren/juz-30'];
+    const on = async hash => { await open(page, hash); return page.locator('.tick.on').evaluateAll(l => l.map(x => x.getAttribute('aria-label') || x.textContent)); };
+    // Reingehen und wieder raus, eine angefangene Runde, eine ganze Runde: nirgends ein Haken
+    for (const hash of ['#lektion/112/1-4', '#lernen/reihenfolge/112/1-4', '#hoeren/112', '#besondere/quls']) { await open(page, hash); await page.waitForTimeout(120); await page.goBack(); await page.waitForTimeout(80); }
+    for (const hash of ['#lektion/112/1-4', '#lernen/luecken/112/1-4', '#lernen/reihenfolge/112/1-4']) { await open(page, hash); await page.waitForTimeout(80); await solve(page); assert.ok(await page.locator('.result').isVisible()); }
+    assert.equal(await text(page, '.result .tick'), 'Al-Ikhlāṣ abhaken'); for (const hash of lists) { assert.deepEqual(await on(hash), [], hash); assert.equal(await page.locator('.unit.complete').count(), 0, hash); }
+    // In einer Liste setzen: gilt überall, übersteht das Neuladen, und der Kurs geht weiter
+    await open(page, '#lernen/luecken'); await page.click('[aria-label="Al-Ikhlāṣ abhaken"]'); assert.equal(await page.evaluate(() => location.hash), '#lernen/luecken'); await page.reload(); await page.waitForSelector('.tick.on');
+    for (const hash of lists.filter(h => h !== '#besondere')) assert.deepEqual(await on(hash), ['Al-Ikhlāṣ abhaken'], hash); assert.deepEqual(await on('#besondere'), []);
+    await open(page, '#lernen/luecken/112'); assert.equal(await text(page, '.tick'), 'Al-Ikhlāṣ abgehakt'); await open(page, '#hoeren/112'); assert.equal(await text(page, '.tick'), 'Al-Ikhlāṣ abgehakt'); await page.click('.tick'); assert.equal(await text(page, '.tick'), 'Al-Ikhlāṣ abhaken'); assert.deepEqual(await on('#hoeren'), []);
+    // Besondere Verse: drei Suren auf einmal, eine Stelle allein
+    await open(page, '#besondere'); await page.click('[aria-label="Die drei Quls abhaken"]'); assert.deepEqual(await on('#lernen/luecken'), ['Al-Ikhlāṣ abhaken', 'Al-Falaq abhaken', 'An-Nās abhaken']); await open(page, '#besondere/kursi'); await page.click('.tick'); assert.equal(await text(page, '.tick'), 'Āyat al-Kursī abgehakt');
+    await open(page, '#hoeren/2/255-255'); assert.equal(await text(page, '.tick'), 'Āyat al-Kursī abgehakt'); await open(page, '#hoeren/2'); assert.equal(await text(page, '.tick'), 'Al-Baqara abhaken'); assert.equal((await on('#lernen/kurs/stellen')).join(), 'Āyat al-Kursī abhaken'); await open(page, '#stand'); assert.match(await text(page, '.cards'), /Von dir abgehakt Āyat al-Kursī · Al-Ikhlāṣ · Al-Falaq · An-Nās/);
+    // Im Kurs: Fortschritt und nächste Lektion ändern sich gleich mit
+    await open(page, '#lernen/kurs/gebet'); assert.match(await text(page, '.courseHead'), /Weiter: Al-Fātiḥa, Verse 1–5/); await page.click('.tick >> nth=0'); assert.match(await text(page, '.courseHead'), /Weiter: Al-Masad/); assert.equal(await page.locator('.unit.complete').count(), 4);
+    // Auf dem schmalsten Handy passt alles, und der Kreis ist groß genug zum Tippen
+    await page.setViewportSize({width: 320, height: 640}); for (const hash of [...lists, '#lernen/luecken/112', '#hoeren/112', '#besondere/quls']) { await open(page, hash); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash); const box = await page.locator('.tick:visible').first().boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, hash); }
   },
   // Beim Einrichten bestimmte Juz wählen, später in den Einstellungen ändern
   async juz({page, url}) {

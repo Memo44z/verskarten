@@ -420,6 +420,39 @@ test('Vers oder Hadith am Tag: Verse stimmen wörtlich mit texte/ überein, Hadi
     assert.equal(q.tr, JSON.parse(readFileSync(new URL('../texte/tr/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8')).tr[q.verse - 1]);
   }
 });
+test('Haken: setzt nur du selbst, gilt für Teile mit, und der Kurs überspringt Abgehaktes', () => {
+  eraseAll();
+  state.profile = {course: 'gebet', t: 1};
+  const whole = n => L.wholeSura(suras[n - 1]);
+  const throne = L.unitPart([2, 255, 255]);
+  // Eine ganze Runde üben setzt keinen Haken, auch keine fehlerfreie.
+  L.recordRun({results: Object.fromEntries([1, 2, 3, 4].map(v => ['112:' + v, [{ok: true, grade: 3, free: true}]]))});
+  assert.ok(L.isLearned(whole(112)) && !L.isTicked(whole(112)));
+  assert.equal(L.nextLesson().sura.number, 1);
+  const before = L.courseProgress(L.courseById('gebet'));
+  P.setTick([whole(1)], true);
+  assert.ok(L.isTicked(whole(1)) && L.isTicked({sura: suras[0], from: 2, to: 3}));
+  assert.equal(L.nextLesson().sura.number, 114, 'Abgehaktes wird übersprungen');
+  assert.equal(L.courseProgress(L.courseById('gebet')).done, before.done + 2);
+  assert.ok(P.todaysPlan().tasks.every(t => t.sura !== 1), 'auch im Tagesplan');
+  // Eine Stelle abhaken macht nicht die ganze Sure fertig. Wer die Stelle wegnimmt, nimmt auch die Sure weg.
+  P.setTick([throne], true);
+  assert.ok(L.isTicked(throne) && !L.isTicked(whole(2)));
+  P.setTick([whole(2)], true);
+  P.setTick([throne], false);
+  assert.ok(!L.isTicked(throne) && !L.isTicked(whole(2)));
+  // Zwei Geräte: Die letzte Änderung gilt, egal in welcher Reihenfolge.
+  const here = cleanState(pack()), there = cleanState(pack());
+  there.ticks['1:1-7'] = {on: 0, t: here.ticks['1:1-7'].t + 5};
+  there.ticks['36:1-83'] = {on: 1, t: 9};
+  assert.deepEqual(merge(here, there).ticks, merge(there, here).ticks);
+  assert.equal(merge(here, there).ticks['1:1-7'].on, 0);
+  assert.equal(merge(here, there).ticks['36:1-83'].on, 1);
+  // Unsinn fällt weg.
+  assert.deepEqual(cleanState({ticks: {'1:1-8': {on: 1, t: 1}, '1:0-2': {on: 1, t: 1}, '115:1-1': {on: 1, t: 1}, '1:5-2': {on: 1, t: 1}, x: 1, '1:1-7': null, '9:1-2': {on: true, t: 3}}}).ticks, {'9:1-2': {on: 1, t: 3}});
+  eraseAll();
+  assert.deepEqual(state.ticks, {});
+});
 test('Besondere Verse: Stellen gibt es, jeder Hadith hat Wortlaut, Quelle und eine gute Stufe', async () => {
   const {treasures} = await import('../daten/besondere.js');
   const {texts} = await import('../sprachen/tr.js');

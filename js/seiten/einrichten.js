@@ -2,7 +2,7 @@
 import {isLinked} from '../abgleich.js';
 import {hasAccounts} from '../konto.js';
 import {addKnown, courseById, courseProgress, courses, currentCourse, isLearned, juzCourse, suras, wholeSura} from '../lernen.js';
-import {minutesPerDay, renewPlan} from '../plan.js';
+import {minutesPerDay, renewPlan, setTick} from '../plan.js';
 import {saveState, seconds, state} from '../speicher.js';
 import {language, languages} from '../sprache.js';
 import {setPref} from '../vorlieben.js';
@@ -25,7 +25,10 @@ export function setupPage(way, go) {
   const save = () => {
     if (answers.goal === 'verstehen') setPref('meaning', 'an');
     state.profile = {...state.profile, goal: answers.goal, course: answers.course, minutes: answers.minutes, anchor: answers.anchor, ...(answers.juz.length ? {juz: answers.juz} : {}), t: seconds()};
-    if (answers.known.size) addKnown([...answers.known]);
+    if (answers.known.size) {
+      addKnown([...answers.known]);
+      setTick([...answers.known].map(n => wholeSura(suras[n - 1])), true); // „Kann ich schon“ ist dein eigener Haken.
+    }
     renewPlan();
     saveState();
   };

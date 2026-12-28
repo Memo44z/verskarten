@@ -2,6 +2,7 @@
 // Hier wird nur gerechnet, nichts angezeigt.
 import {suras, juzStarts} from '../daten/suren.js';
 import {courses} from '../daten/kurse.js';
+import {treasures} from '../daten/besondere.js';
 import {pageStarts} from '../daten/seiten.js';
 import {chance, groupOf, longestPause, review, usualTarget} from './gedaechtnis.js';
 import {device, markOf, markOrder, seconds, state, withMark} from './speicher.js';
@@ -76,6 +77,17 @@ export function countGroups(part) { // [neu, angefangen, wird fest, sitzt]
 export const wholeSura = s => ({sura: s, from: 1, to: s.verses.length});
 export const isLearned = part => countGroups(part)[0] === 0;
 export const isFirm = part => countGroups(part)[3] === part.to - part.from + 1;
+
+// DER HAKEN: „Damit bin ich durch.“ Den setzt nur du selbst, nie die App. Er gilt für eine ganze Sure oder eine Stelle.
+// Ist eine Sure abgehakt, dann auch jede Stelle darin.
+export const tickKey = ({sura: s, from, to}) => s.number + ':' + from + '-' + to;
+export const readPart = key => { const [number, from, to] = key.split(/[:-]/).map(Number); return {sura: suras[number - 1], from, to}; };
+export const ticksOver = ({sura: s, from, to}) => Object.keys(state.ticks).filter(key => {
+  const part = readPart(key);
+  return state.ticks[key].on && part.sura === s && part.from <= from && part.to >= to;
+});
+export const isTicked = part => ticksOver(part).length > 0;
+
 export function nextReview(part) { // der früheste Termin, oder null
   const days = versesOf(part).map(verse => memoryOf(part.sura, verse)).filter(Boolean).map(m => m.due);
   return days.length ? Math.min(...days) : null;
@@ -118,6 +130,8 @@ export function unitPart(unit) {
   const [number, from, to, name] = unit;
   return {sura: suras[number - 1], from, to, name};
 }
+// Die besonderen Verse, die nur ein Teil einer Sure sind, zum Beispiel Āyat al-Kursī
+export const specialPlaces = treasures.flatMap(t => t.units.filter(Array.isArray).map(unit => unitPart([...unit, t.name])));
 export const lessonsOf = unit => { const {sura: s, from, to} = unitPart(unit); return sectionsOf(s, from, to); };
 export function defaultCourse() {
   // Wer noch nichts gewählt hat, bekommt den Einstieg. Wer schon weiter ist, den passenden Kurs.
@@ -129,7 +143,8 @@ export function defaultCourse() {
 export const currentCourse = () => courseById(state.profile.course) || defaultCourse();
 export function nextLesson(course = currentCourse()) {
   if (course.free) return nextFree();
-  for (const unit of course.units) for (const lesson of lessonsOf(unit)) if (!isLearned(lesson)) return lesson;
+  // Was du abgehakt hast, überspringt der Kurs.
+  for (const unit of course.units) if (!isTicked(unitPart(unit))) for (const lesson of lessonsOf(unit)) if (!isLearned(lesson)) return lesson;
   return null;
 }
 // Freies Lernen: Weiter geht es in der Sure, in der du zuletzt etwas Neues gelernt hast. Ist keine angefangen, suchst du dir eine aus (null).
@@ -138,13 +153,16 @@ function nextFree() {
   for (const [key, m] of Object.entries(state.verses)) {
     const s = suras[key.split(':')[0] - 1];
     const newer = !latest || m.first > latest.first || (m.first === latest.first && m.t > latest.t);
-    if (newer && !isLearned(wholeSura(s))) latest = {s, first: m.first, t: m.t};
+    if (newer && !isLearned(wholeSura(s)) && !isTicked(wholeSura(s))) latest = {s, first: m.first, t: m.t};
   }
   return latest ? sectionsOf(latest.s).find(lesson => !isLearned(lesson)) : null;
 }
 export function courseProgress(course) {
   let done = 0, all = 0;
-  for (const unit of course.units) for (const lesson of lessonsOf(unit)) { all++; if (isLearned(lesson)) done++; }
+  for (const unit of course.units) {
+    const ticked = isTicked(unitPart(unit));
+    for (const lesson of lessonsOf(unit)) { all++; if (ticked || isLearned(lesson)) done++; }
+  }
   return {done, all};
 }
 

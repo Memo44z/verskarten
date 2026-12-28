@@ -6,7 +6,7 @@ import {language} from '../sprache.js';
 import {verseStart} from '../texte.js';
 import {lessonPath, listenPath} from '../wege.js';
 import {count, icon, make, minutesText, whenText} from '../werkzeug.js';
-import {placeText, row, strengthBar, thin} from './bausteine.js';
+import {placeText, row, strengthBar, thin, tickButton, withTick} from './bausteine.js';
 
 const partsOf = treasure => treasure.units.map(unitPart);
 const lessonsIn = treasure => treasure.units.flatMap(lessonsOf);
@@ -18,26 +18,32 @@ export const specialPage = (way, go) => way.treasure ? treasurePage(way.treasure
 function overview(go) {
   const course = courseById('besondere');
   const mine = currentCourse() === course;
-  const {done, all} = courseProgress(course);
-  const next = nextLesson(course);
+  const head = () => {
+    const {done, all} = courseProgress(course);
+    const next = nextLesson(course);
+    return make('section', {class: 'panel'},
+      make('p', {}, 'Über diese Verse und Suren berichten Hadithe Besonderes: Schutz, Heilung, Fürsprache. Alles davon kommt von Allah.'),
+      make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
+      !mine ? make('button', {class: 'action wide', onclick: () => { setProfile({course: 'besondere'}); go('#'); }}, 'Als Kurs lernen')
+        : next && make('a', {class: 'action wide', href: lessonPath(next)}, (done ? 'Weiter: ' : 'Starten: ') + placeText(next)),
+      make('p', {class: 'note'}, mine ? 'Das ist dein Kurs. Jeden Tag kommt etwas davon in deinen Tagesplan.' : 'Als Kurs kommt jeden Tag etwas davon in deinen Tagesplan.'),
+      make('p', {class: 'note'}, 'Bist du mit etwas durch? Dann tippe rechts auf den Kreis und setz deinen Haken.'));
+  };
+  let intro = head();
+  const changed = () => { const fresh = head(); intro.replaceWith(fresh); intro = fresh; };
   const line = treasure => {
     const lessons = lessonsIn(treasure);
     const learned = lessons.filter(isLearned).length;
     const item = row({
-      href: '#besondere/' + treasure.id, mark: icon(learned === lessons.length ? 'haken' : 'stern', learned === lessons.length ? 'c2' : 'c5'),
-      name: treasure.name, info: treasure.effect, end: learned && learned < lessons.length ? learned + '/' + lessons.length : '›',
+      href: '#besondere/' + treasure.id, mark: icon('stern', 'c5'),
+      name: treasure.name, info: treasure.effect, end: learned ? learned + '/' + lessons.length : '›',
     });
     if (learned) item.append(thin(learned / lessons.length));
-    return item;
+    return withTick(item, partsOf(treasure), treasure.name, changed);
   };
   return {
     title: 'Besondere Verse', sub: 'Mit Hadithen und Quellen', nodes: [
-      make('section', {class: 'panel'},
-        make('p', {}, 'Über diese Verse und Suren berichten Hadithe Besonderes: Schutz, Heilung, Fürsprache. Alles davon kommt von Allah.'),
-        make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
-        !mine ? make('button', {class: 'action wide', onclick: () => { setProfile({course: 'besondere'}); go('#'); }}, 'Als Kurs lernen')
-          : next && make('a', {class: 'action wide', href: lessonPath(next)}, (done ? 'Weiter: ' : 'Starten: ') + placeText(next)),
-        make('p', {class: 'note'}, mine ? 'Das ist dein Kurs. Jeden Tag kommt etwas davon in deinen Tagesplan.' : 'Als Kurs kommt jeden Tag etwas davon in deinen Tagesplan. Einzeln lernen geht auch so.')),
+      intro,
       make('div', {class: 'list wideList'}, ...treasures.map(line)),
       make('details', {class: 'panel fold'}, make('summary', {}, 'Warum fehlen Yā Sīn und Al-Ḥaschr?'),
         make('p', {}, 'Über sie gibt es sehr bekannte Hadithe: Yā Sīn als Herz des Quran (at-Tirmidhī 2887) und die letzten drei Verse von Al-Ḥaschr (at-Tirmidhī 2922). Fachleute stufen beide als schwach ein. Hier stehen nur Hadithe, die als authentisch (ṣaḥīḥ) oder gut (ḥasan) gelten.'),
@@ -57,8 +63,9 @@ function treasurePage(treasure) {
     title: treasure.name, sub: parts.length === 1 ? placeOf(parts[0]) : parts.map(part => part.sura.name).join(' · '), nodes: [
       make('section', {class: 'panel'}, make('p', {}, treasure.effect),
         make('a', {class: 'action wide', href: lessonPath(next)}, start),
-        make('p', {class: 'note'}, open.length ? (lessons.length > 1 ? count(open.length, 'Lektion', 'Lektionen') + ' offen · die nächste dauert etwa ' : 'Neu. Dauert etwa ') + minutesText(lessonTime(next)) : 'Gelernt. Die Wiederholungen kommen von selbst.'),
-        make('p', {class: 'links'}, ...parts.map(part => make('a', {href: listenPath(part)}, parts.length === 1 ? 'Anhören und mitlesen' : part.sura.name + ' anhören')))),
+        make('p', {class: 'note'}, open.length ? (lessons.length > 1 ? count(open.length, 'Lektion', 'Lektionen') + ' offen · die nächste dauert etwa ' : 'Neu. Dauert etwa ') + minutesText(lessonTime(next)) : 'Alle Lektionen geübt. Die Wiederholungen kommen von selbst.'),
+        make('p', {class: 'links'}, ...parts.map(part => make('a', {href: listenPath(part)}, parts.length === 1 ? 'Anhören und mitlesen' : part.sura.name + ' anhören'))),
+        tickButton(parts, treasure.name, {named: true})),
       make('h2', {class: 'below'}, treasure.related ? 'Ein Hadith dazu' : 'Was berichtet wird'),
       ...treasure.reports.map(reportBox),
       treasure.note && make('p', {class: 'note'}, treasure.note),
@@ -81,7 +88,7 @@ function lessonRow(lesson) {
   const due = nextReview(lesson);
   const learned = isLearned(lesson);
   const item = row({
-    href: lessonPath(lesson), mark: make('b', {role: 'img', 'aria-label': learned ? 'gelernt' : 'offen'}, learned ? '✓' : '·'), className: 'step' + (learned ? ' done' : ''),
+    href: lessonPath(lesson), mark: make('b', {role: 'img', 'aria-label': learned ? 'geübt' : 'offen'}, learned ? '●' : '·'), className: 'step' + (learned ? ' done' : ''),
     name: lesson.sura.name + ', ' + sectionTitle(lesson), info: verseStart(lesson.sura, lesson.from),
   });
   Object.assign(item.children[1].children[0], {className: 'verse', lang: 'ar-Latn'});

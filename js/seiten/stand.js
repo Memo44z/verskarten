@@ -1,14 +1,14 @@
 // AKTUELLER STAND: Was ist dran, was kommt, und wie fest sitzt es?
 import {
   countGroups, currentCourse, courseProgress, dueVerses, forecast, hardVerses, isFirm, juzShare, juzStarts, lessonsOf,
-  nextLesson, sectionTitle, suras, totals, wholeSura,
+  isTicked, nextLesson, readPart, sectionTitle, specialPlaces, suras, tickKey, totals, unitPart, wholeSura,
 } from '../lernen.js';
 import {lessonTime, reviewTime} from '../plan.js';
 import {state} from '../speicher.js';
 import {prefs} from '../vorlieben.js';
 import {lessonPath} from '../wege.js';
 import {count, dayName, dayNumber, icon, make, minutesText, percent, shortDay, sum} from '../werkzeug.js';
-import {legend, panel, row, strengthBar, thin} from './bausteine.js';
+import {legend, panel, partName, row, strengthBar, thin} from './bausteine.js';
 import {examRow} from './lernen.js';
 
 export function statePage() {
@@ -24,6 +24,7 @@ export function statePage() {
       due.length > 0 && make('a', {class: 'action wide', href: '#wiederholen'}, 'Jetzt wiederholen · ' + minutesText(reviewTime(due.length)))),
     lesson && panel('Als Nächstes neu', row({href: lessonPath(lesson), mark: icon('neu', 'c1'), name: lesson.sura.name + ', ' + sectionTitle(lesson), info: currentCourse().name + ' · ' + minutesText(lessonTime(lesson))})),
   ];
+  nodes.push(tickedPanel());
   if (known) nodes.push(
     panel('Teste dich', make('p', {}, 'Kannst du es auch, wenn jemand mittendrin anfängt?'), examRow()),
     forecastPanel(today),
@@ -38,6 +39,13 @@ export function statePage() {
       return make('a', {class: 'cell g' + step, href: '#lernen/' + prefs.method + '/juz-' + (i + 1), 'aria-label': 'Juz ' + (i + 1) + ' ' + percent(share) + ' gelernt'}, make('b', {}, String(i + 1)), share > 0 && ' ', share > 0 && make('small', {}, percent(share)));
     }))));
   return {title: 'Aktueller Stand', sub: 'Was dran ist und wie fest es sitzt', nodes: [make('div', {class: 'cards'}, ...nodes.filter(Boolean))]};
+}
+
+// Was du selbst abgehakt hast
+function tickedPanel() {
+  const parts = Object.keys(state.ticks).filter(key => state.ticks[key].on).map(readPart).sort((a, b) => a.sura.number - b.sura.number || a.from - b.from);
+  const nameOf = part => (specialPlaces.find(p => tickKey(p) === tickKey(part)) || {name: partName(part)}).name;
+  return parts.length > 0 && panel('Von dir abgehakt', make('p', {}, parts.map(nameOf).join(' · ')));
 }
 
 // Wie viele Verse kommen an den nächsten 14 Tagen dran?
@@ -59,13 +67,14 @@ function forecastPanel(today) {
 function pacePanel(today) {
   const course = currentCourse();
   const lessons = course.units.flatMap(lessonsOf);
+  const open = course.units.filter(unit => !isTicked(unitPart(unit))).flatMap(lessonsOf);
   const {done, all} = courseProgress(course);
   if (course.free) return panel(course.name, make('p', {}, count(done, 'Lektion', 'Lektionen') + ' gelernt'), make('a', {class: 'action secondary wide', href: '#lernen'}, 'Sure aussuchen'));
   if (done === all) return panel(course.name, make('p', {}, 'Du hast alle Lektionen dieses Kurses gelernt. ' + lessons.filter(isFirm).length + ' davon sitzen fest.'));
   const learnedOn = Object.values(state.verses).map(m => m.first).filter(Boolean);
   const span = Math.max(7, Math.min(28, today - Math.min(...learnedOn) + 1));
   const recent = learnedOn.filter(day => today - day < 28).length;
-  const missing = sum(lessons.map(l => countGroups(l)[0]));
+  const missing = sum(open.map(l => countGroups(l)[0]));
   const days = recent ? Math.ceil(missing * span / recent) : 0;
   const duration = days > 700 ? 'etwa ' + Math.round(days / 365) + ' Jahre' : days > 60 ? 'etwa ' + Math.round(days / 30.4) + ' Monate' : 'etwa ' + count(Math.max(1, Math.round(days / 7)), 'Woche', 'Wochen');
   return panel('Dein Kurs: ' + course.name, make('p', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen') + ' gelernt'), thin(done / all),

@@ -428,8 +428,21 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .wide+.list,.wide+input{margin-top:14px}
 .quote{margin:12px 0;font-size:1.25rem}
 
+/* DER HAKEN zum Selbersetzen: ein Kreis in Listen, ein breiter Knopf auf der Seite einer Sure */
+.tickRow{position:relative}
+.tickRow>.row,.tickRow>.unit>summary{padding-right:62px}
+.tick{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:inherit}
+.tickRow>.tick{position:absolute;right:7px;top:9px}
+.tickRow>.row+.tick{top:50%;transform:translateY(-50%)}
+.tickMark{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--edge);border-radius:50%;color:transparent}
+.tickMark svg{width:18px;height:18px;stroke-width:3}
+.tick.on .tickMark{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.tick.named{grid-template-columns:auto auto;justify-content:center;gap:12px;width:100%;height:auto;min-height:52px;margin-top:12px;padding:8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font-weight:600}
+.tick.named.on{border-color:var(--accent);background:var(--soft);color:var(--soft-ink)}
+
 /* BESONDERE VERSE: ein Kasten je Hadith */
 .panel>.action+.note{margin-top:12px}
+.panel>.note+.note{margin-top:8px}
 .list+.fold,.note+.fold{margin-top:14px}
 .report{padding-bottom:10px}
 .report blockquote{max-width:44em}

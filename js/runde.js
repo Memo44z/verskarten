@@ -5,7 +5,8 @@ import {dropRecording} from './aufnahme.js';
 import {methodById, methodSteps, methods, tasks} from './aufgaben.js';
 import {clearStage, setChain, showStep, star} from './buehne.js';
 import {groupOf, groups} from './gedaechtnis.js';
-import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sectionTitle, sectionsOf, streak, suras, versesOf} from './lernen.js';
+import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, isTicked, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
+import {tickButton} from './seiten/bausteine.js';
 import {describeTask, isDone, mainTasks, nextTask, report, reviewSize, todaysPlan} from './plan.js';
 import {saveState, savingWorks, state} from './speicher.js';
 import {loadTexts} from './texte.js';
@@ -172,11 +173,12 @@ function showResult(info, finished, {firstToday, planComplete}) {
   if (firstToday && info.answers) news.append(make('li', {}, drawing('flamme'), days > 1 ? days + ' Tage in Folge' : 'Deine Serie beginnt'));
 
   const card = make('div', {class: 'result'},
-    make('div', {class: 'burst' + (share === 1 || planComplete ? ' gold' : '')}, star('huge'), drawing('haken')),
+    make('div', {class: 'burst' + (share === 1 || planComplete ? ' gold' : '')}, star('huge'), drawing(info.touched ? 'haken' : 'pause')),
     make('h2', {}, heading),
     info.answers > 0 && make('div', {class: 'numbers'}, figure(percent(share), 'richtig'), figure(timeText(info.time), 'Zeit'), figure(String(info.touched), info.touched === 1 ? 'Vers' : 'Verse')),
     news.children.length > 0 && news,
     !savingWorks() && make('p', {class: 'warning'}, 'Achtung: Dein Browser speichert den Fortschritt gerade nicht.'),
+    tickOffer(info),
     make('div', {class: 'stack'}, ...nextButtons()),
     info.verses.length > 0 && verseList(info));
   showStep('', card);
@@ -194,6 +196,16 @@ function showResult(info, finished, {firstToday, planComplete}) {
     if (buttons.length < 3 || kind === 'methode') add('Zum Tagesplan', '#');
     return buttons;
   }
+}
+// Ist die ganze Sure oder eine besondere Stelle jetzt geübt? Dann kannst du hier gleich deinen Haken setzen. Die App setzt ihn nie selbst.
+function tickOffer(info) {
+  const keys = new Set(info.verses.map(v => v.key));
+  const [number] = [...keys][0]?.split(':') || [];
+  const s = suras[number - 1];
+  if (!s || ![...keys].every(key => key.startsWith(number + ':'))) return null;
+  const place = [{...wholeSura(s), name: s.name}, ...specialPlaces.filter(p => p.sura === s)]
+    .find(p => versesOf(p).some(verse => keys.has(number + ':' + verse)) && isLearned(p) && !isTicked(p));
+  return place && tickButton([place], place.name, {named: true});
 }
 function methodButtons(add, hash, method, share) {
   const [, leaf] = /\/seite-(\d+)$/.exec(hash) || [];
