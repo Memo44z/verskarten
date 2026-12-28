@@ -38,6 +38,7 @@ function coursePage(course, go) {
       : make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
     mine ? current && make('a', {class: 'action wide', href: lessonPath(current)}, (done ? 'Weiter: ' : 'Starten: ') + current.sura.name + ', ' + sectionTitle(current))
       : make('button', {class: 'action wide', onclick: choose}, 'Diesen Kurs lernen'),
+    course.id === 'besondere' && make('p', {class: 'links'}, make('a', {href: '#besondere'}, 'Was die Hadithe berichten')),
     make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...allCourses().filter(c => c !== course).map(c => {
       const p = courseProgress(c);
       return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});

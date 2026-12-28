@@ -2,7 +2,7 @@
 //
 // Vorbild ist die klassische Hifz-Schule: jeden Tag Altes wiederholen (Sabqi, Manzil), Neues lernen (Sabaq)
 // und es festigen. Warten zu viele Wiederholungen, gibt es an dem Tag nichts Neues.
-import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
+import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, lessonSteps, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
 import {saveState, seconds, state} from './speicher.js';
 import {count, dayNumber, sum} from './werkzeug.js';
 
@@ -17,7 +17,7 @@ export function secondsPerAnswer() {
   if (answers < 40) return 15;
   return Math.min(40, Math.max(6, sum(recent.map(d => d.time)) / answers));
 }
-export const lessonTime = lesson => (versesOf(lesson).length * (wantsMeaning() ? 5 : 4) + 1) * secondsPerAnswer();
+export const lessonTime = lesson => lessonSteps(lesson).length * secondsPerAnswer(); // Lange Verse werden in Teilen geübt und dauern länger.
 export const reviewTime = verses => verses * secondsPerAnswer() * 1.2;
 export const reviewSize = 20; // So viele Verse hat eine Wiederholungsrunde höchstens.
 

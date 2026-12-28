@@ -420,6 +420,32 @@ test('Vers oder Hadith am Tag: Verse stimmen wörtlich mit texte/ überein, Hadi
     assert.equal(q.tr, JSON.parse(readFileSync(new URL('../texte/tr/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8')).tr[q.verse - 1]);
   }
 });
+test('Besondere Verse: Stellen gibt es, jeder Hadith hat Wortlaut, Quelle und eine gute Stufe', async () => {
+  const {treasures} = await import('../daten/besondere.js');
+  const {texts} = await import('../sprachen/tr.js');
+  assert.equal(new Set(treasures.map(t => t.id)).size, treasures.length);
+  for (const t of treasures) {
+    for (const unit of t.units) { const part = L.unitPart(unit); assert.ok(part.from <= part.to && part.to <= part.sura.verses.length, t.id); }
+    assert.ok(t.reports.length, t.id);
+    for (const text of [t.name, t.effect, t.note, ...t.reports.map(r => r.when)].filter(Boolean)) assert.ok(texts[text], 'fehlt auf Türkisch: ' + text);
+    for (const r of t.reports) {
+      assert.ok(['ṣaḥīḥ', 'ḥasan'].includes(r.grade), r.source);
+      assert.match(r.ar, /^[^A-Za-z]+$/);
+      assert.ok(r.de && r.tr && r.source);
+      // Ohne own ist der Text ein Zitat von HadeethEnc.com und hat dort eine Nummer.
+      assert.ok(typeof r.link === 'number' ? !r.own : /^(bukhari|muslim|tirmidhi|abudawud):\d+$/.test(r.link) && r.own.includes('de'), r.source);
+      const number = /\d+$/.exec(r.source);
+      if (number && typeof r.link === 'string') assert.ok(r.link.endsWith(':' + number[0]), r.source);
+    }
+  }
+  // Der Satz aus Vers 3:173 in der Notiz ist wörtlich.
+  const {de} = JSON.parse(readFileSync(new URL('../texte/003.json', import.meta.url), 'utf8'));
+  assert.ok(de[172].includes(/„(.+)“/.exec(treasures.find(t => t.id === 'hasbunallah').note)[1]));
+  // Im Kurs steht alles außer der längsten Sure.
+  const course = L.courseById('besondere');
+  assert.equal(course.units.length, treasures.filter(t => !t.long).flatMap(t => t.units).length);
+  assert.ok(course.units.flatMap(L.lessonsOf).length < 40);
+});
 test('Türkisch: feste Texte, Muster und verschachtelte Texte', async () => {
   const {t, useTable} = await import('../js/sprache.js');
   const {suraNames, texts} = await import('../sprachen/tr.js');

@@ -8,9 +8,11 @@
 //    #lernen/luecken/114/1-5       Übung mit den Versen 1 bis 5
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
+//    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
+import {treasures} from '../daten/besondere.js';
 import {methodById} from './aufgaben.js';
 import {courseById, juzParts, juzStarts, pageCount, sectionsOf, suras, wholeSura} from './lernen.js';
 
@@ -31,6 +33,11 @@ export function readAddress(hash) {
   const way = {page, base: '#' + page};
   if (plainPages.includes(page)) return parts.length ? null : way;
   if (page === 'notizen') return {...way, note: parts.join('/')};
+  if (page === 'besondere') {
+    if (!parts.length) return way;
+    way.treasure = treasures.find(t => t.id === parts[0]);
+    return way.treasure && parts.length === 1 ? way : null;
+  }
   if (page === 'lernen') {
     if (!parts.length) return way;
     const next = parts.shift();
