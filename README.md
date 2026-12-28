@@ -11,7 +11,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
 - **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran, frei gewählte Juz oder freies Lernen mit jeder Sure.
 - **Besondere Verse:** Verse und Suren, über die authentische Hadithe berichten, mit Quelle, einzeln oder als Kurs.
-- **Arabisch lesen:** ein Kurs in 19 Lektionen vom Alif bis zu fünf ganzen Suren. Alle rund 300 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.
+- **Arabisch lesen:** ein Kurs in 29 Lektionen. Teil 1 führt vom Alif bis zu fünf ganzen Suren, Teil 2 zu allen Zeichen und den wichtigsten Regeln des gedruckten Mushaf. Alle rund 420 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.
 - **Haken, die etwas bedeuten:** Eine Sure oder besondere Stelle bekommt ihn erst, wenn du jeden Vers an zwei verschiedenen Tagen fehlerfrei frei aufgesagt hast.
 - **Zwei Ziele:** auswendig lernen oder lernen und verstehen. Beim zweiten fragen die Lektionen auch die Bedeutung ab.
 - **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
@@ -134,6 +134,8 @@ Testen ohne eigenes Projekt: `npx firebase emulators:start --only auth,firestore
 - **Hadithe auf der Startseite:** Wortlaut und Übersetzung von [HadeethEnc.com](https://hadeethenc.com/de/home), unverändert, teils als Auszug. Nummern und arabischer Wortlaut wurden mit einer zweiten Sammlung verglichen.
 - **Hadithe bei „Besondere Verse“** (`daten/besondere.js`): nur ṣaḥīḥ und ḥasan. Zitate von HadeethEnc.com, sonst eine Zusammenfassung in eigenen Worten, die auch so gekennzeichnet ist. Der arabische Wortlaut stammt aus HadeethEnc.com und der Sammlung [hadith-api](https://github.com/fawazahmed0/hadith-api).
 - **Buchseiten:** Welcher Vers auf welcher der 604 Seiten steht und die arabischen Namen der Suren kommen aus den [Tanzil Quran Metadata](https://tanzil.net/docs/quran_metadata) 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Kalligrafie, Zeilen, Rahmen und Schmuck des gedruckten Mushafs sind nicht übernommen, die Seite ist eigene Gestaltung.
+- **Pausenzeichen:** Bedeutung nach [Tanzil](https://tanzil.net/docs/pause_marks), das sich auf das Glossar des King-Fahd-Komplexes in Medina stützt.
+- **Arabische Schrift:** [Amiri Quran](https://github.com/aliftype/amiri) (SIL Open Font License), auf die nötigen Zeichen gekürzt. Das Sukūn (U+0652) zeigt hier die Form aus dem Medina-Mushaf, die in der Schrift unter U+06E1 liegt. Der Text selbst ist unverändert.
 - **Rezitationen:** [mp3quran.net](https://www.mp3quran.net/eng/api). Die Verszeiten der Schnittstelle v4 dienten als Kontrolle für die Zeiten der Wörter.
 - **Zeitmarken der Wörter:** [quran-word-align](https://github.com/voltarostudio/quran-word-align) von Voltaro Studio, Version 3.8, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), auf Aufnahmen von mp3quran.net, für sechs der 14 Aufnahmen gekürzt und berichtigt. Für die anderen acht wurden sie mit demselben Programm und dem Sprachmodell [quran-asr-tiny](https://huggingface.co/Abdou/quran-asr-tiny) (beide MIT) selbst berechnet, siehe `zeiten/QUELLE.txt`.
 - **Schriften:** Gentium Book Plus und Amiri Quran, SIL Open Font License (Texte in `schrift/`).

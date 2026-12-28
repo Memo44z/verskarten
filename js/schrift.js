@@ -3,9 +3,10 @@
 import {lessons, signs, words} from '../daten/schrift.js';
 import {suras} from '../daten/suren.js';
 import {onPlayer, play, stop} from './anhoeren.js';
+import {drawPage} from './buch.js';
 import {choiceKeys, praise, praiseThen, setChain, showStep, stageFrame, star, tell} from './buehne.js';
 import {review} from './gedaechtnis.js';
-import {addToDay} from './lernen.js';
+import {addToDay, pageParts, versesOf} from './lernen.js';
 import {report} from './plan.js';
 import {saveState, state} from './speicher.js';
 import {language, spell} from './sprache.js';
@@ -20,11 +21,16 @@ export const shown = sign => sign.show || sign.ar;
 const teacher = 283; // al-Ḥuṣarī liest hier langsam und deutlich, zum Nachsprechen
 
 // 1. WÖRTER
-const readWord = line => { const [ar, tr, place] = line.split('|'); return {ar, tr: spell(tr), place: place.split(':').map(Number)}; };
+// place = [Sure, Vers, Wort, Zahl der Wörter], wrong = falsche Lesarten, rule = die Regel aus Teil 2, die hier gilt
+const readWord = line => {
+  const [ar, tr, place, wrong = '', rule = ''] = line.split('|');
+  return {ar, tr: spell(tr), place: place.split(':').map(Number), wrong: wrong ? wrong.split('/').map(spell) : [], rule};
+};
 export const wordsOf = id => (words[id] || []).map(readWord);
-export const allWords = Object.keys(words).flatMap(wordsOf);
+export const allWords = Object.keys(words).filter(id => !id.startsWith('m')).flatMap(wordsOf); // Teil 1: Sie lesen sich genau so, wie sie geschrieben sind.
+export const specialWords = Object.keys(words).filter(id => id.startsWith('m')).flatMap(wordsOf);
 const sameText = (a, b) => a.normalize('NFC') === b.normalize('NFC');
-export const exampleOf = sign => allWords.find(word => sameText(word.ar, sign.word));
+export const exampleOf = sign => sign.word && [...allWords, ...specialWords].find(word => sameText(word.ar, sign.word));
 
 // Ein Wort zerfällt in Buchstaben, jeder mit seinen Zeichen: قَالَ → قَ, ا, لَ
 export const lettersIn = ar => ar.match(/[\u0621-\u064A\u0671][^\u0621-\u064A\u0671]*/g) || [];
@@ -32,11 +38,30 @@ const carriers = {hamza: 'ءأإؤئ'};
 const has = {
   fatha: x => x.includes('\u064E'), kasra: x => x.includes('\u0650'), damma: x => x.includes('\u064F'), sukun: x => x.includes('\u0652'),
   schadda: x => x.includes('\u0651'), madd: x => x.includes('\u0653'), tanwin: x => /[\u064B-\u064D]/.test(x),
+  stumm: x => x.includes('\u06DF'), ana: x => x.includes('\u06E0'), kleinwaw: x => x.includes('\u06E5'), kleinya: x => /[\u06E6\u06E7]/.test(x), hamzaoben: x => x.includes('\u0654'),
+  ghunna: x => /^[نم].*\u0651/.test(x), qalqala: x => /^[قطبجد].*\u0652/.test(x),
 };
+// Die Regeln aus Teil 2 gelten nicht für ein einzelnes Zeichen, sondern für eine Stelle im Wort.
+const lastOf = list => list.length - 1;
+const places = {
+  // Nūn oder Tanwīn am Ende des ersten Wortes und der erste Buchstabe des zweiten
+  n(list) { const end = list.findIndex(x => x.includes(' ')); const from = has.tanwin(list[end - 1] || '') ? end - 1 : end; return end < 0 ? null : [from, end + 1]; },
+  end: list => [has.tanwin(list[lastOf(list) - 1] || '') ? lastOf(list) - 1 : lastOf(list), lastOf(list)],
+  wave(list) { const at = list.findIndex(has.madd); return at < 0 ? null : list[at].includes('\u0670') || at === 0 || !/[\u064E-\u0650]/.test(list[at - 1]) ? [at, at] : [at - 1, at]; },
+  first: () => [0, 0],
+  all: list => [0, lastOf(list)],
+  dark(list) { // das l in Allāh, sonst r, sonst ein l mit Schadda, sonst der letzte Buchstabe
+    const at = [list.findIndex((x, i) => x[0] === 'ل' && has.schadda(x) && (list[i + 1] || '')[0] === 'ه' && list[i - 1] && list[i - 1][0] === 'ل'), list.findIndex(x => x[0] === 'ر'), list.findIndex(x => x[0] === 'ل' && has.schadda(x)), lastOf(list)].find(i => i >= 0);
+    return [at, at];
+  },
+};
+const ruleOf = {nklar: 'n', nweg: 'n', nmim: 'n', nversteckt: 'n', endkurz: 'end', endan: 'end', endta: 'end', dehn4: 'wave', dehn6: 'wave', kurz: 'first', anfang: 'all', dunkel: 'dark', normal: 'dark'};
 const longVowel = {langa: ['\u064E', 'ا'], langi: ['\u0650', 'ي'], langu: ['\u064F', 'و']};
 // Wo im Wort steht das Zeichen? [erster, letzter] Buchstabe, oder null
 export function findSign(ar, sign) {
   const list = lettersIn(ar);
+  if (ruleOf[sign.id]) return places[ruleOf[sign.id]](list);
+  if (sign.id === 'dehn2') return ['langa', 'langi', 'langu'].map(id => findSign(ar, {id})).find(Boolean) || null;
   if (sign.id === 'sonne') return list[0][0] === 'ٱ' && has.schadda(list[2] || '') ? [0, 2] : null;
   if (longVowel[sign.id]) {
     const [vowel, letter] = longVowel[sign.id];
@@ -44,6 +69,7 @@ export function findSign(ar, sign) {
     const at = list.findIndex((x, i) => i > 0 && x[0] === letter && !/[\u064E-\u0651]/.test(x) && list[i - 1].includes(vowel));
     return at < 0 ? null : [at - 1, at];
   }
+  if (!has[sign.id] && !sign.ar) return null;
   const at = has[sign.id] ? list.findIndex(has[sign.id]) : list.findIndex(x => (carriers[sign.id] || sign.ar).includes(x[0]));
   return at < 0 ? null : [at, at];
 }
@@ -54,7 +80,7 @@ export function markIn(ar, sign) {
   const place = findSign(ar, sign);
   if (!place) return [ar];
   const list = lettersIn(ar);
-  const seam = i => i > 0 && i < list.length && !loose.includes(list[i - 1][0]) && list[i][0] !== 'ء' ? '\u200D' : '';
+  const seam = i => i > 0 && i < list.length && !list[i - 1].includes(' ') && !loose.includes(list[i - 1][0]) && list[i][0] !== 'ء' ? '\u200D' : '';
   const [from, to] = [place[0], place[1] + 1];
   return [list.slice(0, from).join('') + seam(from), make('span', {class: 'lit'}, seam(from) + list.slice(from, to).join('') + seam(to)), seam(to) + list.slice(to).join('')];
 }
@@ -81,6 +107,12 @@ export function readingSteps(lesson) {
     const verses = suras[lesson.sura - 1].verses.map((_, i) => ({type: 'lesen', sura: lesson.sura, verse: i + 1}));
     return [intro, ...pick(wordsOf(lesson.id), 5).map(word => ({type: 'wort', word})), ...(lesson.sura === 1 ? [] : [{type: 'lesen', sura: 1, verse: 1}]), ...verses];
   }
+  const reading = (sura, verse) => ({type: 'lesen', sura, verse});
+  if (lesson.page) return [intro, ...pageParts(lesson.page).flatMap(part => versesOf(part).map(verse => reading(part.sura.number, verse))), {type: 'seite', page: lesson.page}];
+  if (lesson.verses) {
+    const short = suras.flatMap((s, i) => s.verses.map((text, k) => [i + 1, k + 1, text.split(' ').length]).filter(([, , length]) => length > 3 && length < 10));
+    return [intro, ...pick(short, lesson.verses).map(([sura, verse]) => reading(sura, verse))];
+  }
   const fresh = lesson.signs.map(signById);
   const before = learnedBefore(lesson);
   const known = [...before, ...fresh];
@@ -90,6 +122,13 @@ export function readingSteps(lesson) {
     steps.push({type: 'zeigen', sign: sign.id});
     if (i % 2 === 1 || i === fresh.length - 1) steps.push(...shuffle(fresh.slice(i % 2 === 1 ? i - 1 : i, i + 1)).map(s => ({type: s.mark ? 'zeichen' : 'laut', sign: s.id})));
   });
+  if (lesson.part === 2) {
+    const list = wordsOf(lesson.id);
+    const rules = [...new Set(list.map(word => word.rule).filter(Boolean))];
+    const practice = lesson.ask ? rules.flatMap(rule => pick(list.filter(word => word.rule === rule), 2)).map(word => ({type: 'regel', word, lesson: lesson.id}))
+      : fresh.flatMap(s => [{type: 'zeichen', sign: s.id}, {type: 'zeichenFinden', sign: s.id}]);
+    return [...steps, ...shuffle(practice), ...pick(list.filter(word => word.wrong.length), 7).map(word => ({type: 'wort', word, task: lesson.read}))];
+  }
   const letters = known.filter(plainLetter);
   const marks = known.filter(s => vowels[s.id]);
   const mixed = [];
@@ -122,7 +161,7 @@ const latin = {lang: 'ar-Latn', dir: 'ltr', translate: false};
 const arabic = {lang: 'ar', dir: 'rtl', translate: false};
 const big = (content, className = '') => make('p', {class: 'arabic glyph ' + className, ...arabic}, ...[].concat(content));
 let heard = false; // Hast du schon einmal auf Anhören getippt? Dann kommt der Ton nach einer Antwort von selbst.
-const say = word => { const [sura, verse, at] = word.place; play(suras[sura - 1], [verse], {once: true, word: at, voice: teacher}); };
+const say = word => { const [sura, verse, at, words = 1] = word.place; play(suras[sura - 1], [verse], {once: true, word: at, words, voice: teacher}); };
 export function hearButton(word, label = 'Anhören', kind = 'secondary listen') {
   const button = make('button', {class: 'action ' + kind, data: {key: 'space'}, onclick: () => { heard = true; say(word); }}, drawing('spielen'), label);
   const status = make('p', {class: 'note status', role: 'status'});
@@ -133,18 +172,19 @@ export function hearButton(word, label = 'Anhören', kind = 'secondary listen') 
 export function signCard(sign) {
   const word = exampleOf(sign);
   const forms = formsOf(sign);
-  const [hear, status] = hearButton(word, '', 'secondary listen small');
-  hear.setAttribute('aria-label', 'Wort anhören');
+  const [hear, status] = word ? hearButton(word, '', 'secondary listen small') : [];
+  if (hear) hear.setAttribute('aria-label', 'Wort anhören');
   return make('div', {class: 'learnCard signCard'},
-    big(shown(sign)),
+    big(shown(sign), shown(sign).length > 7 ? 'wordGlyph' : ''),
     make('p', {class: 'signName'}, make('b', {translate: false}, nameOf(sign)), language === 'de' && make('span', {class: 'note'}, 'türkisch: ' + sign.tr)),
-    make('p', {class: 'sound'}, !sign.mark && make('b', {...latin}, spell(sign.sign)), make('span', {}, sign.sound)),
+    make('p', {class: 'sound' + (sign.mark ? ' alone' : '')}, !sign.mark && make('b', {...latin}, spell(sign.sign)), make('span', {}, sign.sound)),
     make('p', {class: 'note'}, sign.look + (sign.alone && sign.id !== 'hamza' ? '. Verbindet sich nie mit dem nächsten.' : '')),
     forms.length > 0 && make('div', {class: 'forms'}, ...forms.map(([label, ar]) => make('div', {}, make('span', {class: 'arabic', ...arabic}, ar), make('small', {}, label)))),
-    make('div', {class: 'example'}, make('span', {class: 'arabic', ...arabic}, ...markIn(word.ar, sign)), make('span', {class: 'verse', ...latin}, word.tr), hear), status);
+    word && make('div', {class: 'example'}, make('span', {class: 'arabic', ...arabic}, ...markIn(word.ar, sign)), make('span', {class: 'verse', ...latin}, word.tr), hear), status);
 }
 // Vier Antworten, eine stimmt. sound = Wort, das nach der Antwort zu hören ist
-function choose(task, question, options, done, {result, sound, right}) {
+// reveal = Umschrift, die erst nach der Antwort erscheint, damit sie nichts verrät
+function choose(task, question, options, done, {result, sound, right, reveal}) {
   const buttons = options.map((option, i) => make('button', {class: 'card', data: {choice: choiceKeys[i]}, onclick: event => answer(option, event.currentTarget)},
     make('b', {}, choiceKeys[i].toUpperCase()), make('span', option.lang || {}, ...[].concat(option.content))));
   const answer = (option, button) => {
@@ -153,7 +193,7 @@ function choose(task, question, options, done, {result, sound, right}) {
     if (!ok) button.classList.add('wrong');
     const finish = () => { stop(); done({ok, ...result, again: !ok}); };
     if (sound) {
-      question.append(make('div', {class: 'after'}, ...hearButton(sound, 'So klingt es')));
+      question.append(make('div', {class: 'after'}, reveal && make('p', {class: 'verse', ...latin}, reveal), ...hearButton(sound, 'So klingt es')));
       if (heard && navigator.onLine !== false) say(sound);
     }
     if (!ok) return tell('Noch nicht. Richtig ist: ' + right + '. Das kommt am Ende noch einmal.', 'bad', finish);
@@ -181,6 +221,14 @@ export function similarWords(word, random = shuffle) { // die drei Verwechsler, 
   const used = new Set([word.tr]);
   const list = allWords.filter(w => !used.has(w.tr) && used.add(w.tr) && !sameText(w.ar, word.ar));
   return random(list.map(w => ({w, far: distance(w.tr, word.tr)})).sort((a, b) => a.far - b.far).slice(0, 7)).slice(0, 3).map(x => x.w);
+}
+// Vier Zeichen zur Auswahl: das richtige und drei andere, am liebsten aus derselben Lektion
+function markOptions(sign) {
+  const own = lessons.find(l => (l.signs || []).includes(sign.id));
+  const others = signs.filter(s => s.mark && s !== sign && s.sound !== sign.sound);
+  const near = shuffle(others.filter(s => own.signs.includes(s.id)));
+  const part = shuffle(others.filter(s => !near.includes(s) && lessons.find(l => (l.signs || []).includes(s.id)).part === own.part));
+  return shuffle([sign, ...[...near, ...part].slice(0, 3)]);
 }
 const wordOptions = (word, show) => shuffle([word, ...similarWords(word)]).map(w => ({ok: w === word, ...show(w)}));
 export function syllableOptions(step) {
@@ -211,13 +259,21 @@ const tasks = {
   form(step, done) {
     const sign = signById(step.sign);
     const word = shuffle(allWords.filter(w => findSign(w.ar, sign) && lettersIn(w.ar).length < 6))[0];
-    choose('Welcher Buchstabe ist farbig?', box(big(markIn(word.ar, sign))), shuffle([sign, ...otherLetters(sign, step)]).map(letterOption(sign)), done, {result: {sign: sign.id}, right: letterText(sign), sound: word});
+    choose('Welcher Buchstabe ist farbig?', box(big(markIn(word.ar, sign))), shuffle([sign, ...otherLetters(sign, step)]).map(letterOption(sign)), done, {result: {sign: sign.id}, right: letterText(sign), sound: word, reveal: word.tr});
   },
   zeichen(step, done) {
     const sign = signById(step.sign);
-    const known = step.known.map(signById).filter(s => s.mark && s !== sign);
-    const others = [...shuffle(known), ...shuffle(signs.filter(s => s.mark && s !== sign && !known.includes(s)))].slice(0, 3);
-    choose('Was sagt dieses Zeichen?', box(big(shown(sign))), shuffle([sign, ...others]).map(s => ({ok: s === sign, content: s.sound})), done, {result: {sign: sign.id}, right: nameOf(sign)});
+    choose('Was sagt dieses Zeichen?', box(big(shown(sign), shown(sign).length > 7 ? 'wordGlyph' : '')), markOptions(sign).map(s => ({ok: s === sign, content: s.sound})), done, {result: {sign: sign.id}, right: nameOf(sign)});
+  },
+  zeichenFinden(step, done) {
+    const sign = signById(step.sign);
+    choose('Welches Zeichen sagt das?', box(make('p', {class: 'sense'}, sign.sound)), markOptions(sign).map(s => ({ok: s === sign, lang: arabic, content: make('span', {class: 'arabic glyphSmall glyphMark'}, shown(s))})), done, {result: {sign: sign.id}, right: nameOf(sign)});
+  },
+  // Welche Regel gilt an der farbigen Stelle?
+  regel({word, lesson: id}, done) {
+    const lesson = lessonById(id);
+    const rules = [...lesson.signs.map(signById).map(s => ({ok: s.id === word.rule, content: s.short})), lesson.other && {ok: !signById(word.rule), content: lesson.other}].filter(Boolean);
+    choose(lesson.ask, box(big(markIn(word.ar, {id: word.rule}), 'wordGlyph')), rules, done, {result: signById(word.rule) ? {sign: word.rule} : {}, right: rules.find(r => r.ok).content, sound: word, reveal: word.tr});
   },
   silbe(step, done) {
     const {right, options} = syllableOptions(step);
@@ -227,8 +283,9 @@ const tasks = {
     const {right, options} = syllableOptions(step);
     choose('Welche Silbe ist das?', box(make('p', {class: 'signName'}, make('b', {...latin}, right.tr))), options.map(x => ({ok: x === right, lang: arabic, content: make('span', {class: 'arabic glyphSmall'}, x.ar)})), done, {result: {sign: step.mark}, right: right.ar});
   },
-  wort({word}, done) {
-    choose('Lies das Wort', box(big(word.ar, 'wordGlyph')), wordOptions(word, w => ({lang: latin, content: w.tr})), done, {result: {}, right: word.tr, sound: word});
+  wort({word, task = 'Lies das Wort'}, done) {
+    const options = word.wrong.length ? shuffle([word.tr, ...word.wrong]).map(tr => ({ok: tr === word.tr, lang: latin, content: tr})) : wordOptions(word, w => ({lang: latin, content: w.tr}));
+    choose(task, box(big(word.ar, 'wordGlyph')), options, done, {result: {}, right: word.tr, sound: word});
   },
   wortFinden({word}, done) {
     choose('Welches Wort ist das?', box(make('p', {class: 'signName'}, make('b', {...latin}, word.tr))), wordOptions(word, w => ({lang: arabic, content: make('span', {class: 'arabic glyphSmall'}, w.ar)})), done, {result: {}, right: word.ar, sound: word});
@@ -257,6 +314,19 @@ const tasks = {
   },
 };
 
+// Eine ganze Buchseite wie im Mushaf. Ein Tipp auf einen Vers liest ihn vor.
+tasks.seite = (step, done) => {
+  const {leaf, verses} = drawPage(step.page);
+  for (const {place, node} of verses.values()) {
+    node.classList.add('open');
+    node.onclick = () => { heard = true; play(suras[place[0] - 1], [place[1]], {once: true, voice: teacher}); };
+  }
+  const rate = (label, kind, key, ok) => make('button', {class: 'rate ' + kind, data: {choice: key}, onclick: () => { stop(); done({ok, again: !ok}); }}, label);
+  showStep('Lies die ganze Seite', make('div', {class: 'desk'}, leaf, make('div', {class: 'question'},
+    make('p', {class: 'note'}, 'Hängst du fest? Tippe auf einen Vers, dann hörst du ihn.'), make('div', {class: 'rating two'}, rate('Noch nicht', 'bad', 'a', false), rate('Flüssig gelesen', 'good', 'b', true)))));
+  document.body.classList.add('bookOpen'); // am PC mehr Platz für die Seite
+};
+
 // 4. RUNDE: Schritt für Schritt, Falsches kommt am Ende noch einmal
 let run = null;
 export function readingPage(way, close, go) {
@@ -269,9 +339,10 @@ async function begin(lesson, go) {
   const mine = run = {lesson, go, steps: steps.map(step => ({...step, known})), index: 0, total: steps.length, done: 0, results: {}, answers: 0, right: 0, chain: 0, time: 0};
   element('place').textContent = lesson ? 'Arabisch lesen · ' + lesson.name : 'Arabisch lesen · Wiederholen';
   if (!steps.length) return showStep('Nichts zu tun', make('p', {}, 'Hier ist gerade alles erledigt.'), make('div', {class: 'stack'}, make('button', {class: 'action', onclick: () => go('#schrift', true)}, 'Zur Übersicht')));
-  if (lesson && lesson.sura) await Promise.race([Promise.all([loadTexts(suras[0], suras[lesson.sura - 1]), loadStarts(suras[0], suras[lesson.sura - 1])]), new Promise(resolve => setTimeout(resolve, 4000))]);
+  const needed = [...new Set(steps.filter(step => step.sura).map(step => suras[step.sura - 1]))]; // Für ganze Verse braucht es den arabischen Text.
+  if (needed.length) await Promise.race([Promise.all([loadTexts(suras[0], ...needed), loadStarts(suras[0], ...needed)]), new Promise(resolve => setTimeout(resolve, 4000))]);
   if (run !== mine || !element('stageBody')) return;
-  if (lesson && lesson.sura && !arabicOf(suras[lesson.sura - 1], 1)) return showStep('Der Text fehlt noch', make('p', {}, 'Öffne die Lektion einmal mit Internet, danach geht sie auch offline.'));
+  if (needed.some(s => !arabicOf(s, 1))) return showStep('Der Text fehlt noch', make('p', {}, 'Öffne die Lektion einmal mit Internet, danach geht sie auch offline.'));
   next();
 }
 export const currentReading = () => run;

@@ -447,6 +447,11 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .signName{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;font:1.5rem/1.3 var(--serif)}
 .signName b{font-weight:400}
 .sound{display:flex;align-items:baseline;justify-content:center;gap:12px;margin:8px 0;text-align:left}
+.sound.alone{text-align:center}
+.signCard>.note{margin-bottom:10px}
+.below+.note+.list{margin-top:10px}
+.question .note+.rating{margin-top:12px}
+.card .glyphSmall.glyphMark{font-size:2.5rem;line-height:2}
 .sound b,.signSound{font:600 1.5rem/1.2 var(--serif);color:var(--accent)}
 .forms{display:flex;flex-direction:row-reverse;justify-content:center;gap:8px;margin:14px 0}
 .forms div{flex:1;max-width:86px;padding:4px 4px 8px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
@@ -463,6 +468,7 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .card .glyphSmall{display:block;font-size:2rem;line-height:1.75;text-align:center}
 .card small{color:var(--muted)}
 .glyphBox .after{margin-top:6px}
+.leaf .ayah{cursor:pointer}
 .question .readLine{font-size:2.2rem;line-height:2.3}
 .readWord{min-height:44px;padding:0 5px;border:0;border-radius:10px;background:none;color:inherit;font:inherit}
 .readWord:active{background:var(--gold-soft)}
@@ -473,6 +479,7 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .signBoard{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-top:10px}
 .sign{display:grid;justify-items:center;min-height:92px;padding:2px 4px 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
 .sign .arabic{font-size:1.75rem;line-height:2}
+.sign .long{font-size:1.05rem;line-height:3.3;white-space:nowrap}
 .sign small{color:var(--muted);font-size:.82rem;line-height:1.3;direction:ltr;overflow-wrap:anywhere}
 .sign.g1{background:var(--gold-soft)}
 .sign.g2{background:var(--right)}

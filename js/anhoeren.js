@@ -135,8 +135,8 @@ export let playing = null;
 let timer;
 
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
-// word = nur dieses Wort des Verses, voice = ein bestimmter Rezitator statt des eingestellten
-export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, voice = listen.reciter} = {}) {
+// word = nur dieses Wort des Verses (words = so viele ab dort), voice = ein bestimmter Rezitator statt des eingestellten
+export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, words = 1, voice = listen.reciter} = {}) {
   stop();
   const reciter = reciters.find(r => r.id === voice);
   const mine = playing = {range: verses, verses, once, secret, word, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
@@ -152,7 +152,7 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
     if (playing !== mine) return;
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme zu hören ist.
     const basmala = verses[0] === 1 && verses.length > 1 && parts.some(part => part.verse === 0);
-    mine.parts = word ? [wordPart(parts, verses[0], word)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
+    mine.parts = word ? [wordPart(parts, verses[0], word, words)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
     mine.verses = mine.parts.map(part => part.verse);
     mine.index = from === verses[0] ? 0 : mine.parts.findIndex(part => part.main && part.verse === from);
     playPart(START);
@@ -164,10 +164,11 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
   }
 }
 // Ein einzelnes Wort als eigener kleiner Teil, mit etwas Luft davor und danach
-export function wordPart(parts, verse, word) {
+export function wordPart(parts, verse, word, words = 1) {
   const part = parts.find(p => p.main && p.verse === verse);
-  const time = part.words.find(w => w.word === word);
-  return {...part, words: [time], start: Math.max(0, time.start - 0.05), end: time.end + 0.04};
+  const first = part.words.find(w => w.word === word);
+  const last = part.words.findLast(w => w.word === word + words - 1);
+  return first && last ? {...part, words: [first, last], start: Math.max(0, first.start - 0.05), end: last.end + 0.04} : part;
 }
 // Spielt den aktuellen Teil. at = zu dieser Sekunde springen, START = zu seinem Anfang.
 // Ohne Angabe läuft die Aufnahme einfach weiter.

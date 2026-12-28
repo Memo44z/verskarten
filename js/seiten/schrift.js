@@ -12,7 +12,7 @@ export function readingOverview(way, go) {
   const due = dueSigns().length;
   const canRead = wasRead(lessons.find(l => l.id === 'b13')); // Ab hier waren alle Buchstaben und Zeichen dran.
   return {
-    title: 'Arabisch lesen', sub: 'Vom Alif bis zur ersten Sure', nodes: [
+    title: 'Arabisch lesen', sub: 'Vom Alif bis zum Mushaf', nodes: [
       make('section', {class: 'panel'},
         make('p', {}, done ? 'Jede Lektion dauert etwa fünf Minuten.' : 'Hier lernst du die arabische Schrift, Schritt für Schritt. Alle Wörter kommen aus dem Quran, und du kannst sie dir einzeln anhören.'),
         make('div', {class: 'courseBar'}, thin(done / lessons.length), make('b', {}, done + ' von ' + count(lessons.length, 'Lektion', 'Lektionen'))),
@@ -22,22 +22,29 @@ export function readingOverview(way, go) {
       canRead && prefs.script !== 'arabisch' && make('section', {class: 'panel'}, make('h2', {}, 'Du kannst jetzt lesen'),
         make('p', {}, 'Stell deine Übungen auf arabische Schrift um. So lernst du die Suren gleich aus dem Original. Zurück geht es jederzeit in den Einstellungen.'),
         make('button', {class: 'action wide', onclick: () => { setPref('script', 'arabisch'); go('#schrift'); }}, 'Auf arabische Schrift umstellen')),
-      make('div', {class: 'list wideList'}, ...lessons.map(lessonRow)),
+      make('h2', {class: 'below'}, 'Teil 1: Buchstaben und erste Suren'),
+      make('div', {class: 'list wideList'}, ...lessons.filter(l => !l.part).map(lessonRow)),
+      make('h2', {class: 'below'}, 'Teil 2: Lesen wie im Mushaf'),
+      make('p', {class: 'note'}, 'Alle Zeichen, die im gedruckten Mushaf dazukommen, und die wichtigsten Regeln.'),
+      make('div', {class: 'list wideList'}, ...lessons.filter(l => l.part === 2).map(lessonRow)),
       make('h2', {class: 'below'}, 'Alle Buchstaben'),
       make('p', {class: 'note'}, 'Tippe einen an, um ihn nachzuschlagen.'),
       board(signs.filter(s => !s.mark)),
       make('h2', {class: 'below'}, 'Alle Zeichen'),
-      board(signs.filter(s => s.mark)),
+      board(signs.filter(s => s.mark && !inPart2.includes(s.id))),
+      make('h2', {class: 'below'}, 'Zeichen und Regeln im Mushaf'),
+      board(signs.filter(s => inPart2.includes(s.id))),
       make('p', {class: 'note below'}, 'Vorgelesen von Mahmud al-Husary, Ton von mp3quran.net. Er braucht Internet, alles andere geht auch offline. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
     ].filter(Boolean),
   };
 }
-function lessonRow(lesson, i) {
-  const glyphs = lesson.signs && lesson.signs.map(signById).map(shown).join(' ');
+const inPart2 = lessons.filter(l => l.part === 2).flatMap(l => l.signs || []);
+function lessonRow(lesson) {
+  const glyphs = lesson.signs && !lesson.part && lesson.signs.map(signById).map(shown).join(' ');
   const saved = state.reading[lesson.id];
   const item = row({
-    href: '#schrift/' + lesson.id, mark: make('b', {}, String(i + 1)), name: lesson.name,
-    info: saved ? count(saved.times, 'Mal', 'Mal') + ' geübt' : lesson.sura ? 'Eine ganze Sure auf Arabisch' : lesson.free ? 'Zufällige Wörter aus dem Quran' : '', end: glyphs ? '' : '›',
+    href: '#schrift/' + lesson.id, mark: make('b', {}, String(lessons.indexOf(lesson) + 1)), name: lesson.name,
+    info: saved ? count(saved.times, 'Mal', 'Mal') + ' geübt' : lesson.sura ? 'Eine ganze Sure auf Arabisch' : lesson.free ? 'Zufällige Wörter aus dem Quran' : lesson.page ? 'Seite ' + lesson.page + ' am Stück lesen' : lesson.verses ? 'Aus dem ganzen Quran' : lesson.part ? lesson.signs.length + (lesson.ask ? ' Regeln' : ' neue Zeichen') : '', end: glyphs ? '' : '›',
   });
   if (glyphs) item.children[2].replaceWith(make('span', {class: 'arabic lessonGlyphs', lang: 'ar', dir: 'rtl', translate: false}, glyphs));
   item.append(sealIcon(readingLevel(lesson)));
@@ -46,5 +53,5 @@ function lessonRow(lesson, i) {
 const board = list => make('div', {class: 'signBoard', dir: 'rtl'}, ...list.map(sign => {
   const m = state.signs[sign.id];
   return make('button', {class: 'sign ' + (m ? m.due - m.last >= 7 ? 'g2' : 'g1' : ''), 'aria-label': nameOf(sign), onclick: () => openWindow(nameOf(sign), signCard(sign))},
-    make('span', {class: 'arabic', lang: 'ar', translate: false}, shown(sign)), make('small', {translate: false}, nameOf(sign)));
+    make('span', {class: 'arabic' + (shown(sign).length > 7 ? ' long' : ''), lang: 'ar', dir: 'rtl', translate: false}, shown(sign)), make('small', {translate: false}, nameOf(sign)));
 }));

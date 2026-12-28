@@ -54,7 +54,7 @@ export function wordOptions(answer, pool) {
 }
 
 // 2. DIE SEITE ZEICHNEN: Rahmen, Kopf, Suren, Seitenzahl. Alle Wörter stehen schon an ihrem Platz, sind aber unsichtbar.
-function drawPage(page) {
+export function drawPage(page) {
   const verses = new Map();
   const text = make('div', {class: 'leafText', lang: 'ar', dir: 'rtl'});
   const parts = pageParts(page);
