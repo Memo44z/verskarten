@@ -33,14 +33,14 @@ export function setupPage(way, go) {
     () => ['Was ist dein Ziel?', 'Du kannst es jederzeit in den Einstellungen ändern.', make('div', {class: 'list'}, ...goals.map(([id, name, info, shape]) =>
       option(answers.goal === id, () => { answers.goal = id; draw(); }, name, info, icon(shape, 'c1'))))],
     () => ['Womit möchtest du anfangen?', 'Du kannst den Kurs jederzeit wechseln.', make('div', {class: 'list'}, ...courses.map(c =>
-      option(answers.course === c.id, () => { answers.course = c.id; draw(); }, c.name, c.info + ' ' + count(courseProgress(c).all, 'Lektion', 'Lektionen') + '.', icon('lernen', 'c1'))),
+      option(answers.course === c.id, () => { answers.course = c.id; draw(); }, c.name, c.free ? c.info : c.info + ' ' + count(courseProgress(c).all, 'Lektion', 'Lektionen') + '.', icon('lernen', c.free ? 'c3' : 'c1'))),
       option(answers.course === 'juz', () => { answers.course = 'juz'; draw(); box.querySelector('.juzChoice').scrollIntoView({block: 'center'}); }, 'Bestimmte Juz', 'Such dir einen oder mehrere der 30 Teile des Qurans aus.', icon('lernen', 'c2')),
       answers.course === 'juz' && juzPicker(answers.juz, () => { box.querySelector('.setupButtons .action:last-child').disabled = !answers.juz.length; }))],
     () => ['Wie viel Zeit hast du am Tag?', 'Lieber wenig und jeden Tag als viel und selten.', make('div', {class: 'list'}, ...[[5, 'Kurz und knapp'], [10, 'Guter Rhythmus für den Anfang'], [15, 'Zügig'], [20, 'Ehrgeizig, bis zu zwei Lektionen am Tag'], [30, 'Intensiv, bis zu drei Lektionen am Tag']].map(([n, info]) =>
       option(answers.minutes === n, () => { answers.minutes = n; draw(); }, n + ' Minuten', info, icon('uhr', 'c2'))))],
     () => ['Wann passt es dir am besten?', 'Verknüpfe das Lernen mit etwas, das du sowieso jeden Tag tust. So wird es leichter zur Gewohnheit.', make('div', {class: 'list'}, ...anchors.map(([id, name]) =>
       option(answers.anchor === id, () => { answers.anchor = id; draw(); }, name, '', icon('uhr', 'c3'))))],
-    () => ['Welche Suren kannst du schon?', 'Sie werden nicht neu gelernt, sondern kommen in den nächsten Tagen zur Kontrolle dran. Kannst du noch keine, tippe einfach auf Fertig.', make('div', {class: 'list wideList'}, ...[...new Set([...oftenKnown, ...(answers.course === 'juz' ? juzCourse(answers.juz) : courseById(answers.course)).units.filter(u => typeof u === 'number').slice(0, 37)])].map(n => suras[n - 1]).map(s => {
+    () => ['Welche Suren kannst du schon?', 'Sie werden nicht neu gelernt, sondern kommen in den nächsten Tagen zur Kontrolle dran. Kannst du noch keine, tippe einfach auf Fertig.', make('div', {class: 'list wideList'}, ...[...new Set([...oftenKnown, ...(answers.course === 'juz' ? juzCourse(answers.juz) : courseById(answers.course)).units.filter(() => answers.course !== 'frei').filter(u => typeof u === 'number').slice(0, 37)])].map(n => suras[n - 1]).map(s => {
       const learned = isLearned(wholeSura(s));
       const chosen = learned || answers.known.has(s.number);
       const button = option(chosen, () => { if (!answers.known.delete(s.number)) answers.known.add(s.number); draw(); }, s.name, learned ? 'schon gelernt' : count(s.verses.length, 'Vers', 'Verse'), make('b', {}, String(s.number)));

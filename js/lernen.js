@@ -128,8 +128,19 @@ export function defaultCourse() {
 }
 export const currentCourse = () => courseById(state.profile.course) || defaultCourse();
 export function nextLesson(course = currentCourse()) {
+  if (course.free) return nextFree();
   for (const unit of course.units) for (const lesson of lessonsOf(unit)) if (!isLearned(lesson)) return lesson;
   return null;
+}
+// Freies Lernen: Weiter geht es in der Sure, in der du zuletzt etwas Neues gelernt hast. Ist keine angefangen, suchst du dir eine aus (null).
+function nextFree() {
+  let latest = null;
+  for (const [key, m] of Object.entries(state.verses)) {
+    const s = suras[key.split(':')[0] - 1];
+    const newer = !latest || m.first > latest.first || (m.first === latest.first && m.t > latest.t);
+    if (newer && !isLearned(wholeSura(s))) latest = {s, first: m.first, t: m.t};
+  }
+  return latest ? sectionsOf(latest.s).find(lesson => !isLearned(lesson)) : null;
 }
 export function courseProgress(course) {
   let done = 0, all = 0;

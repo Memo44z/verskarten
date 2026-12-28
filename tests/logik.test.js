@@ -148,6 +148,21 @@ test('Tagesplan: neu, drei Aufgaben und ein Bonus, bleibt den Tag über gleich',
   P.report('zuhoeren', 99); P.report('sortieren');
   assert.equal(L.dayTotals(today).plan, 1, 'Plan geschafft');
 });
+test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', () => {
+  reset();
+  P.setProfile({course: 'frei'});
+  assert.equal(L.nextLesson(), null, 'noch nichts ausgesucht');
+  assert.deepEqual(P.mainTasks(P.todaysPlan()).map(t => t.id), ['neu']);
+  assert.deepEqual([P.describeTask({id: 'neu', goal: 1, have: 0}).info, P.describeTask({id: 'neu', goal: 1, have: 0}).hash], ['Such dir eine Sure aus', '#lernen']);
+  const know = (number, verses, first, t) => { for (const v of verses) state.verses[number + ':' + v] = {s: 5, d: 5, last: today, due: today + 5, free: 1, reps: 1, lapses: 0, marks: 0, t, first}; };
+  know(67, [1, 2, 3, 4], today - 3, 900); // vor drei Tagen angefangen, heute nur wiederholt
+  know(36, [1, 2, 3, 4, 5, 6, 7], today, 500); // heute neu
+  know(112, [1, 2, 3, 4], today, 999); // fertig
+  assert.equal(L.nextLesson().sura.number, 36, 'die Sure, in der zuletzt Neues dazukam');
+  assert.ok(!L.isLearned(L.nextLesson()));
+  assert.equal(L.nextLesson(L.courseById('gebet')).sura.number, 1, 'andere Kurse bleiben, wie sie sind');
+  reset();
+});
 test('Tagesplan: bei zu vielen Wiederholungen nichts Neues', () => {
   reset();
   for (let verse = 1; verse <= 100; verse++) learn(suras[1], verse, {due: today});

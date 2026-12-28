@@ -122,7 +122,7 @@ function planCard(plan) {
     make('ol', {class: 'tasks'}, ...tasks.map(line)),
     next ? make('a', {class: 'action wide', href: describeTask(next).hash}, (done ? 'Weiter: ' : 'Los geht’s: ') + describeTask(next).name + ' · ' + minutesText(left))
       : make('p', {class: 'success'}, make('span', {class: 'star full'}), 'Alles geschafft für heute. Möge Allah es dir leicht machen!'),
-    !next && nextLesson() && make('a', {class: 'action secondary wide', href: describeTask({id: 'neu', goal: 1, have: 0}).hash}, 'Noch eine Lektion'),
+    !next && (nextLesson() || currentCourse().free) && make('a', {class: 'action secondary wide', href: describeTask({id: 'neu', goal: 1, have: 0}).hash}, 'Noch eine Lektion'),
     bonus && make('ol', {class: 'tasks bonus'}, line(bonus)));
 }
 
@@ -132,8 +132,8 @@ function courseCard() {
   const {done, all} = courseProgress(course);
   const lesson = nextLesson(course);
   return make('a', {class: 'panel course', href: '#lernen'}, icon('lernen', 'c1'),
-    make('span', {}, make('small', {}, 'Dein Kurs'), make('b', {}, course.name), make('small', {}, lesson ? 'Als Nächstes: ' + lesson.sura.name + ', ' + sectionTitle(lesson) : 'Kurs geschafft!'), thin(done / all)),
-    make('em', {}, done + '/' + all));
+    make('span', {}, make('small', {}, 'Dein Kurs'), make('b', {}, course.name), make('small', {}, lesson ? 'Als Nächstes: ' + lesson.sura.name + ', ' + sectionTitle(lesson) : course.free ? 'Such dir eine Sure aus' : 'Kurs geschafft!'), !course.free && thin(done / all)),
+    make('em', {}, course.free ? '›' : done + '/' + all));
 }
 
 // 5. BEREICHE

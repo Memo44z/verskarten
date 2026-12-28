@@ -2,7 +2,7 @@
 //
 // Vorbild ist die klassische Hifz-Schule: jeden Tag Altes wiederholen (Sabqi, Manzil), Neues lernen (Sabaq)
 // und es festigen. Warten zu viele Wiederholungen, gibt es an dem Tag nichts Neues.
-import {addToDay, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
+import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
 import {saveState, seconds, state} from './speicher.js';
 import {count, dayNumber, sum} from './werkzeug.js';
 
@@ -33,7 +33,7 @@ export function makePlan(today = dayNumber()) {
 
   // Bremse für Neues: Erst wenn neben den Wiederholungen noch Zeit bleibt, kommt eine neue Lektion.
   const tooMuch = reviewTime(due) > room * 0.7;
-  if (lesson && !tooMuch) tasks.push({id: 'neu', goal: minutesPerDay() >= 30 ? 3 : minutesPerDay() >= 20 ? 2 : 1, have: 0});
+  if ((lesson || currentCourse().free) && !tooMuch) tasks.push({id: 'neu', goal: minutesPerDay() >= 30 ? 3 : minutesPerDay() >= 20 ? 2 : 1, have: 0});
 
   const [whole] = wholeCandidates(today);
   const hard = hardVerses().length;
@@ -139,6 +139,7 @@ export function describeTask(task) {
   if (task.id === 'wiederholen') return {name: 'Wiederholen', info: count(left || task.goal, 'Vers', 'Verse'), hash: '#wiederholen', icon: 'wiederholen', color: 'c3', time: reviewTime(left)};
   if (task.id === 'neu') {
     const lesson = nextLesson();
+    if (!lesson && currentCourse().free) return {name: 'Neu lernen', info: 'Such dir eine Sure aus', hash: '#lernen', icon: 'neu', color: 'c1', time: 180 * (left || 1)};
     return {
       name: 'Neu lernen', info: isDone(task) || !lesson ? count(task.goal, 'Lektion', 'Lektionen') : lesson.sura.name + ', ' + sectionTitle(lesson) + (task.goal > 1 ? ' (' + (task.have + 1) + ' von ' + task.goal + ')' : ''),
       hash: lesson ? '#lektion/' + lesson.sura.number + '/' + lesson.from + '-' + lesson.to : '#lernen', icon: 'neu', color: 'c1', time: lesson ? lessonTime(lesson) * (left || 1) : 0,

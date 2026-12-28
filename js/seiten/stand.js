@@ -60,6 +60,7 @@ function pacePanel(today) {
   const course = currentCourse();
   const lessons = course.units.flatMap(lessonsOf);
   const {done, all} = courseProgress(course);
+  if (course.free) return panel(course.name, make('p', {}, count(done, 'Lektion', 'Lektionen') + ' gelernt'), make('a', {class: 'action secondary wide', href: '#lernen'}, 'Sure aussuchen'));
   if (done === all) return panel(course.name, make('p', {}, 'Du hast alle Lektionen dieses Kurses gelernt. ' + lessons.filter(isFirm).length + ' davon sitzen fest.'));
   const learnedOn = Object.values(state.verses).map(m => m.first).filter(Boolean);
   const span = Math.max(7, Math.min(28, today - Math.min(...learnedOn) + 1));

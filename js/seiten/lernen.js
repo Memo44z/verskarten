@@ -34,7 +34,8 @@ function coursePage(course, go) {
   const choose = () => { setProfile({course: course.id}); go('#lernen'); };
   const intro = make('section', {class: 'panel courseHead'},
     make('h2', {}, course.name), make('p', {}, course.info),
-    make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
+    course.free ? done > 0 && make('p', {class: 'note'}, count(done, 'Lektion', 'Lektionen') + ' gelernt')
+      : make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
     mine ? current && make('a', {class: 'action wide', href: lessonPath(current)}, (done ? 'Weiter: ' : 'Starten: ') + current.sura.name + ', ' + sectionTitle(current))
       : make('button', {class: 'action wide', onclick: choose}, 'Diesen Kurs lernen'),
     make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...allCourses().filter(c => c !== course).map(c => {
@@ -42,11 +43,26 @@ function coursePage(course, go) {
       return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});
     }), row({onclick: () => askForJuz(() => go('#lernen')), mark: icon('lernen', 'c2'), name: 'Juz auswählen', info: 'Lerne einen oder mehrere der 30 Teile des Qurans.'}))));
   const units = course.units.map((unit, i) => unitBlock(unit, i, current, course));
+  if (course.free) return {title: 'Lernen', sub: mine ? 'Dein Kurs: ' + course.name : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, freePath(units))]};
   // Geschaffte Stationen am Anfang werden eingeklappt, damit die aktuelle gleich zu sehen ist.
   const first = course.units.findIndex(unit => !lessonsOf(unit).every(isLearned));
   const ready = first < 0 ? units.length : first;
   const path = ready > 2 ? [make('details', {class: 'finished', open: first < 0}, make('summary', {}, make('span', {class: 'star full'}), count(ready, 'Station', 'Stationen') + ' geschafft'), ...units.slice(0, ready)), ...units.slice(ready)] : units;
   return {title: 'Lernen', sub: mine ? 'Dein Kurs: ' + course.name : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, make('div', {class: 'path'}, ...path))]};
+}
+// Freies Lernen: alle 114 Suren zum Aussuchen. Angefangene stehen oben, dazu gibt es eine Suche.
+function freePath(units) {
+  const begun = suras.map(wholeSura).map(part => { const [fresh] = countGroups(part); return fresh > 0 && fresh < part.to; });
+  const chosen = units.filter((_, i) => begun[i]);
+  const rest = units.filter((_, i) => !begun[i]);
+  const heading = make('h2', {class: 'below'}, 'Alle Suren');
+  const empty = make('p', {class: 'note', hidden: true}, 'Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.');
+  const search = make('input', {type: 'search', 'aria-label': 'Sure suchen', placeholder: 'Suchen, z. B. Nas oder 114', autocomplete: 'off', oninput: () => {
+    const query = plain(search.value);
+    units.forEach((unit, i) => { unit.hidden = Boolean(query) && String(i + 1) !== query && !plain(suras[i].name).includes(query); });
+    empty.hidden = units.some(unit => !unit.hidden);
+  }});
+  return make('div', {class: 'path'}, search, chosen.length > 0 && make('h2', {class: 'below'}, 'Angefangen'), ...chosen, chosen.length > 0 && heading, ...rest, empty);
 }
 const shifts = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // Der Weg schlängelt sich.
 function unitBlock(unit, index, current, course) {
