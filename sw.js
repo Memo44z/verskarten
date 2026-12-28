@@ -3,9 +3,9 @@
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
 // Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '4.4.0';
+const VERSION = '4.4.1';
 const APP = 'verskarten-' + VERSION;
-const TEXTS = 'verskarten-texte-1'; // arabischer Text, Bedeutung und die Wörter der Umschrift, ändern sich selten
+const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'daten/suren.js', 'daten/kurse.js', 'daten/seiten.js',
@@ -50,7 +50,12 @@ async function saveTexts() {
   saving = true;
   try {
     const cache = await caches.open(TEXTS);
-    if ((await cache.keys()).length < textFiles.length) for (const file of textFiles) if (!await cache.match(file)) await cache.add(file);
+    if ((await cache.keys()).length < textFiles.length) {
+      const open = [...textFiles];
+      // Sechs Dateien gleichzeitig: Jede Reihe nimmt sich die nächste, bis keine mehr da ist.
+      const row = async () => { while (open.length) { const file = open.shift(); if (!await cache.match(file)) await cache.add(file); } };
+      await Promise.all(Array.from({length: 6}, row));
+    }
   } catch {} finally { saving = false; }
 }
 

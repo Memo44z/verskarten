@@ -317,8 +317,8 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:7px}
 .bookPanel .card small{display:none;color:var(--muted);font:1rem/1.2 var(--serif);text-align:center}
 .withReading .card small{display:block;padding-bottom:3px}
 .bookPanel .status{margin-top:6px}
-.hole{color:var(--muted);letter-spacing:-.12em}
-.hole.here{color:var(--gold);font-weight:700}
+.hole{display:inline-block;width:2.4em;margin:0 2px;border-bottom:2px solid var(--muted)}
+.hole.here{border-bottom:3px solid var(--gold)}
 .bookOpen.exercise #page{padding-bottom:0}
 .pairOfButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:11px}
 .recording{border-color:var(--wrong-line);color:var(--wrong-line)}

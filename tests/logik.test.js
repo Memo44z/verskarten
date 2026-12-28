@@ -296,6 +296,7 @@ test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden',
       const words = ar[i].split(' ').filter(word => /[\u0621-\u064A\u0671]/.test(word));
       assert.equal(list.length, words.length, s.number + ':' + (i + 1));
       counts[s.number + ':' + (i + 1)] = words.length;
+      assert.ok(list.every((at, k) => !/[ -]$/.test(s.verses[i].slice(at, list[k + 1]))), 'Wortgrenze verschoben ' + s.number + ':' + (i + 1));
       assert.ok(list[0] === 0 && list.every((at, k) => (k === 0 || at > list[k - 1]) && at < s.verses[i].length), s.number + ':' + (i + 1));
     });
   }

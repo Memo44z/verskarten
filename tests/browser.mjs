@@ -259,13 +259,13 @@ const parts = {
     const ask = question => page.evaluate(question).catch(async error => { if (!/context was destroyed/.test(error.message)) throw error; await page.waitForFunction(() => window.app && document.querySelector('.hero')); return page.evaluate(question); });
     const state = await ask(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
     assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
-    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 228; });
+    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-2')).keys()).length === 228; });
     for (let i = 0; i < 40 && !await complete(); i++) await page.waitForTimeout(200);
     // Manchmal hält der alte Helfer die neue Version noch kurz auf. Spätestens beim nächsten Öffnen muss sie da sein.
     let late = false; if (!await complete()) { late = true; await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero')); for (let i = 0; i < 60 && !await complete().catch(() => false); i++) await page.waitForTimeout(200); }
     assert.ok(await complete(), 'alle Dateien und Texte liegen offline bereit');
     // unterbrochenes Laden geht beim nächsten Start weiter
-    await page.evaluate(async () => { const c = await caches.open('verskarten-texte-1'); for (const k of (await c.keys()).slice(40)) await c.delete(k); }); await page.reload(); await page.waitForTimeout(300);
+    await page.evaluate(async () => { const c = await caches.open('verskarten-texte-2'); for (const k of (await c.keys()).slice(40)) await c.delete(k); }); await page.reload(); await page.waitForTimeout(300);
     for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
     assert.ok(await complete(), 'fehlende Texte werden nachgeladen');
     // offline: starten, lernen, Texte einer nie geöffneten Sure

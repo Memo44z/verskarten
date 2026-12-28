@@ -143,7 +143,7 @@ export async function fillPage(step, done) {
     line.replaceChildren(from ? '… ' : '', ...latin.slice(from, to).flatMap((piece, k) => {
       const [, space, word] = /^([ -]*)(.*)$/.exec(piece);
       const hidden = open.has(from + k);
-      return [k > 0 && (hidden ? space.replace('-', '') : space), hidden ? make('span', {class: from + k === gap ? 'hole here' : 'hole'}, '＿＿') : word];
+      return [k > 0 && (hidden ? space.replace('-', '') : space), hidden ? make('span', {class: from + k === gap ? 'hole here' : 'hole', role: 'img', 'aria-label': 'Lücke'}) : word];
     }).filter(Boolean), to < arabic.length ? ' …' : '');
     cards.replaceChildren(...wordOptions({arabic: arabic[gap], latin: latin[gap] || ''}, pool).map((option, i) => {
       const card = make('button', {class: 'card', data: {choice: choiceKeys[i]}, onclick: () => pick(option, card)}, make('b', {}, choiceKeys[i].toUpperCase()),
