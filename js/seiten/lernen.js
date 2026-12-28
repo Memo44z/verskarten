@@ -207,7 +207,7 @@ function sectionsPage(way) {
           name: whole ? 'Ab Vers ' + x.from : way.book ? title(x) + ' · ' + sectionTitle(x) : sectionTitle(x), info: verseStart(s, x.from),
         });
         item.children[1].append(make('small', {}, due === null ? 'Neu' : partInfo(x) + ' gelernt · Wiederholung ' + whenText(due)));
-        item.children[1].children[0].className = 'verse';
+        Object.assign(item.children[1].children[0], {className: 'verse', lang: 'ar-Latn'});
         if (due !== null) item.append(strengthBar(countGroups(x)));
         return item;
       })),

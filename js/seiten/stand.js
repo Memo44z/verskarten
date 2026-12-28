@@ -7,7 +7,7 @@ import {lessonTime, reviewTime} from '../plan.js';
 import {state} from '../speicher.js';
 import {prefs} from '../vorlieben.js';
 import {lessonPath} from '../wege.js';
-import {count, dayName, dayNumber, icon, make, minutesText, percent, sum} from '../werkzeug.js';
+import {count, dayName, dayNumber, icon, make, minutesText, percent, shortDay, sum} from '../werkzeug.js';
 import {legend, panel, row, strengthBar, thin} from './bausteine.js';
 import {examRow} from './lernen.js';
 
@@ -50,7 +50,7 @@ function forecastPanel(today) {
   return panel('Die nächsten 14 Tage', text, make('div', {class: 'chart'}, ...list.map((n, i) => {
     const bar = make('span', {class: 'column'});
     bar.style.height = n / top * 100 + '%';
-    return make('button', {class: 'day', 'aria-label': label(i), onclick: () => show(i), onfocus: () => show(i), onpointerenter: () => show(i)}, make('span', {class: 'plot'}, bar), make('small', {}, i === 0 ? 'heute' : dayName(today + i, {weekday: 'short'}).slice(0, 2)));
+    return make('button', {class: 'day', 'aria-label': label(i), onclick: () => show(i), onfocus: () => show(i), onpointerenter: () => show(i)}, make('span', {class: 'plot'}, bar), make('small', {}, i === 0 ? 'heute' : shortDay(today + i)));
   })), make('p', {class: 'note'}, 'Verse, die du wiederholst. Neue Lektionen kommen dazu.'));
 }
 

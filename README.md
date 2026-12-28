@@ -16,6 +16,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Mitlesen:** Der laufende Vers ist hervorgehoben, dazu bei zwölf Aufnahmen das gerade rezitierte Wort, arabisch und in der Umschrift.
 - **Eigene Aufnahme:** beim Aufsagen aufnehmen und mit dem Rezitator vergleichen. Nichts davon wird gespeichert oder verschickt.
 - **Umschrift, arabische Schrift und Bedeutung auf Deutsch** für alle 6236 Verse.
+- **Deutsch und Türkisch:** die ganze App samt Bedeutung der Verse und Hadithen, umschaltbar unter „Einstellungen“.
 - Nach dem ersten Öffnen auch **offline**. Nur der Ton braucht Internet.
 
 ## Dein Stand
@@ -81,6 +82,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `index.html`, `stil.css`, `thema.js` | Gerüst, Aussehen, Farbwelt vor dem ersten Bild |
 | `daten/` | alle Verse in Umschrift, Anfänge der Juz und der Buchseiten, Kurse, Verse und Hadithe für die Startseite |
 | `texte/` | arabischer Text und Bedeutung, siehe `texte/QUELLE.txt` |
+| `sprachen/tr.js`, `js/sprache.js` | türkische Texte und der Übersetzer |
 | `zeiten/` | wann welches Wort zu hören ist, siehe `zeiten/QUELLE.txt` |
 | `js/app.js`, `js/wege.js` | Start und Wegweiser |
 | `js/seiten/` | eine Datei pro Seite |
@@ -97,12 +99,14 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 1. Datei ändern und `npm test` ausführen (braucht nur Node, keine Pakete). Die Browsertests in `tests/browser.mjs` brauchen Playwright.
 2. In `sw.js` die `VERSION` hochzählen. Sonst kommt die Änderung nicht auf den Geräten an.
 3. Neue Dateien in `sw.js` bei `FILES` eintragen.
-4. Das Format des Lernstands in `js/speicher.js` nur erweitern, damit alte Stände lesbar bleiben.
+4. Neue Texte auf Deutsch in den Code schreiben und in `sprachen/tr.js` auf Türkisch ergänzen. Fehlt dort einer, erscheint er auf Deutsch.
+5. Das Format des Lernstands in `js/speicher.js` nur erweitern, damit alte Stände lesbar bleiben.
 
 ## Quellen und Lizenzen
 
 - **Arabischer Text:** [Tanzil Project](https://tanzil.net/), Uthmani-Text Version 1.1, unverändert, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - **Bedeutung auf Deutsch:** Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von [QuranEnc.com](https://quranenc.com/en/browse/german_bubenheim), unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.
+- **Bedeutung auf Türkisch:** Dr. Ali Özek und andere, Version 1.0.1 von [QuranEnc.com](https://quranenc.com/en/browse/turkish_shahin), unverändert.
 - **Umschrift:** eigene Arbeit, abgeleitet aus dem Text der [Noble Qur'an Encyclopedia](https://quranenc.com/) im Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0). Verglichen mit [Tanzil](https://tanzil.net/trans/), [Quran.com](https://quran.com/) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/).
 - **Hadithe auf der Startseite:** Wortlaut und Übersetzung von [HadeethEnc.com](https://hadeethenc.com/de/home), unverändert, teils als Auszug. Nummern und arabischer Wortlaut wurden mit einer zweiten Sammlung verglichen.
 - **Buchseiten:** Welcher Vers auf welcher der 604 Seiten steht und die arabischen Namen der Suren kommen aus den [Tanzil Quran Metadata](https://tanzil.net/docs/quran_metadata) 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Kalligrafie, Zeilen, Rahmen und Schmuck des gedruckten Mushafs sind nicht übernommen, die Seite ist eigene Gestaltung.

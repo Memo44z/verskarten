@@ -11,6 +11,7 @@ import {follow} from './mitlaufen.js';
 import {choiceKeys, praise, praiseThen, showStep, tell} from './buehne.js';
 import {partsOf} from './lernen.js';
 import {arabicOf, inArabic, meaningOf, verseLang, verseText} from './texte.js';
+import {language} from './sprache.js';
 import {prefs, setPref} from './vorlieben.js';
 import {drawing, endOf, make, plain, shuffle, startOf} from './werkzeug.js';
 
@@ -92,7 +93,7 @@ function meet(step, done) {
   if (arabic) cover.append(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, arabic));
   cover.append(main);
   const meaning = prefs.meaning === 'an' && meaningOf(s, verse);
-  const card = make('div', {class: 'learnCard'}, make('h2', {}, 'Vers ' + verse), cover, meaning && make('p', {class: 'meaning', lang: 'de'}, meaning));
+  const card = make('div', {class: 'learnCard'}, make('h2', {}, 'Vers ' + verse), cover, meaning && make('p', {class: 'meaning', lang: language, translate: false}, meaning));
   const hint = make('p', {class: 'hint'});
   const button = action('', () => { phase++; phase > 2 ? leave() : show(); }, {key: 'enter'});
   let phase = 0;
@@ -335,7 +336,7 @@ function recite(step, done) {
     const box = make('div', {class: 'question'}, make('h2', {}, s.name + ', Vers ' + verse));
     if (verse > 1) box.append(make('p', {class: 'note', ...verseLang(s)}, make('span', {lang: 'de', dir: 'ltr'}, 'Davor: '), endOf(verseText(s, verse - 1), 8)));
     box.append(inLanguage(s, visible, 'verse recite'));
-    if (ready && prefs.meaning === 'an' && meaningOf(s, verse)) box.append(make('p', {class: 'meaning', lang: 'de'}, meaningOf(s, verse)));
+    if (ready && prefs.meaning === 'an' && meaningOf(s, verse)) box.append(make('p', {class: 'meaning', lang: language, translate: false}, meaningOf(s, verse)));
     const buttons = make('div', {class: 'stack'});
     if (!ready) {
       buttons.append(action(pieces > 1 ? (open ? 'Weiter aufdecken' : 'Anfang aufdecken') : 'Aufdecken', reveal, {key: 'space'}));

@@ -3,19 +3,21 @@
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
 // Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '4.5.1';
+const VERSION = '5.0.0';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'daten/suren.js', 'daten/kurse.js', 'daten/seiten.js', 'daten/worte.js',
   'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buch.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
-  'js/gedaechtnis.js', 'js/geraet.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
+  'js/gedaechtnis.js', 'js/geraet.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/sprache.js', 'js/start.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
   'js/seiten/bausteine.js', 'js/seiten/einrichten.js', 'js/seiten/heute.js', 'js/seiten/hoeren.js', 'js/seiten/lernen.js', 'js/seiten/mehr.js',
   'js/seiten/notizen.js', 'js/seiten/stand.js', 'js/seiten/statistik.js',
+  'sprachen/tr.js',
   'schrift/amiri-quran.woff2', 'schrift/gentium-latin.woff2', 'schrift/gentium-latin-ext.woff2',
 ];
-const textFiles = ['texte/', 'zeiten/umschrift/'].flatMap(folder => Array.from({length: 114}, (_, i) => folder + String(i + 1).padStart(3, '0') + '.json'));
+// language = zum Beispiel 'tr', leer bei Deutsch
+const textFiles = language => ['texte/', 'zeiten/umschrift/', ...(language ? ['texte/' + language + '/'] : [])].flatMap(folder => Array.from({length: 114}, (_, i) => folder + String(i + 1).padStart(3, '0') + '.json'));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -33,7 +35,9 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('message', event => {
   if (event.data === 'aktualisieren') self.skipWaiting();
-  if (event.data === 'texte') event.waitUntil(saveTexts()); // meldet die App bei jedem Start
+  // Bei jedem Start meldet die App 'texte' oder mit Sprache 'texte/tr'.
+  const [, language = ''] = /^texte(?:\/([a-z]{2}))?$/.exec(event.data) || [];
+  if (/^texte/.test(event.data)) event.waitUntil(saveTexts(language));
 });
 
 self.addEventListener('activate', event => {
@@ -45,15 +49,16 @@ self.addEventListener('activate', event => {
 // Alle Texte nach und nach ablegen, damit auch neue Suren offline gehen.
 // Bricht das ab, zum Beispiel ohne Internet, geht es beim nächsten Start an der gleichen Stelle weiter.
 let saving = false;
-async function saveTexts() {
+async function saveTexts(language) {
   if (saving) return;
   saving = true;
   try {
     const cache = await caches.open(TEXTS);
-    if ((await cache.keys()).length < textFiles.length) {
-      const open = [...textFiles];
+    const saved = new Set((await cache.keys()).map(request => request.url));
+    const open = textFiles(language).filter(file => !saved.has(new URL(file, self.registration.scope).href));
+    if (open.length) {
       // Sechs Dateien gleichzeitig: Jede Reihe nimmt sich die nächste, bis keine mehr da ist.
-      const row = async () => { while (open.length) { const file = open.shift(); if (!await cache.match(file)) await cache.add(file); } };
+      const row = async () => { while (open.length) { await cache.add(open.shift()); } };
       await Promise.all(Array.from({length: 6}, row));
     }
   } catch {} finally { saving = false; }

@@ -2,6 +2,7 @@
 import {suras} from '../lernen.js';
 import {report} from '../plan.js';
 import {saveState, savingWorks, state} from '../speicher.js';
+import {locale, t} from '../sprache.js';
 import {count, drawing, make, plain} from '../werkzeug.js';
 
 // Alle Notizen als Liste, neueste zuerst. Gelöschte sind nur noch als Vermerk gespeichert, damit sie auch
@@ -18,9 +19,9 @@ export function notesPage(way, go, back) {
   const list = make('div', {class: 'list wideList'});
   const empty = make('p', {class: 'panel'});
   const show = query => {
-    const found = all.filter(n => !query || plain(n.text + placeOf(n)).includes(query));
+    const found = all.filter(n => !query || plain(n.text + t(placeOf(n))).includes(query));
     list.replaceChildren(...found.map(n => make('a', {class: 'noteCard', href: '#notizen/' + n.id},
-      make('b', {}, placeOf(n)), make('span', {}, n.text), make('small', {}, new Date(n.time).toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'})))));
+      make('b', {}, placeOf(n)), make('span', {translate: false}, n.text), make('small', {}, new Date(n.time).toLocaleDateString(locale, {day: 'numeric', month: 'long', year: 'numeric'})))));
     empty.hidden = found.length > 0;
     empty.textContent = all.length ? 'Keine Notiz gefunden.' : 'Noch keine Notiz. Schreib dir zum Beispiel auf, womit du zwei ähnliche Verse auseinanderhältst.';
   };
@@ -43,7 +44,7 @@ function notePage(name, go, back) {
   const text = make('textarea', {rows: 9, value: note.text, 'aria-label': 'Notiz', placeholder: 'Zum Beispiel: Vers 3 und 5 sind gleich, dazwischen steht „ʿabattum“.', oninput: () => change()});
   const status = make('p', {class: 'note', role: 'status'});
   const remove = make('button', {class: 'action secondary', hidden: fresh, onclick: () => {
-    if (!confirm('Diese Notiz löschen?')) return;
+    if (!confirm(t('Diese Notiz löschen?'))) return;
     state.notes[id] = {gone: true, time: Date.now()};
     saveState();
     back();

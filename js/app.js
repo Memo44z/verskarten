@@ -15,6 +15,7 @@ import {notesPage} from './seiten/notizen.js';
 import {morePage} from './seiten/mehr.js';
 import {setupPage} from './seiten/einrichten.js';
 import {loadState, state} from './speicher.js';
+import {language, t} from './sprache.js';
 import {loadPrefs} from './vorlieben.js';
 import {isExercise, pageAbove, readAddress, translateOld} from './wege.js';
 import {dayNumber, drawing, element, make} from './werkzeug.js';
@@ -84,7 +85,7 @@ function show(way, hash, moveFocus) {
     if (link.dataset.page === way.page) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = page.bare ? 'Verskarten' : page.title + ' · Verskarten';
+  document.title = page.bare ? 'Verskarten' : t(page.title) + ' · Verskarten';
   if (moveFocus && !exercise) {
     const heading = page.bare ? element('page').querySelector('h1') : element('heading');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
@@ -150,7 +151,7 @@ if ('serviceWorker' in navigator) {
     // Wer die App lange offen lässt, bekommt neue Versionen beim Zurückkommen.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
   }).catch(() => {});
-  navigator.serviceWorker.ready.then(registration => registration.active.postMessage('texte'));
+  navigator.serviceWorker.ready.then(registration => registration.active.postMessage(language === 'de' ? 'texte' : 'texte/' + language));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadHelper) location.reload();
     hadHelper = true;

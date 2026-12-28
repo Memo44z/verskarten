@@ -11,8 +11,9 @@ import {prefs, setPref} from '../vorlieben.js';
 import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
+import {language, languages, locale, t} from '../sprache.js';
 
-export const version = '4.5';
+export const version = '5.0';
 const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
@@ -35,7 +36,8 @@ export function morePage(way, go) {
       select('Wann?', state.profile.anchor || 'offen', anchors, value => setProfile({anchor: value})),
       select('Wie sicher soll es sitzen?', state.profile.target || usualTarget, [[0.9, 'locker (weniger Wiederholungen)'], [0.95, 'sicher (empfohlen)'], [0.97, 'sehr sicher (mehr Wiederholungen)']], value => setProfile({target: Number(value)}))),
       make('p', {class: 'links'}, make('a', {href: '#einrichten'}, 'Plan neu einrichten'))),
-    panel('Aussehen', make('div', {class: 'fields roomy'},
+    panel('Sprache und Aussehen', make('div', {class: 'fields roomy'},
+      select('Sprache / Dil', language, Object.entries(languages), value => { setPref('language', value); location.reload(); }),
       pref('theme', 'Farben', [['auto', 'wie das Gerät'], ['hell', 'Grün'], ['sand', 'Sand'], ['nacht', 'Nacht']]),
       pref('size', 'Schriftgröße', [['1', 'normal'], ['1.15', 'groß'], ['1.3', 'sehr groß']]),
       pref('arabic', 'Arabischer Text', [['an', 'zeigen'], ['aus', 'ausblenden']]),
@@ -68,7 +70,8 @@ export function morePage(way, go) {
       make('li', {}, 'Nur wenn du den Abgleich einschaltest, liegt dein Stand zusätzlich in deinem eigenen GitHub-Konto.'))),
     fold('Quellen', make('ul', {},
       make('li', {}, make('b', {}, 'Arabischer Text: '), make('a', {href: 'https://tanzil.net/'}, 'Tanzil Project'), ', Uthmani-Text Version 1.1, unverändert (CC BY 3.0).'),
-      make('li', {}, make('b', {}, 'Bedeutung auf Deutsch: '), 'Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von ', make('a', {href: 'https://quranenc.com/en/browse/german_bubenheim'}, 'QuranEnc.com'), ', unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.'),
+      language === 'tr' ? make('li', {}, make('b', {}, 'Bedeutung auf Türkisch: '), 'Dr. Ali Özek und andere, Version 1.0.1 von ', make('a', {href: 'https://quranenc.com/en/browse/turkish_shahin'}, 'QuranEnc.com'), ', unverändert.')
+      : make('li', {}, make('b', {}, 'Bedeutung auf Deutsch: '), 'Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von ', make('a', {href: 'https://quranenc.com/en/browse/german_bubenheim'}, 'QuranEnc.com'), ', unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.'),
       make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft.'),
       make('li', {}, make('b', {}, 'Rezitationen: '), make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), '.'),
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, Version 3.8, ausgewählt, an einigen Stellen berichtigt und gekürzt (CC BY 4.0).'),
@@ -77,7 +80,7 @@ export function morePage(way, go) {
       make('li', {}, make('b', {}, 'Schriften: '), 'Gentium Book Plus und Amiri Quran (SIL Open Font License).'))),
     fold('Alles löschen', make('p', {}, 'Löscht deinen Lernstand und alle Notizen auf diesem Gerät, und beim nächsten Abgleich auch auf den verbundenen. Speichere vorher eine Sicherung.'),
       make('button', {class: 'action danger', onclick: () => {
-        if (!confirm('Wirklich den ganzen Lernstand und alle Notizen löschen?')) return;
+        if (!confirm(t('Wirklich den ganzen Lernstand und alle Notizen löschen?'))) return;
         eraseAll();
         toast('Alles gelöscht');
         go('#');
@@ -146,7 +149,7 @@ function syncPanel() {
   const draw = () => {
     const message = make('p', {class: 'note', role: 'status'}, sync.message);
     if (isLinked()) {
-      const when = lastSync() ? new Date(lastSync()).toLocaleString('de-DE', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' Uhr' : 'noch nie';
+      const when = lastSync() ? new Date(lastSync()).toLocaleString(locale, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' Uhr' : 'noch nie';
       box.replaceChildren(make('h2', {}, 'Handy und PC abgleichen'),
         make('div', {class: 'lead'}, icon('wolke', sync.status === 'fehler' ? 'c3' : 'c1'), make('p', {}, make('b', {}, sync.status === 'läuft' ? 'Gleicht gerade ab …' : sync.status === 'fehler' ? 'Etwas stimmt nicht' : sync.status === 'wartet' ? 'Wartet auf Internet' : 'Verbunden'), make('br'), 'Zuletzt: ' + when)), message,
         make('div', {class: 'grid2'}, make('button', {class: 'action secondary', onclick: () => syncNow()}, 'Jetzt abgleichen'), make('button', {class: 'action secondary', onclick: () => { disconnect(); toast('Verbindung getrennt. Dein Stand bleibt auf diesem Gerät.'); }}, 'Trennen')));
@@ -187,8 +190,8 @@ function reminderPanel() {
 
 // 4. HILFE
 function letters() {
-  const rows = [['ā ī ū', 'langer Vokal'], ['ʿ', 'ʿAin: gepresster Laut tief aus der Kehle'], ['ʾ', 'Hamza: kurzer Stopp wie in „be-achten“'], ['ḥ', 'scharf gehauchtes h'], ['kh / gh', 'wie „ch“ in „Bach“ / wie ein nicht gerolltes „r“'],
-    ['th / dh', 'wie englisch „think“ / „this“'], ['j', 'wie „dsch“ in „Dschungel“'], ['z / s', 'weiches s wie in „Sonne“ / scharfes s wie in „Haus“'], ['w / y', 'wie englisch „we“ / „yes“'], ['q', 'k ganz hinten im Rachen'],
+  const rows = [...(language === 'tr' ? [['ş / c', 'Türkçedeki gibi']] : []), ['ā ī ū', 'langer Vokal'], ['ʿ', 'ʿAin: gepresster Laut tief aus der Kehle'], ['ʾ', 'Hamza: kurzer Stopp wie in „be-achten“'], ['ḥ', 'scharf gehauchtes h'], ['kh / gh', 'wie „ch“ in „Bach“ / wie ein nicht gerolltes „r“'],
+    ['th / dh', 'wie englisch „think“ / „this“'], ...(language === 'tr' ? [] : [['j', 'wie „dsch“ in „Dschungel“']]), ['z / s', 'weiches s wie in „Sonne“ / scharfes s wie in „Haus“'], ['w / y', 'wie englisch „we“ / „yes“'], ['q', 'k ganz hinten im Rachen'],
     ['ṣ ḍ ṭ ẓ', 'dumpfe, kräftige Laute'], ['t·h', 'der Punkt trennt: t und h einzeln sprechen'], ['mir rabbihim', 'Angleichung (Tajwīd): geschrieben, wie es klingt, hier für „min rabbihim“']];
   return make('table', {class: 'letters'}, make('tbody', {}, ...rows.map(([sign, text]) => make('tr', {}, make('td', {class: 'verse', lang: 'ar-Latn'}, sign), make('td', {}, text)))));
 }

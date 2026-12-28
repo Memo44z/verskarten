@@ -36,7 +36,7 @@ function serve(folder) {
 const copyApp = folder => { fs.rmSync(folder, {recursive: true, force: true}); fs.cpSync(root, folder, {recursive: true, filter: f => !/\/(\.git|tests)$/.test(f)}); };
 
 // Helfer in der Seite: die Module der App, wie sie gerade laufen
-const inPage = `window.app = async () => { const names = ['speicher','lernen','buch','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
+const inPage = `window.app = async () => { const names = ['speicher','lernen','sprache','buch','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
 window.press = key => document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
 // Löst den aktuellen Schritt. right = richtig oder (beim ersten Mal) falsch
 window.solveStep = async right => {
@@ -46,7 +46,7 @@ window.solveStep = async right => {
   const sheetNext = document.getElementById('sheetNext'); if (!document.getElementById('sheet').hidden && !sheetNext.hidden) { sheetNext.click(); return step.type; }
   if (step.type === 'kennen') { for (let i = 0; i < 3; i++) body.querySelector('.stack .action')?.click(); return step.type; }
   if (step.type === 'reihenfolge') { for (let k = 0; k < step.verses.length; k++) { const want = a.verseText(s, step.verses[k]); const cards = q('.card:not(:disabled)'); if (!right && k === 0) cards.find(c => c.querySelector('span').textContent !== want).click(); cards.find(c => c.querySelector('span').textContent === want).click(); } press('Enter'); return step.type; }
-  if (step.type === 'bauen') { const words = a.verseText(s, step.verse).split(' '); const head = body.querySelector('h2').textContent.match(/Teil (\\d+)/); const from = head ? (head[1] - 1) * 8 : 0; const want = words.slice(from, head ? from + 8 : words.length);
+  if (step.type === 'bauen') { const words = a.verseText(s, step.verse).split(' '); const head = body.querySelector('h2').textContent.match(/(?:Teil|bölüm) (\\d+)/); const from = head ? (head[1] - 1) * 8 : 0; const want = words.slice(from, head ? from + 8 : words.length);
     const small = w => { const at = w.search(/\\p{L}/u); return at < 0 ? w : w.slice(0, at) + w[at].toLowerCase() + w.slice(at + 1); };
     if (!right) { const bad = q('.word').filter(b => b.dataset.word !== small(want[0])); if (bad.length) { bad[0].click(); bad[0].click(); } }
     for (const w of want) q('.word:not(:disabled)').find(b => b.dataset.word === small(w)).click(); press('Enter'); return step.type; }
@@ -262,7 +262,7 @@ const parts = {
     const ask = question => page.evaluate(question).catch(async error => { if (!/context was destroyed/.test(error.message)) throw error; await page.waitForFunction(() => window.app && document.querySelector('.hero')); return page.evaluate(question); });
     const state = await ask(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
     assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
-    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-2')).keys()).length === 228; });
+    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-2')).keys()).length >= 228; });
     for (let i = 0; i < 40 && !await complete(); i++) await page.waitForTimeout(200);
     // Manchmal hält der alte Helfer die neue Version noch kurz auf. Spätestens beim nächsten Öffnen muss sie da sein.
     let late = false; if (!await complete()) { late = true; await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero')); for (let i = 0; i < 60 && !await complete().catch(() => false); i++) await page.waitForTimeout(200); }
@@ -354,6 +354,18 @@ const parts = {
     await open(page, '#lernen/luecken/112/1-4'); await page.waitForSelector('.options .card'); const question = await text(page, '#stageBody'); await page.clock.runFor(86400000); assert.equal(await text(page, '#stageBody'), question); await open(page, '#'); assert.match((await seen())[0], /^Donnerstag, 31/);
     const swipe = (dx, dy) => page.locator('.quote-day').evaluate((box, [dx, dy]) => { const touch = (x, y) => new Touch({identifier: 1, target: box, clientX: x, clientY: y}); box.dispatchEvent(new TouchEvent('touchstart', {touches: [touch(200, 300)]})); box.dispatchEvent(new TouchEvent('touchend', {changedTouches: [touch(200 + dx, 300 + dy)]})); }, [dx, dy]);
     const start = (await seen())[1]; await swipe(-90, 10); const next = (await seen())[1]; assert.notEqual(next, start); await swipe(90, 5); assert.equal((await seen())[1], start); await swipe(-60, 120); await swipe(-20, 0); assert.equal((await seen())[1], start, 'Scrollen und kleine Bewegungen blättern nicht');
+  },
+  // Türkisch: umschalten, alle Seiten und Übungen ohne deutsche Reste, zurückschalten
+  async tuerkisch({page, url}) {
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#mehr'); await Promise.all([page.waitForNavigation(), page.locator('select', {hasText: 'Türkçe'}).selectOption('tr')]); await page.waitForSelector('.about');
+    assert.equal(await text(page, '#heading'), 'Ayarlar'); assert.equal(await page.evaluate(() => document.documentElement.lang + document.title), 'trAyarlar · Verskarten'); assert.equal((await page.locator('#tabs a:visible').allInnerTexts()).join(), 'Bugün,Öğren,Durum,İstatistik,Notlar');
+    await page.evaluate(async () => { const a = await app(); a.addKnown([1, 108, 109, 110, 111]); a.state.notes.n1 = {text: 'Heute', sura: 109, verse: 4, time: Date.now()}; a.saveState(); });
+    for (const hash of ['#', '#lernen', '#lernen/methoden', '#lernen/luecken', '#lernen/luecken/buch/112', '#lernen/reihenfolge/juz', '#lernen/ganze/78', '#hoeren', '#hoeren/112', '#stand', '#statistik', '#notizen', '#notizen/neu-109-3', '#mehr', '#einrichten']) await open(page, hash);
+    await open(page, '#notizen'); assert.equal(await text(page, '.noteCard span'), 'Heute', 'eigene Notizen bleiben, wie sie sind');
+    await open(page, '#hoeren/91'); await page.waitForSelector('.verses .meaning'); assert.match(await text(page, '.verses li >> nth=0'), /Waş-şamsi wa ḍuḥāhā/); assert.match(await text(page, '.verses .meaning >> nth=0'), /Güneş/);
+    for (const [hash, wrongAt] of [['#lektion/112/1-4', [2]], ['#lernen/luecken/91/1-5', [0]], ['#lernen/bauen/91/1-5', [0]], ['#lernen/paare/112/1-4', []], ['#lernen/luecken/buch/91/1-3', []], ['#lernen/ganze/112/1-4', [0]]]) { await open(page, hash); await solve(page, {wrongAt}); assert.ok(await page.locator('.result').isVisible(), hash); }
+    const rest = await page.evaluate(async () => [...(await app()).untranslated].filter(x => /\b(der|die|das|und|oder|nicht|ist|ein|eine|dein|deine|du|mit|von|für|auf|Vers|Verse|Sure|Suren|Lektion|Lektionen|Tag|Tage|Uhr|Seite|Weiter|Zurück|heute|gelernt|geübt)\b/.test(x))); assert.deepEqual(rest, []);
+    await open(page, '#mehr'); await Promise.all([page.waitForNavigation(), page.locator('select', {hasText: 'Türkçe'}).selectOption('de')]); await page.waitForSelector('.about'); assert.equal(await text(page, '#heading'), 'Einstellungen'); assert.equal(await page.evaluate(async () => (await app()).suras[90].name), 'Asch-Schams');
   },
   // Eigene Aufnahme mit nachgestelltem Mikrofon
   async mikrofon({page, url, context}) {

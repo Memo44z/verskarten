@@ -5,6 +5,7 @@ import {suras} from '../lernen.js';
 import {follow} from '../mitlaufen.js';
 import {arabicOf, loadTexts, meaningOf} from '../texte.js';
 import {todaysPlan} from '../plan.js';
+import {language} from '../sprache.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {bring, count, element, make, rangeText} from '../werkzeug.js';
 import {listPage} from './lernen.js';
@@ -80,7 +81,7 @@ export function listenPage(way) {
   const textOf = (sura, verse) => [
     prefs.arabic === 'an' && arabicOf(sura, verse) && make('span', {class: 'arabic', lang: 'ar', dir: 'rtl'}, arabicOf(sura, verse)),
     make('span', {class: 'verse', lang: 'ar-Latn'}, sura.verses[verse - 1]),
-    prefs.meaning === 'an' && meaningOf(sura, verse) && make('span', {class: 'meaning', lang: 'de'}, meaningOf(sura, verse)),
+    prefs.meaning === 'an' && meaningOf(sura, verse) && make('span', {class: 'meaning', lang: language, translate: false}, meaningOf(sura, verse)),
   ].filter(Boolean);
   const showTexts = () => {
     verseButtons.forEach((button, i) => button.lastChild.replaceChildren(...textOf(s, i + 1)));

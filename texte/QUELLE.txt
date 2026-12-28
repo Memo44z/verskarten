@@ -48,3 +48,14 @@ Unverändert übernommen von QuranEnc.com am 27.12.2026.
 Bedingungen von QuranEnc.com: nichts ändern, ergänzen oder weglassen; Herausgeber und Quelle nennen; Versionsnummer
 nennen; Anmerkungen an die Quelle melden; auf die neueste Version aktualisieren; keine unpassende Werbung daneben zeigen.
 In Version 1.1.6 fehlen an der Quelle viele schließende Anführungszeichen. Weil nichts geändert werden darf, fehlen sie auch hier.
+
+3. Türkische Übersetzung der Bedeutung ("tr", im Ordner tr/)
+Unverändert übernommen von QuranEnc.com am 28.12.2026. Es gelten dieselben Bedingungen wie bei der deutschen.
+
+# Translation of the meanings of the Noble Qur'an
+# Language: Turkish
+# Translation ID: turkish_shahin (Dr. Ali Özek and others)
+# Source: https://quranenc.com
+# URL: https://quranenc.com/en/browse/turkish_shahin
+# Last update: 2026-12-17 15:44:12 (v1.0.1-csv.1)
+# Check for updates: https://quranenc.com/check/turkish_shahin/v1.0.1-csv.1

@@ -6,10 +6,11 @@ import {unfinishedRun} from '../runde.js';
 import {methods} from '../aufgaben.js';
 import {reciters} from '../anhoeren.js';
 import {saveState, state} from '../speicher.js';
+import {language} from '../sprache.js';
 import {hideHint, isHidden, prefs} from '../vorlieben.js';
 import {listenPath} from '../wege.js';
 import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
-import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, sum} from '../werkzeug.js';
+import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, shortDay, sum} from '../werkzeug.js';
 import {noteList} from './notizen.js';
 import {row, thin} from './bausteine.js';
 
@@ -37,7 +38,7 @@ function hero(today) {
     const d = dayTotals(day);
     const kind = d.plan ? 'full' : d.rounds ? 'some' : saved.includes(day) ? 'saved' : '';
     const label = dayName(day, {weekday: 'long'}) + ': ' + (day > today ? 'kommt noch' : d.plan ? 'Tagesplan geschafft' : d.rounds ? 'geübt' : saved.includes(day) ? 'Schutztag' : 'nicht geübt');
-    return make('li', {class: day === today ? 'today' : ''}, make('span', {class: 'star ' + kind, role: 'img', 'aria-label': label}), make('small', {'aria-hidden': 'true'}, dayName(day, {weekday: 'short'}).slice(0, 2)));
+    return make('li', {class: day === today ? 'today' : ''}, make('span', {class: 'star ' + kind, role: 'img', 'aria-label': label}), make('small', {'aria-hidden': 'true'}, shortDay(day)));
   });
   const hijri = prefs.hijri !== 'aus' && hijriDate(today, Number(prefs.hijri));
   return make('header', {class: 'hero'},
@@ -58,7 +59,7 @@ function quoteBox(today) {
   const show = () => {
     const q = quotes[at];
     const s = suras[q.sura - 1];
-    text.replaceChildren(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, q.ar), make('p', {}, q.hadith ? '„' + q.de + '“' : q.de));
+    text.replaceChildren(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, q.ar), make('p', {lang: language, translate: false}, q.hadith ? (language === 'tr' ? '“' + q.tr + '”' : '„' + q.de + '“') : q[language]));
     source.replaceChildren(...(q.hadith
       ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/de/browse/hadith/' + q.hadith}, q.source), ' (' + q.grade + ')' + (q.excerpt ? ', Auszug' : '')]
       : ['Quran, ', make('a', {href: listenPath({sura: s, from: q.verse, to: q.verse})}, s.name + ' ' + q.sura + ':' + q.verse)]));

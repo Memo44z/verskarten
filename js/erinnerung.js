@@ -1,5 +1,6 @@
 // ERINNERUNG: Ein täglicher Kalendereintrag. Dafür braucht es keinen Server und keine Benachrichtigungs-Erlaubnis.
 import {isAppleMobile} from './geraet.js';
+import {t} from './sprache.js';
 
 const two = n => String(n).padStart(2, '0');
 const stamp = (date, time) => date.getFullYear() + two(date.getMonth() + 1) + two(date.getDate()) + 'T' + time.replace(':', '') + '00';
@@ -10,8 +11,8 @@ export function calendarText(time, minutes, now = new Date()) {
     'UID:verskarten-' + time.replace(':', '') + '@memo44z.github.io',
     'DTSTAMP:' + now.toISOString().replace(/[-:]|\.\d+/g, ''),
     'DTSTART:' + stamp(now, time), 'DURATION:PT' + minutes + 'M', 'RRULE:FREQ=DAILY',
-    'SUMMARY:Verskarten: ' + minutes + ' Minuten lernen', 'DESCRIPTION:' + page(), 'URL:' + page(),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:Zeit für deine Verse', 'END:VALARM',
+    'SUMMARY:' + t('Verskarten: ' + minutes + ' Minuten lernen'), 'DESCRIPTION:' + page(), 'URL:' + page(),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S', 'DESCRIPTION:' + t('Zeit für deine Verse'), 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 export function addToCalendar(time, minutes) {
@@ -29,7 +30,7 @@ export function googleLink(time, minutes, now = new Date()) {
   const [hour, minute] = time.split(':').map(Number);
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute + minutes);
   const query = new URLSearchParams({
-    action: 'TEMPLATE', text: 'Verskarten: ' + minutes + ' Minuten lernen', details: page(), recur: 'RRULE:FREQ=DAILY',
+    action: 'TEMPLATE', text: t('Verskarten: ' + minutes + ' Minuten lernen'), details: page(), recur: 'RRULE:FREQ=DAILY',
     dates: stamp(now, time) + '/' + stamp(end, two(end.getHours()) + ':' + two(end.getMinutes())),
   });
   return 'https://calendar.google.com/calendar/render?' + query;

@@ -353,10 +353,38 @@ test('Vers oder Hadith am Tag: Verse stimmen wörtlich mit texte/ überein, Hadi
   assert.equal(quotes.length, 24);
   assert.equal(new Set(quotes.map(q => q.ar)).size, 24);
   for (const q of quotes) {
+    assert.ok(q.tr);
     assert.ok(q.ar.length < 200 && q.de.length < 200, q.de);
     if (q.hadith) { assert.match(q.source, /\d+$/); assert.ok(['ṣaḥīḥ', 'ḥasan'].includes(q.grade)); continue; }
     const {ar, de} = JSON.parse(readFileSync(new URL('../texte/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8'));
     assert.equal(q.ar, ar[q.verse - 1]);
     assert.equal(q.de, de[q.verse - 1]);
+    assert.equal(q.tr, JSON.parse(readFileSync(new URL('../texte/tr/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8')).tr[q.verse - 1]);
+  }
+});
+test('Türkisch: feste Texte, Muster und verschachtelte Texte', async () => {
+  const {t, useTable} = await import('../js/sprache.js');
+  const {suraNames, texts} = await import('../sprachen/tr.js');
+  assert.equal(t('Heute'), 'Heute', 'ohne Tabelle bleibt alles deutsch');
+  useTable(texts);
+  const examples = {
+    'Heute': 'Bugün', 'Vers 3': '3. ayet', 'Verse 1–5': '1–5. ayetler', '1 Vers': '1 ayet', 'Weiter: Verse 6–10': 'Devam: 6–10. ayetler', 'Los geht’s: Wiederholen · 9 Min.': 'Haydi: Tekrar · 9 dk.',
+    'Vers 3 · 2. von 3 Mal · Durchgang 2 · jetzt du': '3. ayet · 2/3. kez · 2. tur · şimdi sen', 'Nâs, Verse 1–5, dreimal': 'Nâs, 1–5. ayetler, üç kez', '0:12 von 1:03': '0:12 / 1:03', ' von ': ' von ', 'Nâs · von Anfang an': 'Nâs · baştan',
+    'Al-Fātiḥa und elf kurze Suren. Der beste Einstieg. 16 Lektionen.': 'Fâtiha ve on bir kısa sure. En iyi başlangıç. 16 ders.', ' und braucht Internet. Erst beim Abspielen verbindet sich dein Gerät dorthin und überträgt wie bei jedem Seitenaufruf deine IP-Adresse. ': '. İnternet gerekir. Cihazın oraya ancak çalmaya başlayınca bağlanır ve her site ziyaretinde olduğu gibi IP adresini iletir. ',
+    'Gesucht ist Vers 2. Er beginnt mit „Allāhuṣ-ṣamad“.': 'Aranan 2. ayet. Şöyle başlıyor: “Allāhuṣ-ṣamad”.', '12:30': '12:30',
+  };
+  for (const [german, turkish] of Object.entries(examples)) assert.equal(t(german), turkish);
+  // Jeder Platzhalter links kommt auch rechts vor und umgekehrt.
+  for (const [german, turkish] of Object.entries(texts)) {
+    const holes = text => [...text.matchAll(/\{(\w)\}/g)].map(m => m[1]).sort().join();
+    assert.equal(holes(german), holes(turkish), german);
+  }
+  assert.equal(suraNames.length, 114);
+  assert.equal(new Set(suraNames).size, 114);
+  useTable({});
+  for (const s of suras) {
+    const {tr} = JSON.parse(readFileSync(new URL('../texte/tr/' + String(s.number).padStart(3, '0') + '.json', import.meta.url), 'utf8'));
+    assert.equal(tr.length, s.verses.length);
+    assert.ok(tr.every(text => text.trim()));
   }
 });

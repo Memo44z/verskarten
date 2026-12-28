@@ -4,6 +4,7 @@
 import {saveState} from './speicher.js';
 import {addToDay} from './lernen.js';
 import {report, reportHeard} from './plan.js';
+import {t} from './sprache.js';
 import {loadJson, readStore, writeStore} from './werkzeug.js';
 
 // 1. REZITATOREN: id und folder sind die Kennungen bei mp3quran.net, alle in der Lesart Ḥafṣ.
@@ -299,7 +300,7 @@ function watchTitle() {
   audio.addEventListener('playing', () => {
     if (!playing || !('MediaMetadata' in window)) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: playing.secret ? 'Welcher Vers ist das?' : playing.sura.name, artist: playing.reciter.name, album: 'Verskarten',
+      title: playing.secret ? t('Welcher Vers ist das?') : playing.sura.name, artist: t(playing.reciter.name), album: 'Verskarten',
     });
   });
 }

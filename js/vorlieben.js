@@ -1,9 +1,11 @@
 // VORLIEBEN: Aussehen und Anzeige auf diesem Gerät. Sie werden nicht mit anderen Geräten abgeglichen,
 // denn auf dem Handy magst du vielleicht andere Farben als am PC.
+import {language, languages} from './sprache.js';
 import {readStore, writeStore} from './werkzeug.js';
 
 const key = 'verskarten.einstellungen';
 export const choices = {
+  language: Object.keys(languages),
   theme: ['auto', 'hell', 'sand', 'nacht'],
   size: ['1', '1.15', '1.3'],
   script: ['umschrift', 'arabisch'], // Schrift in den Übungen
@@ -15,7 +17,7 @@ export const choices = {
   reading: ['an', 'aus'],            // Umschrift neben der Buchseite
   voice: ['aus', 'an'],              // Verse in Lektionen von selbst vorlesen
 };
-export const prefs = {theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', quote: 'an', gaps: 'einfach', reading: 'an', voice: 'aus', hijri: '0', method: 'reihenfolge', hints: []};
+export const prefs = {language, theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', quote: 'an', gaps: 'einfach', reading: 'an', voice: 'aus', hijri: '0', method: 'reihenfolge', hints: []};
 
 export function loadPrefs() {
   const saved = readStore(key);

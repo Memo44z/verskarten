@@ -2,6 +2,8 @@
 import {addKnown, courseById, courseProgress, courses, currentCourse, isLearned, suras, wholeSura} from '../lernen.js';
 import {minutesPerDay, renewPlan} from '../plan.js';
 import {saveState, seconds, state} from '../speicher.js';
+import {language, languages} from '../sprache.js';
+import {setPref} from '../vorlieben.js';
 import {count, drawing, icon, make} from '../werkzeug.js';
 
 export const anchors = [['offen', 'ganz flexibel'], ['fadschr', 'nach dem Fadschr'], ['mittag', 'nach dem Ẓuhr'], ['nachmittag', 'nach dem ʿAṣr'], ['abend', 'nach dem Maghrib'], ['nacht', 'vor dem Schlafen']];
@@ -36,8 +38,10 @@ export function setupPage(way, go) {
   const draw = () => {
     const [heading, text, content] = steps[step]();
     const last = step === steps.length - 1;
-    box.replaceChildren(
+    box.replaceChildren(...[
       make('progress', {value: step + 1, max: steps.length, 'aria-label': 'Schritt ' + (step + 1) + ' von ' + steps.length}),
+      step === 0 && make('nav', {class: 'switch', 'aria-label': 'Sprache'}, ...Object.entries(languages).map(([id, name]) =>
+        make('a', {href: '#einrichten', lang: id, translate: false, 'aria-current': String(id === language), onclick: event => { event.preventDefault(); if (id !== language) { setPref('language', id); location.reload(); } }}, name))),
       make('h2', {tabIndex: -1}, heading), make('p', {class: 'note'}, text), content,
       make('div', {class: 'setupButtons'},
         step > 0 && make('button', {class: 'action secondary', onclick: () => { step--; draw(); window.scrollTo(0, 0); }}, 'Zurück'),
@@ -47,7 +51,8 @@ export function setupPage(way, go) {
           draw();
           window.scrollTo(0, 0);
           box.querySelector('h2').focus({preventScroll: true});
-        }}, last ? 'Fertig' : 'Weiter')));
+        }}, last ? 'Fertig' : 'Weiter')),
+    ].filter(Boolean));
   };
   draw();
   return {title: 'Dein Plan', sub: 'In vier kurzen Schritten', nodes: [box, make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => { state.profile = {...state.profile, t: seconds()}; saveState(); go('#', true); }}, 'Überspringen'))]};

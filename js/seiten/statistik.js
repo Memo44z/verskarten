@@ -4,7 +4,7 @@ import {groupOf} from '../gedaechtnis.js';
 import {allTime, dayTotals, hardVerses, isFirm, streak, suras, totals, wholeSura} from '../lernen.js';
 import {state} from '../speicher.js';
 import {verseStart} from '../texte.js';
-import {count, dayName, dayNumber, drawing, icon, make, minutesText, percent, sum} from '../werkzeug.js';
+import {count, dayName, dayNumber, drawing, icon, make, minutesText, percent, shortDay, sum} from '../werkzeug.js';
 import {panel, row, thin} from './bausteine.js';
 
 export function statisticsPage() {
@@ -46,7 +46,7 @@ function daysPanel(today) {
   return panel('Letzte 14 Tage', text, make('div', {class: 'chart'}, ...list.map(d => {
     const bar = make('span', {class: 'column'});
     bar.style.height = d.answers / top * 100 + '%';
-    return make('button', {class: 'day', 'aria-label': label(d), onclick: () => show(d), onfocus: () => show(d), onpointerenter: () => show(d)}, make('span', {class: 'plot'}, bar), make('small', {}, d.day === today ? 'heute' : dayName(d.day, {weekday: 'short'}).slice(0, 2)));
+    return make('button', {class: 'day', 'aria-label': label(d), onclick: () => show(d), onfocus: () => show(d), onpointerenter: () => show(d)}, make('span', {class: 'plot'}, bar), make('small', {}, d.day === today ? 'heute' : shortDay(d.day)));
   })));
 }
 

@@ -1,5 +1,7 @@
 // WERKZEUG: Kleine Helfer, die alle anderen Dateien benutzen.
 
+import {language, locale} from './sprache.js';
+
 export const element = id => document.getElementById(id);
 export const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 export const sum = list => list.reduce((total, n) => total + n, 0);
@@ -33,16 +35,18 @@ export function shuffle(list) {
 export function dayNumber(date = new Date()) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
-export const dayName = (day, options) => new Date(day * 86400000).toLocaleDateString('de-DE', {timeZone: 'UTC', ...options});
+export const dayName = (day, options) => new Date(day * 86400000).toLocaleDateString(locale, {timeZone: 'UTC', ...options});
+export const shortDay = day => dayName(day, {weekday: 'short'}).slice(0, language === 'tr' ? 3 : 2); // Mo, Di … oder Pzt, Sal …
 // Islamisches Datum nach dem Kalender Umm al-Qura, den der Browser schon kennt.
 // Der Monatsbeginn kann je nach Land abweichen, darum lässt sich das Datum um einen Tag verschieben.
-const hijriMonths = ['Muharram', 'Safar', 'Rabīʿ al-awwal', 'Rabīʿ ath-thānī', 'Dschumādā l-ūlā', 'Dschumādā th-thāniya', 'Radschab', 'Schaʿbān', 'Ramadan', 'Schawwāl', 'Dhū l-Qaʿda', 'Dhū l-Hiddscha'];
+const hijriMonths = language === 'tr' ? ['Muharrem', 'Safer', 'Rebiülevvel', 'Rebiülahir', 'Cemaziyelevvel', 'Cemaziyelahir', 'Recep', 'Şaban', 'Ramazan', 'Şevval', 'Zilkade', 'Zilhicce']
+  : ['Muharram', 'Safar', 'Rabīʿ al-awwal', 'Rabīʿ ath-thānī', 'Dschumādā l-ūlā', 'Dschumādā th-thāniya', 'Radschab', 'Schaʿbān', 'Ramadan', 'Schawwāl', 'Dhū l-Qaʿda', 'Dhū l-Hiddscha'];
 export function hijriDate(day, shift = 0) {
   try {
     const format = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'});
     if (!format.resolvedOptions().calendar.startsWith('islamic')) return ''; // sehr alter Browser: lieber nichts als etwas Falsches
     const part = Object.fromEntries(format.formatToParts(new Date((day + shift) * 86400000)).map(({type, value}) => [type, parseInt(value, 10)]));
-    return part.day + '. ' + hijriMonths[part.month - 1] + ' ' + part.year;
+    return part.day + (language === 'tr' ? ' ' : '. ') + hijriMonths[part.month - 1] + ' ' + part.year;
   } catch { return ''; }
 }
 export function whenText(day, today = dayNumber()) {
@@ -51,7 +55,7 @@ export function whenText(day, today = dayNumber()) {
 }
 export function minutesText(seconds) {
   const minutes = Math.round(seconds / 60);
-  return minutes < 1 ? 'unter 1 Min.' : minutes < 90 ? minutes + ' Min.' : (minutes / 60).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' Std.';
+  return minutes < 1 ? 'unter 1 Min.' : minutes < 90 ? minutes + ' Min.' : (minutes / 60).toLocaleString(locale, {maximumFractionDigits: 1}) + ' Std.';
 }
 // Gemessene Zeit, auf Sekunden genau: „45 Sek.“ oder „3:05 Min.“
 export function timeText(seconds) {
@@ -66,15 +70,15 @@ export function clockText(seconds) {
 }
 // 100 % gibt es nur, wenn wirklich alles geschafft ist.
 export function percent(share) {
-  if (share > 0 && share < 0.01) return '<1 %';
-  return (share < 1 ? Math.min(99, Math.round(share * 100)) : 100) + ' %';
+  const text = share > 0 && share < 0.01 ? '<1' : String(share < 1 ? Math.min(99, Math.round(share * 100)) : 100);
+  return language === 'tr' ? '%' + text : text + ' %';
 }
 
 // TEXT
 // Für Vergleiche: "An-Nās" wird zu "annas", ohne Sonderzeichen und Großbuchstaben.
 // Arabische Buchstaben bleiben stehen, nur ihre kleinen Zeichen fallen weg.
 export function plain(text) {
-  return text.normalize('NFD').toLowerCase().replace(/sch/g, 'sh').replace(/[^a-z0-9ء-غف-يٱ]/g, '');
+  return text.normalize('NFD').toLowerCase().replace(/ı/g, 'i').replace(/sch/g, 'sh').replace(/[^a-z0-9ء-غف-يٱ]/g, '');
 }
 // Lange Verse kürzen: Anfang oder Ende mit höchstens so vielen Wörtern.
 export function startOf(text, most) {
