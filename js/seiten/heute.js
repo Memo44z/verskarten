@@ -1,11 +1,13 @@
 // HEUTE: Die Startseite mit Serie, Tagesplan, Kurs und allen Bereichen.
-import {currentCourse, courseProgress, dayTotals, dueVerses, nextLesson, sectionTitle, streak, totals} from '../lernen.js';
+import {quotes} from '../../daten/worte.js';
+import {currentCourse, courseProgress, dayTotals, dueVerses, nextLesson, sectionTitle, streak, suras, totals} from '../lernen.js';
 import {bonusTask, describeTask, isDone, mainTasks, nextTask, report, todaysPlan} from '../plan.js';
 import {unfinishedRun} from '../runde.js';
 import {methods} from '../aufgaben.js';
 import {reciters} from '../anhoeren.js';
 import {saveState, state} from '../speicher.js';
 import {hideHint, isHidden, prefs} from '../vorlieben.js';
+import {listenPath} from '../wege.js';
 import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
 import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, sum} from '../werkzeug.js';
 import {noteList} from './notizen.js';
@@ -27,7 +29,7 @@ export function todayPage(way, go) {
   };
 }
 
-// 1. KOPF: Gruß, Datum, Serie und die Woche
+// 1. KOPF: Gruß, Datum, Serie, ein Vers oder Hadith und die Woche
 function hero(today) {
   const {days, shields, saved} = streak();
   const monday = today - (new Date(today * 86400000).getUTCDay() + 6) % 7;
@@ -45,7 +47,25 @@ function hero(today) {
     make('div', {class: 'streak'}, drawing('flamme'),
       make('p', {}, make('b', {}, days ? count(days, 'Tag', 'Tage') + ' in Folge' : 'Heute beginnt deine Serie'),
         make('span', {}, shields ? count(shields, 'Schutztag', 'Schutztage') + ' in Reserve' : 'Eine Runde am Tag genügt'))),
+    prefs.quote === 'an' && quoteBox(today),
     make('ul', {class: 'week', 'aria-label': 'Diese Woche'}, ...week));
+}
+// Jeden Tag ein anderer. Mit dem Pfeil blätterst du weiter.
+function quoteBox(today) {
+  let at = today % quotes.length;
+  const text = make('blockquote', {'aria-live': 'polite'});
+  const source = make('span', {});
+  const show = () => {
+    const q = quotes[at];
+    const s = suras[q.sura - 1];
+    text.replaceChildren(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, q.ar), make('p', {}, q.hadith ? '„' + q.de + '“' : q.de));
+    source.replaceChildren(...(q.hadith
+      ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/de/browse/hadith/' + q.hadith}, q.source), ' (' + q.grade + ')' + (q.excerpt ? ', Auszug' : '')]
+      : ['Quran, ', make('a', {href: listenPath({sura: s, from: q.verse, to: q.verse})}, s.name + ' ' + q.sura + ':' + q.verse)]));
+  };
+  show();
+  return make('figure', {class: 'quote-day'}, text, make('figcaption', {}, source,
+    make('button', {class: 'round', 'aria-label': 'Nächster Vers oder Hadith', onclick: () => { at = (at + 1) % quotes.length; show(); }}, drawing('weiter'))));
 }
 
 // 2. HINWEISE: Jeder lässt sich wegtippen und kommt dann nicht wieder.

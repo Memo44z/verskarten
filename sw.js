@@ -3,12 +3,12 @@
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
 // Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '4.4.1';
+const VERSION = '4.5.0';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'daten/suren.js', 'daten/kurse.js', 'daten/seiten.js',
+  'daten/suren.js', 'daten/kurse.js', 'daten/seiten.js', 'daten/worte.js',
   'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buch.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
   'js/gedaechtnis.js', 'js/geraet.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
   'js/seiten/bausteine.js', 'js/seiten/einrichten.js', 'js/seiten/heute.js', 'js/seiten/hoeren.js', 'js/seiten/lernen.js', 'js/seiten/mehr.js',

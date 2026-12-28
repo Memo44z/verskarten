@@ -7,6 +7,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 ## Das kann die App
 
 - **Heute:** dein Tagesplan aus Wiederholen, Zuhören und einer neuen Lektion, passend zu deiner Zeit (5 bis 30 Minuten). Dazu deine Tage in Folge mit Schutztagen.
+- **Vers oder Hadith am Tag:** auf der Startseite, arabisch und deutsch, mit Quelle.
 - **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
 - **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren oder der ganze Quran.
 - **Acht Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
@@ -78,7 +79,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | Datei | Aufgabe |
 |---|---|
 | `index.html`, `stil.css`, `thema.js` | Gerüst, Aussehen, Farbwelt vor dem ersten Bild |
-| `daten/` | alle Verse in Umschrift, Anfänge der Juz und der Buchseiten, Kurse |
+| `daten/` | alle Verse in Umschrift, Anfänge der Juz und der Buchseiten, Kurse, Verse und Hadithe für die Startseite |
 | `texte/` | arabischer Text und Bedeutung, siehe `texte/QUELLE.txt` |
 | `zeiten/` | wann welches Wort zu hören ist, siehe `zeiten/QUELLE.txt` |
 | `js/app.js`, `js/wege.js` | Start und Wegweiser |
@@ -103,6 +104,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 - **Arabischer Text:** [Tanzil Project](https://tanzil.net/), Uthmani-Text Version 1.1, unverändert, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - **Bedeutung auf Deutsch:** Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von [QuranEnc.com](https://quranenc.com/en/browse/german_bubenheim), unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.
 - **Umschrift:** eigene Arbeit, abgeleitet aus dem Text der [Noble Qur'an Encyclopedia](https://quranenc.com/) im Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0). Verglichen mit [Tanzil](https://tanzil.net/trans/), [Quran.com](https://quran.com/) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/).
+- **Hadithe auf der Startseite:** Wortlaut und Übersetzung von [HadeethEnc.com](https://hadeethenc.com/de/home), unverändert, teils als Auszug. Nummern und arabischer Wortlaut wurden mit einer zweiten Sammlung verglichen.
 - **Buchseiten:** Welcher Vers auf welcher der 604 Seiten steht und die arabischen Namen der Suren kommen aus den [Tanzil Quran Metadata](https://tanzil.net/docs/quran_metadata) 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Kalligrafie, Zeilen, Rahmen und Schmuck des gedruckten Mushafs sind nicht übernommen, die Seite ist eigene Gestaltung.
 - **Rezitationen und Zeitmarken:** [mp3quran.net](https://www.mp3quran.net/eng/api), Schnittstelle v4.
 - **Zeitmarken der Wörter:** [quran-word-align](https://github.com/voltarostudio/quran-word-align) von Voltaro Studio, Version 3.8, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), auf Aufnahmen von mp3quran.net. Ausgewählt, an über 500 Stellen berichtigt und gekürzt, siehe `zeiten/QUELLE.txt`.

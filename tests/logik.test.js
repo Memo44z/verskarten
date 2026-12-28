@@ -348,3 +348,15 @@ test('Lückentext im Buch: Zahl der Lücken und Antworten', () => {
   assert.equal(options.length, 4);
   assert.ok(options.includes('رَبِّ') && !options.includes('رَبَّ'), 'nicht zweimal dieselben Buchstaben');
 });
+test('Vers oder Hadith am Tag: Verse stimmen wörtlich mit texte/ überein, Hadithe haben eine Quelle', async () => {
+  const {quotes} = await import('../daten/worte.js');
+  assert.equal(quotes.length, 24);
+  assert.equal(new Set(quotes.map(q => q.ar)).size, 24);
+  for (const q of quotes) {
+    assert.ok(q.ar.length < 200 && q.de.length < 200, q.de);
+    if (q.hadith) { assert.match(q.source, /\d+$/); assert.ok(['ṣaḥīḥ', 'ḥasan'].includes(q.grade)); continue; }
+    const {ar, de} = JSON.parse(readFileSync(new URL('../texte/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8'));
+    assert.equal(q.ar, ar[q.verse - 1]);
+    assert.equal(q.de, de[q.verse - 1]);
+  }
+});
