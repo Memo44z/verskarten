@@ -282,7 +282,7 @@ test('Islamisches Datum: bekannte Tage, Verschiebung und Monatswechsel', async (
 });
 
 test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden', async () => {
-  const {readTimes, reciters, verseTimes} = await import('../js/anhoeren.js');
+  const {readParts, readTimes, reciters} = await import('../js/anhoeren.js');
   assert.deepEqual(readTimes('120 60 72 2:45 80').map(t => [t.word, t.start, t.end]), [[1, 1.2, 1.8], [2, 1.8, 2.52], [2, 2.52, 2.97], [3, 2.97, 3.77]]);
   const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
   const counts = {};
@@ -300,24 +300,45 @@ test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden',
       assert.ok(list[0] === 0 && list.every((at, k) => (k === 0 || at > list[k - 1]) && at < s.verses[i].length), s.number + ':' + (i + 1));
     });
   }
-  // Jede Aufnahme mit Wortzeiten: jeder Vers da, jedes Wort mindestens einmal, alles der Reihe nach
+  // Alle Aufnahmen: jeder Vers da, jedes Wort mindestens einmal, alles der Reihe nach
+  assert.equal(reciters.length, 14);
+  const unknownAllowed = 48; // Verse, deren Wörter noch nicht zugeordnet sind (in der Datei „0:Dauer“)
   let unknown = 0;
-  const withWords = reciters.filter(r => r.words);
-  assert.equal(withWords.length, 12);
-  for (const {id} of withWords) for (const s of suras) {
-    const words = Object.fromEntries(Object.entries(read('zeiten/' + id + '/' + String(s.number).padStart(3, '0') + '.json')).map(([verse, line]) => [verse, readTimes(line)]));
-    s.verses.forEach((_, i) => {
-      const place = id + ' ' + s.number + ':' + (i + 1);
-      const heard = new Set(words[i + 1].map(t => t.word));
-      if (heard.has(0)) { unknown++; assert.equal(heard.size, 1, place); }
-      else { assert.equal(heard.size, counts[s.number + ':' + (i + 1)], place); assert.equal(Math.max(...heard), heard.size, place); }
-      assert.ok(words[i + 1].every(t => t.end > t.start), place);
-    });
-    if (words[0]) assert.ok([1, 4].includes(words[0].length));
-    const list = verseTimes(words);
-    assert.ok(list.every(([, start, end], i) => end > start && (i === 0 || start >= list[i - 1][2] - 0.001)), id + ' ' + s.number);
+  for (const {id} of reciters) {
+    const again = read('zeiten/' + id + '/wiederholt.json');
+    for (const s of suras) {
+      const parts = readParts(read('zeiten/' + id + '/' + String(s.number).padStart(3, '0') + '.json'), again[s.number]);
+      const main = parts.filter(part => part.main);
+      const first = main[0].verse; // 0 = mit Basmala
+      assert.ok(first === 1 || (first === 0 && s.number !== 1 && s.number !== 9), id + ' ' + s.number);
+      assert.deepEqual(main.map(part => part.verse), Array.from({length: s.verses.length + 1 - first}, (_, i) => first + i), id + ' ' + s.number + ': Verse der Reihe nach');
+      parts.forEach((part, i) => {
+        const place = id + ' ' + s.number + ':' + part.verse + (part.main ? '' : ' noch einmal');
+        const heard = new Set(part.words.map(t => t.word));
+        const all = part.verse ? counts[s.number + ':' + part.verse] : 4;
+        if (heard.has(0)) { if (part.verse) unknown++; assert.equal(heard.size, 1, place); return; }
+        if (part.main) assert.equal(heard.size, all, place);
+        assert.ok(Math.min(...heard) >= 1 && Math.max(...heard) <= all, place);
+        assert.ok(part.words.every(t => t.end > t.start), place);
+        assert.ok(part.end > part.start && (i === 0 || part.start >= parts[i - 1].end - 0.001), place);
+      });
+    }
   }
-  assert.ok(unknown < 150, unknown + ' Verse ohne Wortzeiten');
+  assert.ok(unknown <= unknownAllowed, unknown + ' Verse ohne Wörter');
+});
+
+test('Wiederholte Abschnitte: Der Weg folgt dem Rezitator, solange er im Bereich bleibt', async () => {
+  const {readParts, routeOf} = await import('../js/anhoeren.js');
+  // Sure mit 8 Versen: Der Rezitator liest 1 bis 5, geht zu 1 zurück, liest bis 8 und danach 7 und 8 noch einmal.
+  const at = second => second * 100 + ' 50 50';
+  const lines = {0: at(0), 1: at(5), 2: at(10), 3: at(15), 4: at(20), 5: at(25), 6: at(55), 7: at(60), 8: at(65)};
+  const parts = readParts(lines, ['1 ' + at(30), '2 ' + at(35), '3 ' + at(40), '4 ' + at(45), '5 ' + at(50), '7 ' + at(70), '8 ' + at(75)]);
+  const way = (verses, practice) => routeOf(parts, verses, practice).map(part => part.verse).join(' ');
+  assert.equal(way([0, 1, 2, 3, 4, 5, 6, 7, 8]), '0 1 2 3 4 5 1 2 3 4 5 6 7 8 7 8');
+  assert.equal(way([0, 1, 2, 3, 4, 5, 6, 7, 8], true), '0 1 2 3 4 5 6 7 8', 'zum Üben jeder Vers einmal');
+  assert.equal(way([1, 2, 3, 4]), '1 2 3 4', 'Vers 5 liegt außerhalb, danach ist Schluss');
+  assert.equal(way([4, 5, 6]), '4 5 6', 'springt über den zweiten Durchgang');
+  assert.equal(way([3]), '3');
 });
 
 test('Buchseiten: Jeder Vers steht auf genau einer der 604 Seiten', () => {

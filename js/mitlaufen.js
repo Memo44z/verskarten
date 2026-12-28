@@ -50,12 +50,12 @@ export function follow(s, root, linesOf, onWord = () => {}) {
   }
   onPlayer(async now => {
     cancelAnimationFrame(frame);
-    const known = now && now.words && Object.keys(now.words).length; // Für welche Verse gibt es Wortzeiten?
-    if (known) {
+    const ready = now && now.parts; // Die Zeiten der Wörter sind geladen.
+    if (ready) {
       await loadStarts(s, suras[0]);
       cancelAnimationFrame(frame); // Inzwischen kann schon eine andere Meldung gekommen sein.
     }
-    if (known && now === playing && now.status === 'playing') loop();
+    if (ready && now === playing && now.status === 'playing') loop();
     else mark();
   });
 }

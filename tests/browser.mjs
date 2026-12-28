@@ -299,7 +299,9 @@ const parts = {
   },
   // Player unten und mitlaufende Wörter. Die Zeiten der Wörter sind hier ausgedacht, der Ton ist echt.
   async player({page, url, context}) {
-    await context.route('**/zeiten/118/*.json', r => !r.request().url().endsWith('112.json') ? r.continue() : r.fulfill({json: {0: '32 100 100 200 280', 1: '760 40 40 40 40', 2: '920 50 50', 3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'}}));
+    const lines = {0: '32 100 100 200 280', 1: '760 40 40 40 40', 2: '920 50 50', 3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'};
+    let again = {}; // Verse, zu denen der Rezitator zurückgeht
+    await context.route('**/zeiten/{29,118}/*.json', r => { const url = r.request().url(); return url.endsWith('/112.json') ? r.fulfill({json: lines}) : url.endsWith('/wiederholt.json') ? r.fulfill({json: again}) : r.continue(); });
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
     await page.evaluate(async () => { window.A = await import('./js/anhoeren.js'); A.setListen('reciter', 118); });
     assert.ok(await page.locator('#player').isHidden(), 'ohne Auswahl keine Leiste');
@@ -309,6 +311,12 @@ const parts = {
     await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.verses[A.playing.index] === 4, null, {timeout: 25000}); await page.waitForFunction(() => !A.playing, null, {timeout: 15000});
     assert.deepEqual(await page.evaluate(() => heard.map(x => x.normalize('NFC'))), ['قُلْ|Qul', 'هُوَ|huwa', 'ٱللَّهُ|llāhu', 'أَحَدٌ|aḥad', 'ٱللَّهُ|Allāhu', 'ٱلصَّمَدُ|ṣ-ṣamad', 'لَمْ|Lam', 'يَلِدْ|yalid', 'لَمْ|Lam', 'يَلِدْ|yalid', 'وَلَمْ|wa lam', 'يُولَدْ|yūlad', 'وَلَمْ|Wa lam', 'يَكُن|yakul', 'لَّهُۥ|lahū', 'كُفُوًا|kufuwan', 'أَحَدٌۢ|aḥad'].map(x => x.normalize('NFC')));
     assert.deepEqual(await page.locator('.verses').evaluate(n => [n.offsetHeight, n.textContent]), before, 'nichts verrutscht, Text unverändert'); assert.equal(await page.locator('.spoken').count(), 0);
+    // Der Rezitator liest Vers 1 und 2 noch einmal: Die Markierung geht mit zurück, gezählt wird jeder Vers einmal. Zum Üben entfällt die Wiederholung.
+    again = {112: ['1 1020 40 40 40 40', '2 1190 30 30']}; Object.assign(lines, {3: '1260 40 40 1:30 40 40 40', 4: '1500 40 40 40 40 60'});
+    const run = () => page.evaluate(async () => { const a = await app(); window.log = []; const before = a.dayTotals(a.dayNumber()).heard; const look = () => { const p = A.playing; if (!p) return; const now = p.parts && p.verses[p.index] + '.' + A.wordNow() + (/noch einmal/.test(document.querySelector('.playInfo').textContent) ? 'w' : ''); if (now && !/\.0/.test(now) && log[log.length - 1] !== now) log.push(now); requestAnimationFrame(look); }; A.setListen('reciter', 29); A.play(a.suras[111], [1, 2, 3, 4]); look(); await new Promise(done => { const wait = setInterval(() => { if (!A.playing) { clearInterval(wait); done(); } }, 50); }); return {log: log.filter(x => !/^0/.test(x)).join(' '), heard: a.dayTotals(a.dayNumber()).heard - before}; });
+    assert.deepEqual(await run(), {log: '1.1 1.2 1.3 1.4 2.1 2.2 1.1w 1.2w 1.3w 1.4w 2.1w 2.2w 3.1 3.2 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5', heard: 4});
+    await page.evaluate(() => { A.listen.gap = 1; A.listen.speed = 4; }); assert.doesNotMatch((await run()).log, /w/); await page.evaluate(() => { A.listen.gap = 0; A.listen.speed = 1; A.setListen('reciter', 118); });
+    Object.assign(lines, {3: '1020 40 40 1:30 40 40 40', 4: '1250 40 40 40 40 60'});
     // Schieber: springt zur Stelle, auch in der Pause; Leertaste hält an
     await page.click('.mainPlay'); await page.waitForFunction(() => A.playing && A.playing.status === 'playing'); await page.evaluate(() => { document.activeElement.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true})); }); assert.equal(await page.evaluate(() => A.playing.status), 'paused');
     await page.locator('.playTime input').evaluate(n => { n.value = 13; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); assert.deepEqual(await page.evaluate(() => { const where = A.progress(); return [A.playing.status, A.playing.verses[A.playing.index], Math.round(where.now)]; }), ['paused', 4, 13]); assert.equal(await page.getAttribute('.playTime input', 'aria-valuetext').then(t => t.slice(0, 8)), '0:13 von');

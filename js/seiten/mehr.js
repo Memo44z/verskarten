@@ -13,7 +13,7 @@ import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
 import {language, languages, locale, t} from '../sprache.js';
 
-export const version = '5.1';
+export const version = '5.2';
 const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
@@ -75,7 +75,7 @@ export function morePage(way, go) {
       : make('li', {}, make('b', {}, 'Bedeutung auf Deutsch: '), 'Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von ', make('a', {href: 'https://quranenc.com/en/browse/german_bubenheim'}, 'QuranEnc.com'), ', unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.'),
       make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft.'),
       make('li', {}, make('b', {}, 'Rezitationen: '), make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), '.'),
-      make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, Version 3.8, ausgewählt, an einigen Stellen berichtigt und gekürzt (CC BY 4.0).'),
+      make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, für elf Aufnahmen die Zeiten in Version 3.8 (CC BY 4.0), gekürzt und berichtigt. Für die anderen drei mit demselben Programm selbst berechnet.'),
       make('li', {}, make('b', {}, 'Hadithe auf der Startseite: '), 'Wortlaut und Übersetzung von ', make('a', {href: 'https://hadeethenc.com/de/home'}, 'HadeethEnc.com'), ', unverändert, teils als Auszug.'),
       make('li', {}, make('b', {}, 'Buchseiten: '), 'Seiteneinteilung und arabische Surennamen aus den ', make('a', {href: 'https://tanzil.net/docs/quran_metadata'}, 'Tanzil-Metadaten'), ' 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Rahmen und Gestaltung sind eigene Arbeit.'),
       make('li', {}, make('b', {}, 'Schriften: '), 'Gentium Book Plus und Amiri Quran (SIL Open Font License).'))),

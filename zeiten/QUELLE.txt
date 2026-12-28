@@ -1,24 +1,29 @@
 ZEITEN IN DIESEM ORDNER
 
-1. Wann welches Wort zu hören ist: <Rezitator>/<Sure>.json
+1. Wann welches Wort zu hören ist: <Rezitator>/<Sure>.json und <Rezitator>/wiederholt.json
+Die Nummern der Rezitatoren stehen in js/anhoeren.js. Alle Zeiten hat ein Computer ermittelt, nicht ein Mensch.
+
+a) Elf Aufnahmen (29, 30, 49, 51, 52, 83, 107, 113, 114, 118, 125) aus einem fertigen Datensatz:
 Word timings: quran-word-align by Voltaro Studio (CC-BY 4.0), on recordings from mp3quran.net.
 Quelle: https://github.com/voltarostudio/quran-word-align, Datensatz v3.8, geholt am 27.12.2026.
 Lizenz: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
-Die Zeiten hat dort ein Computer ermittelt, nicht ein Mensch. Etwa 2 % der Wörter gelten als unsicher.
+Geändert: auf Hundertstelsekunden gerundet, kürzer aufgeschrieben, ohne die Angaben zur Sicherheit. Falsche Versanfänge
+und doppelte Wörter berichtigt, 110 Abschnitte durch eigene Berechnung ersetzt, siehe b). In 48 Versen fehlen die Wörter noch:
+"0:500" heißt dort, dass für 5 Sekunden kein Wort bekannt ist.
 
-Geändert:
-- nur zwölf Rezitationen, auf Hundertstelsekunden gerundet, kürzer aufgeschrieben, ohne die Angaben zur Sicherheit
-- Wörter gestrichen, die nach dem Versende doppelt angesetzt waren, während schon der nächste Vers lief (99 Verse)
-- 462 Versanfänge, die um 0,8 Sekunden oder mehr von mp3quran.net abwichen, von dort übernommen. Geprüft an der Lautstärke
-  der Aufnahme: Ein Vers beginnt dort, wo nach einer Pause die Stimme wiederkommt.
-- 83 Verse ohne Wörter, weil sie dort nicht zu den Versgrenzen passten. In der App leuchtet dann nur der ganze Vers.
-- in 10 Versen die letzten ein bis zwei Wörter ergänzt, die Dauer dafür geteilt
-- 181 Mal die Basmala ohne Wörter von mp3quran.net ergänzt
-- Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
+b) Drei Aufnahmen (89, 97, 283) selbst berechnet am 28.12.2026:
+Das Sprachmodell quran-asr-tiny (Abdou, MIT, https://huggingface.co/Abdou/quran-asr-tiny) hört die Aufnahme ab, einmal in
+festen Stücken und einmal Atemzug für Atemzug. Eine Zuordnung nach dem Vorbild von quran-word-align (Code: MIT) sucht dann zu
+jedem Wort die Stelle. Sie erkennt auch, wenn der Rezitator zu früheren Wörtern oder Versen zurückgeht.
+Nach einer Pause beginnt ein Wort dort, wo die Stimme wiederkommt. Die Verszeiten von mp3quran.net dienten als Kontrolle.
+19 Mal war die Basmala nicht sicher zu erkennen. Dort gilt die übliche Einteilung des Rezitators.
 
-Aufbau: {"Vers": "Anfang Dauer Dauer ..."}, Vers 0 ist die Basmala. Die Nummern der Rezitatoren stehen in js/anhoeren.js.
+Vor einer Atempause bleibt ein Wort markiert, bis das nächste beginnt.
+
+Aufbau: {"Vers": "Anfang Dauer Dauer ..."}, Vers 0 ist die Basmala.
 Beispiel: "120 60 72 2:45 80" heißt: Wort 1 beginnt bei 1,20 s und dauert 0,60 s, Wort 2 dauert 0,72 s, dann wiederholt
-der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s). "0:500" = 5 Sekunden, für die kein Wort bekannt ist.
+der Rezitator Wort 2 (0,45 s), danach folgt Wort 3 (0,80 s).
+wiederholt.json: {"Sure": ["Vers Anfang Dauer Dauer ..."]} für Verse, zu denen der Rezitator später noch einmal zurückgeht.
 
 2. Welches Stück der Umschrift zu welchem arabischen Wort gehört: umschrift/<Sure>.json
 Eigene Arbeit. Für jeden Vers steht dort, bei welchem Buchstaben der Umschrift die arabischen Wörter beginnen, gezählt ab 0.

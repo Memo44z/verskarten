@@ -58,13 +58,10 @@ function show(now, message) {
     parts.main.replaceChildren(drawing(active ? 'pause' : 'spielen'));
     parts.main.setAttribute('aria-label', active ? 'Pause' : 'Abspielen');
   }
-  parts.back.disabled = parts.next.disabled = parts.slider.disabled = !now || !now.timings;
+  parts.back.disabled = parts.next.disabled = parts.slider.disabled = !now || !now.parts;
   parts.end.disabled = !now;
   parts.name.textContent = now ? now.sura.name : offer.name;
-  if (now) {
-    const verses = now.verses.filter(Boolean); // ohne die Basmala, sie zählt als 0
-    parts.name.href = listenPath({sura: now.sura, from: verses[0], to: verses[verses.length - 1]});
-  }
+  if (now) parts.name.href = listenPath({sura: now.sura, from: now.range[0], to: now.range[now.range.length - 1]});
   else parts.name.removeAttribute('href');
   parts.info.textContent = message || (now ? describe(now) + (now.status === 'loading' ? '' : ' · ' + now.reciter.name) : offer.info);
   parts.info.classList.toggle('problem', Boolean(message));

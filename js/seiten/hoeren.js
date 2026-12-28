@@ -19,8 +19,7 @@ export function listenPage(way) {
   if (task && listen.rounds === 1) setListen('rounds', 3);
   // Läuft diese Sure schon, übernimmt die Seite den Bereich. Will der Link einen anderen, hört das alte auf.
   if (playing) {
-    const running = playing.verses.filter(Boolean);
-    const [first, last] = [running[0], running[running.length - 1]];
+    const [first, last] = [playing.range[0], playing.range[playing.range.length - 1]];
     if (!way.section || (first === from && last === to)) [from, to] = [first, last];
     else stop();
   }
