@@ -2,7 +2,7 @@
 //
 // Vorbild ist die klassische Hifz-Schule: jeden Tag Altes wiederholen (Sabqi, Manzil), Neues lernen (Sabaq)
 // und es festigen. Warten zu viele Wiederholungen, gibt es an dem Tag nichts Neues.
-import {addToDay, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wholeCandidates} from './lernen.js';
+import {addToDay, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
 import {saveState, seconds, state} from './speicher.js';
 import {count, dayNumber, sum} from './werkzeug.js';
 
@@ -17,7 +17,7 @@ export function secondsPerAnswer() {
   if (answers < 40) return 15;
   return Math.min(40, Math.max(6, sum(recent.map(d => d.time)) / answers));
 }
-export const lessonTime = lesson => (versesOf(lesson).length * 4 + 1) * secondsPerAnswer();
+export const lessonTime = lesson => (versesOf(lesson).length * (wantsMeaning() ? 5 : 4) + 1) * secondsPerAnswer();
 export const reviewTime = verses => verses * secondsPerAnswer() * 1.2;
 export const reviewSize = 20; // So viele Verse hat eine Wiederholungsrunde höchstens.
 
@@ -42,6 +42,7 @@ export function makePlan(today = dayNumber()) {
     whole && {id: 'ganze', goal: 1, have: 0, sura: whole.number},
     hard >= 3 && {id: 'schwer', goal: 1, have: 0},
     recent && {id: 'sortieren', goal: 1, have: 0, ...place(recent)},
+    recent && wantsMeaning() && {id: 'sinn', goal: 1, have: 0, ...place(recent)},
     examPlaces().length >= 12 && {id: 'pruefung', goal: 1, have: 0},
   ].filter(Boolean);
   if (choices.length) tasks.push(choices[today % choices.length]);
@@ -78,7 +79,7 @@ const bonusFor = today => { const {id, goal} = bonuses[today % bonuses.length]; 
 const isPlace = task => suras[task.sura - 1] && task.from >= 1 && task.to >= task.from && task.to <= suras[task.sura - 1].verses.length;
 const known = {
   wiederholen: () => true, neu: () => true, schwer: () => true, pruefung: () => true,
-  zuhoeren: isPlace, sortieren: isPlace, ganze: task => Boolean(suras[task.sura - 1]),
+  zuhoeren: isPlace, sortieren: isPlace, sinn: isPlace, ganze: task => Boolean(suras[task.sura - 1]),
 };
 const isTask = task => task.goal > 0 && (task.bonus ? bonuses.some(b => b.id === task.id) : Boolean(known[task.id]) && known[task.id](task));
 export function todaysPlan(today = dayNumber()) {
@@ -139,6 +140,7 @@ export function describeTask(task) {
   }
   if (task.id === 'zuhoeren') return {name: 'Zuhören', info: place + ', dreimal', hash: '#hoeren/' + task.sura + '/' + task.from + '-' + task.to, icon: 'hoeren', color: 'c5', time: left * 7};
   if (task.id === 'sortieren') return {name: 'Festigen', info: place + ' sortieren', hash: '#lernen/reihenfolge/' + task.sura + '/' + task.from + '-' + task.to, icon: 'reihenfolge', color: 'c2', time: 45};
+  if (task.id === 'sinn') return {name: 'Verstehen', info: 'Bedeutung von ' + place, hash: '#lernen/bedeutung/' + task.sura + '/' + task.from + '-' + task.to, icon: 'bedeutung', color: 'c2', time: 60};
   if (task.id === 'ganze') return {name: 'Am Stück aufsagen', info: s.name, hash: '#lernen/ganze/' + task.sura + '/1-' + s.verses.length, icon: 'ganze', color: 'c2', time: s.verses.length * 8};
   if (task.id === 'pruefung') return {name: 'Prüfung', info: 'Fünf zufällige Stellen', hash: '#pruefung', icon: 'pruefung', color: 'c2', time: 150};
   if (task.id === 'schwer') return {name: 'Schwierige Verse', info: 'Deine Wackelkandidaten', hash: '#schwer', icon: 'schwer', color: 'c4', time: 120};

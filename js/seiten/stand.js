@@ -28,6 +28,7 @@ export function statePage() {
     panel('Teste dich', make('p', {}, 'Kannst du es auch, wenn jemand mittendrin anfängt?'), examRow()),
     forecastPanel(today),
     panel('Wie fest sitzt es?', make('p', {}, count(known, 'Vers', 'Verse') + ' von 6236 gelernt (' + percent(known / 6236) + ')'), strengthBar(counts, [3, 2, 1]), legend(counts),
+      Object.keys(state.sense).length > 0 && make('p', {class: 'note'}, 'Bedeutung geübt: ' + count(Object.keys(state.sense).length, 'Vers', 'Verse')),
       make('p', {class: 'note'}, '„Sitzt“ heißt: Du hast den Vers frei aufgesagt, und bis zur nächsten Wiederholung sind es mindestens 21 Tage.')),
     pacePanel(today),
     surasPanel(),

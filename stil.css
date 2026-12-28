@@ -259,6 +259,10 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:7px}
 .question,.learnCard{padding:18px;margin-bottom:14px;border-radius:22px;background:var(--soft)}
 .question h2,.learnCard h2{margin-bottom:6px}
 .question .verse{font-size:1.4rem;line-height:1.45;overflow-wrap:anywhere}
+.question .sense{font-size:1.15rem;line-height:1.5}
+.question .arabic{margin-bottom:4px}
+.options.sense .card{font:1.05rem/1.45 system-ui,sans-serif}
+.learnCard .links{margin:6px 0 0;font-size:.94rem}
 .question .note{font-size:.94rem;line-height:1.5}
 .question .stack,.question .listen{margin-top:12px}
 .recite,.built{min-height:3em}

@@ -82,6 +82,7 @@ export function nextReview(part) { // der früheste Termin, oder null
 }
 // Wie weit ist ein Abschnitt mit einer bestimmten Methode? 0 = offen, 1 = geübt, 2 = fehlerfrei
 export function methodMark(part, method) {
+  if (method === 'bedeutung') return Math.min(...versesOf(part).map(verse => state.sense[part.sura.number + ':' + verse] || 0));
   // Verse mit nur einem Wort haben keinen Anfang und kein Ende. Bei „Paare“ zählen sie deshalb nicht mit.
   const verses = versesOf(part).filter(verse => method !== 'paare' || part.sura.verses[verse - 1].includes(' '));
   return verses.length ? Math.min(...verses.map(verse => {
@@ -91,6 +92,8 @@ export function methodMark(part, method) {
 }
 
 // 3. KURS UND LEKTIONEN
+// Ziel „lernen und verstehen“: Dann gehört zu jedem Vers auch seine Bedeutung.
+export const wantsMeaning = () => state.profile.goal === 'verstehen';
 export const courseById = id => courses.find(c => c.id === id);
 export function unitPart(unit) {
   if (typeof unit === 'number') return {...wholeSura(suras[unit - 1]), name: suras[unit - 1].name};
@@ -152,6 +155,7 @@ export function lessonSteps({sura: s, from, to}) {
     if (parts > 1) for (let part = 0; part < parts; part++) add('bauen', verse, {part});
     else add(words(s, verse) > 2 ? 'bauen' : 'luecken', verse);
     if (verse > from) add('naechster', verse); // die Verbindung zum Vers davor
+    if (wantsMeaning()) add('bedeutung', verse);
   }
   if (verses.length > 2) steps.push({type: 'reihenfolge', sura: s.number, verses});
   for (const verse of verses) add('aufsagen', verse);
@@ -173,6 +177,7 @@ export function reviewSteps(list) {
     while (i < list.length && list[i].sura === s && list[i].verse === run[run.length - 1].verse + 1 && run.length < mostVerses) run.push(list[i++]);
     const young = run.every(({m}) => m.due - m.last < 4);
     if (young && run.length > 2) steps.push({type: 'reihenfolge', sura: s.number, verses: run.map(x => x.verse)});
+    if (wantsMeaning()) { const {verse, m} = run[run[0].m.reps % run.length]; if (m) steps.push({type: 'bedeutung', sura: s.number, verse}); } // je Gruppe ein Vers
     for (const {verse, m} of run) {
       const type = m.due - m.last < 4 && m.reps % 2 === 1 && run.length < 3 ? ['luecken', 'naechster', 'bauen'][m.reps % 3] : 'aufsagen';
       steps.push({type, sura: s.number, verse});
@@ -225,19 +230,25 @@ export function recordRun({results, method = null, time = 0}, today = dayNumber(
   const target = state.profile.target || usualTarget;
   const verses = [];
   let answers = 0, right = 0;
+  const touched = Object.values(results).filter(list => list.length).length;
   let relieved = 0; // fällige Verse, die jetzt nicht mehr fällig sind
   for (const [key, list] of Object.entries(results)) {
     if (!list.length) continue;
     answers += list.length;
     right += list.filter(a => a.ok).length;
-    const {free, grade} = gradeOf(list);
+    // Die Bedeutung zählt für sich. Wer sie nicht weiß, hat den Vers ja nicht vergessen.
+    const sense = list.filter(a => a.sense);
+    if (sense.length) state.sense[key] = Math.max(state.sense[key] || 0, sense.every(a => a.ok) ? 2 : 1);
+    const text = list.filter(a => !a.sense);
+    if (!text.length) continue;
+    const {free, grade} = gradeOf(text);
     const before = state.verses[key];
     const after = {marks: 0, ...review(before, grade, today, {free, target}), t: seconds()};
     after.marks = before ? before.marks : 0;
     after.first = before ? before.first : today;
-    if (method && markOrder.includes(method)) after.marks = withMark(after.marks, method, list.every(a => a.ok) ? 2 : 1);
+    if (method && markOrder.includes(method)) after.marks = withMark(after.marks, method, text.every(a => a.ok) ? 2 : 1);
     state.verses[key] = after;
-    verses.push({key, free, grade, before, after, clean: list.every(a => a.ok)});
+    verses.push({key, free, grade, before, after, clean: text.every(a => a.ok)});
     if (before && before.due <= today && after.due > today) relieved++;
   }
   addToDay({answers, right, rounds: 1, time}, today);
@@ -246,7 +257,7 @@ export function recordRun({results, method = null, time = 0}, today = dayNumber(
     const old = rows[device] || [0, 0, 0];
     rows[device] = [old[0] + answers, old[1] + right, old[2] + 1];
   }
-  return {verses, answers, right, relieved, time};
+  return {verses, touched, answers, right, relieved, time};
 }
 // Spalten eines Tages: [Aufgaben, richtig, Runden, Sekunden, gehörte Verse, Tagesplan geschafft, Bonus geschafft]
 export function addToDay({answers = 0, right = 0, rounds = 0, time = 0, heard = 0, plan = 0, bonus = 0}, today = dayNumber()) {

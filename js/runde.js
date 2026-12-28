@@ -77,7 +77,7 @@ async function begin(way, hash) {
   // Arabischer Text und Bedeutung: kurz warten, aber nie lange. Ohne sie geht es auch.
   const numbers = [...new Set(run.steps.map(step => step.sura))];
   const near = numbers.flatMap(n => [suras[n - 1], suras[n], suras[n - 2]]).filter(Boolean);
-  await Promise.race([loadTexts(...(prefs.script === 'arabisch' ? near : numbers.map(n => suras[n - 1]))), new Promise(resolve => setTimeout(resolve, 2500))]);
+  await Promise.race([loadTexts(...(prefs.script === 'arabisch' || run.steps.some(step => step.type === 'bedeutung') ? near : numbers.map(n => suras[n - 1]))), new Promise(resolve => setTimeout(resolve, 2500))]);
   if (run === mine) next();
 }
 export function leaveRun() {
@@ -108,9 +108,9 @@ function next() {
     if (run !== mine || answered) return;
     answered = true;
     takeTime();
-    for (const {verse, ok, grade, free = false} of answers) {
+    for (const {verse, ok, grade, free = false, sense = false} of answers) {
       const key = step.sura + ':' + verse;
-      (run.results[key] = run.results[key] || []).push({ok, grade, free});
+      (run.results[key] = run.results[key] || []).push({ok, grade, free, ...(sense && {sense})});
     }
     if (outcome.right) run.chain++;
     else if (answers.length) run.chain = 0;
@@ -146,6 +146,7 @@ function finish() {
   if (complete) tell('ganze');
   if (method === 'reihenfolge') tell('sortieren');
   if (method === 'bauen' || method === 'paare') tell(method);
+  if (method === 'bedeutung') tell('sinn');
   if (info.answers >= 3 && info.answers === info.right) tell('fehlerfrei');
   if (best > 1) tell('kette', best, {set: true});
   tell('extra', info.answers);
@@ -162,7 +163,7 @@ function showResult(info, finished, {firstToday, planComplete}) {
   element('done').value = 1;
   element('count').textContent = '';
   const share = info.answers ? info.right / info.answers : 1;
-  const heading = !info.verses.length ? 'Beendet' : planComplete ? 'Tagesplan geschafft!' : kind === 'pruefung' && share === 1 ? 'Prüfung bestanden!' : share === 1 ? 'Fehlerfrei!' : kind === 'lektion' ? 'Lektion geschafft!' : share >= 0.6 ? 'Geschafft!' : 'Dranbleiben lohnt sich!';
+  const heading = !info.touched ? 'Beendet' : planComplete ? 'Tagesplan geschafft!' : kind === 'pruefung' && share === 1 ? 'Prüfung bestanden!' : share === 1 ? 'Fehlerfrei!' : kind === 'lektion' ? 'Lektion geschafft!' : share >= 0.6 ? 'Geschafft!' : 'Dranbleiben lohnt sich!';
   const figure = (value, label) => make('div', {}, make('b', {}, value), make('span', {}, label));
   const {days} = streak();
 
@@ -173,7 +174,7 @@ function showResult(info, finished, {firstToday, planComplete}) {
   const card = make('div', {class: 'result'},
     make('div', {class: 'burst' + (share === 1 || planComplete ? ' gold' : '')}, star('huge'), drawing('haken')),
     make('h2', {}, heading),
-    info.answers > 0 && make('div', {class: 'numbers'}, figure(percent(share), 'richtig'), figure(timeText(info.time), 'Zeit'), figure(String(info.verses.length), info.verses.length === 1 ? 'Vers' : 'Verse')),
+    info.answers > 0 && make('div', {class: 'numbers'}, figure(percent(share), 'richtig'), figure(timeText(info.time), 'Zeit'), figure(String(info.touched), info.touched === 1 ? 'Vers' : 'Verse')),
     news.children.length > 0 && news,
     !savingWorks() && make('p', {class: 'warning'}, 'Achtung: Dein Browser speichert den Fortschritt gerade nicht.'),
     make('div', {class: 'stack'}, ...nextButtons()),

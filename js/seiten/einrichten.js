@@ -1,4 +1,4 @@
-// EINRICHTEN: Vier kurze Fragen, dann steht dein Plan.
+// EINRICHTEN: Fünf kurze Fragen, dann steht dein Plan.
 import {addKnown, courseById, courseProgress, courses, currentCourse, isLearned, suras, wholeSura} from '../lernen.js';
 import {minutesPerDay, renewPlan} from '../plan.js';
 import {saveState, seconds, state} from '../speicher.js';
@@ -6,22 +6,29 @@ import {language, languages} from '../sprache.js';
 import {setPref} from '../vorlieben.js';
 import {count, drawing, icon, make} from '../werkzeug.js';
 
+export const goals = [
+  ['auswendig', 'Ich will den Quran auswendig lernen', 'Vers für Vers lernen, wiederholen und frei aufsagen.', 'aufsagen'],
+  ['verstehen', 'Ich will den Quran lernen und verstehen', 'Auswendig lernen, und zu jedem Vers gehört seine Bedeutung.', 'bedeutung'],
+];
 export const anchors = [['offen', 'ganz flexibel'], ['fadschr', 'nach dem Fadschr'], ['mittag', 'nach dem Ẓuhr'], ['nachmittag', 'nach dem ʿAṣr'], ['abend', 'nach dem Maghrib'], ['nacht', 'vor dem Schlafen']];
 const oftenKnown = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 103];
 
 export function setupPage(way, go) {
-  const answers = {course: state.profile.course || currentCourse().id, minutes: minutesPerDay(), anchor: state.profile.anchor || 'offen', known: new Set()};
+  const answers = {goal: state.profile.goal || 'auswendig', course: state.profile.course || currentCourse().id, minutes: minutesPerDay(), anchor: state.profile.anchor || 'offen', known: new Set()};
   let step = 0;
   const box = make('section', {class: 'setup'});
   const option = (chosen, onclick, name, info, mark) => make('button', {class: 'row choice', 'aria-pressed': String(chosen), onclick}, mark, make('span', {}, name, info && make('small', {}, info)), make('em', {}, chosen ? drawing('haken') : ''));
   const save = () => {
-    state.profile = {...state.profile, course: answers.course, minutes: answers.minutes, anchor: answers.anchor, t: seconds()};
+    if (answers.goal === 'verstehen') setPref('meaning', 'an');
+    state.profile = {...state.profile, goal: answers.goal, course: answers.course, minutes: answers.minutes, anchor: answers.anchor, t: seconds()};
     if (answers.known.size) addKnown([...answers.known]);
     renewPlan();
     saveState();
   };
   const steps = [
-    () => ['Was möchtest du lernen?', 'Du kannst den Kurs jederzeit wechseln.', make('div', {class: 'list'}, ...courses.map(c =>
+    () => ['Was ist dein Ziel?', 'Du kannst es jederzeit in den Einstellungen ändern.', make('div', {class: 'list'}, ...goals.map(([id, name, info, shape]) =>
+      option(answers.goal === id, () => { answers.goal = id; draw(); }, name, info, icon(shape, 'c1'))))],
+    () => ['Womit möchtest du anfangen?', 'Du kannst den Kurs jederzeit wechseln.', make('div', {class: 'list'}, ...courses.map(c =>
       option(answers.course === c.id, () => { answers.course = c.id; draw(); }, c.name, c.info + ' ' + count(courseProgress(c).all, 'Lektion', 'Lektionen') + '.', icon('lernen', 'c1'))))],
     () => ['Wie viel Zeit hast du am Tag?', 'Lieber wenig und jeden Tag als viel und selten.', make('div', {class: 'list'}, ...[[5, 'Kurz und knapp'], [10, 'Guter Rhythmus für den Anfang'], [15, 'Zügig'], [20, 'Ehrgeizig, bis zu zwei Lektionen am Tag'], [30, 'Intensiv, bis zu drei Lektionen am Tag']].map(([n, info]) =>
       option(answers.minutes === n, () => { answers.minutes = n; draw(); }, n + ' Minuten', info, icon('uhr', 'c2'))))],
@@ -55,5 +62,5 @@ export function setupPage(way, go) {
     ].filter(Boolean));
   };
   draw();
-  return {title: 'Dein Plan', sub: 'In vier kurzen Schritten', nodes: [box, make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => { state.profile = {...state.profile, t: seconds()}; saveState(); go('#', true); }}, 'Überspringen'))]};
+  return {title: 'Dein Plan', sub: 'In fünf kurzen Schritten', nodes: [box, make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => { state.profile = {...state.profile, t: seconds()}; saveState(); go('#', true); }}, 'Überspringen'))]};
 }

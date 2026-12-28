@@ -17,8 +17,9 @@ const emptyState = () => ({
   days: {},    // 20813: {geraet: [Aufgaben, richtig, Runden, Sekunden, gehörte Verse, Tagesplan, Bonus]}
   methods: {}, // luecken: {geraet: [Aufgaben, richtig, Runden]}
   whole: {},   // 114: 20813  Tag, an dem du die ganze Sure zuletzt aufgesagt hast
+  sense: {},   // '114:1': 1 oder 2   Bedeutung geübt oder auf Anhieb gewusst, siehe Methode „Bedeutung“
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
-  profile: {}, // {course, minutes, anchor, target, t}
+  profile: {}, // {goal, course, minutes, anchor, target, t}   goal = auswendig oder verstehen
   plan: null,  // der Tagesplan von heute, siehe plan.js
 });
 export const state = emptyState();
@@ -70,6 +71,7 @@ export function cleanState(source) {
   result.days = cleanCounters(raw.days, key => isDay(Number(key)), 7);
   result.methods = cleanCounters(raw.methods, key => /^[a-z]{1,20}$/.test(key), 3);
   for (const [key, day] of Object.entries(object(raw.whole))) if (suras[key - 1] && isDay(day)) result.whole[key] = day;
+  for (const [key, level] of Object.entries(object(raw.sense))) if (isVerse(key) && (level === 1 || level === 2)) result.sense[key] = level;
   for (const [id, note] of Object.entries(object(raw.notes))) {
     if (!/^[a-z0-9]{1,20}$/.test(id) || !note || !isTime(note.time)) continue;
     if (note.gone) { result.notes[id] = {gone: true, time: note.time}; continue; }
@@ -80,6 +82,7 @@ export function cleanState(source) {
   const p = object(raw.profile);
   if (isTime(p.t)) {
     result.profile = {t: p.t};
+    if (['auswendig', 'verstehen'].includes(p.goal)) result.profile.goal = p.goal;
     if (/^[a-z]{1,20}$/.test(p.course)) result.profile.course = p.course;
     if ([5, 10, 15, 20, 30].includes(p.minutes)) result.profile.minutes = p.minutes;
     if (/^[a-z]{1,20}$/.test(p.anchor)) result.profile.anchor = p.anchor;
@@ -136,6 +139,7 @@ export function merge(a, b) {
     days: mergeCounters(a.days, b.days),
     methods: mergeCounters(a.methods, b.methods),
     whole: mergeEach(a.whole, b.whole, (x = 0, y = 0) => Math.max(x, y)),
+    sense: mergeEach(a.sense, b.sense, (x = 0, y = 0) => Math.max(x, y)),
     notes: mergeEach(a.notes, b.notes, (x, y) => later(x, y, n => n.time)),
     profile: later(a.profile.t === undefined ? null : a.profile, b.profile.t === undefined ? null : b.profile, p => p.t) || {},
     plan: mergePlans(a.plan, b.plan),

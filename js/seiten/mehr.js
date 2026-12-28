@@ -13,7 +13,7 @@ import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
 import {language, languages, locale, t} from '../sprache.js';
 
-export const version = '5.0';
+export const version = '5.1';
 const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
@@ -31,6 +31,7 @@ export function morePage(way, go) {
     savingPanel(go),
     syncPanel(),
     panel('Dein Lernplan', make('div', {class: 'fields roomy'},
+      select('Ziel', state.profile.goal || 'auswendig', [['auswendig', 'auswendig lernen'], ['verstehen', 'lernen und verstehen']], value => { if (value === 'verstehen') setPref('meaning', 'an'); setProfile({goal: value}); }),
       select('Kurs', currentCourse().id, courses.map(c => [c.id, c.name]), value => setProfile({course: value})),
       select('Zeit am Tag', minutesPerDay(), [5, 10, 15, 20, 30].map(n => [n, n + ' Minuten']), value => setProfile({minutes: Number(value)})),
       select('Wann?', state.profile.anchor || 'offen', anchors, value => setProfile({anchor: value})),

@@ -50,6 +50,7 @@ window.solveStep = async right => {
     const small = w => { const at = w.search(/\\p{L}/u); return at < 0 ? w : w.slice(0, at) + w[at].toLowerCase() + w.slice(at + 1); };
     if (!right) { const bad = q('.word').filter(b => b.dataset.word !== small(want[0])); if (bad.length) { bad[0].click(); bad[0].click(); } }
     for (const w of want) q('.word:not(:disabled)').find(b => b.dataset.word === small(w)).click(); press('Enter'); return step.type; }
+  if (step.type === 'bedeutung') { const cards = q('.options .card'); const cut = (x, n) => { const u = x.split(' '); return u.length <= n ? x : u.slice(0, n).join(' ') + ' …'; }; const wanted = [cut(a.meaningOf(s, step.verse), 16), cut(a.verseText(s, step.verse), 8)]; const good = cards.find(c => wanted.includes(c.querySelector('span').textContent)); if (!good) throw new Error('keine richtige Bedeutung ' + JSON.stringify(step)); (right ? good : cards.find(c => c !== good)).click(); if (right) press('Enter'); return step.type; }
   if (['luecken', 'naechster', 'hoeren'].includes(step.type)) { const cards = q('.options .card'); const full = a.verseText(s, step.verse); const words = full.split(' ');
     const fits = step.type === 'luecken' ? (() => { const shown = body.querySelector('.question .verse').textContent.replace(/^… /, '').replace(/ …$/, '').split(' '); const gap = shown.indexOf('＿＿＿'); for (let i = 0; i + shown.length <= words.length; i++) if (shown.every((w, k) => k === gap || w === words[i + k])) return [words[i + gap]]; return []; })() : [words.length > 8 ? words.slice(0, 8).join(' ') + ' …' : full];
     const good = cards.find(c => fits.includes(c.querySelector('span').textContent)); if (!good) throw new Error('keine richtige Antwort ' + JSON.stringify(step)); (right ? good : cards.find(c => c !== good)).click(); if (right) press('Enter'); return step.type; }
@@ -83,6 +84,7 @@ const parts = {
     await page.goto(url); await ready(page);
     await page.waitForFunction(() => location.hash === '#einrichten');
     assert.equal(await text(page, '#heading'), 'Dein Plan');
+    assert.equal(await page.locator('.choice[aria-pressed=true]').innerText().then(x => x.split('\n')[0]), 'Ich will den Quran auswendig lernen'); await page.click('text=lernen und verstehen'); await page.click('text=auswendig lernen >> nth=0'); await page.click('.setupButtons >> text=Weiter');
     await page.click('text=Kurze Suren'); await page.click('.setupButtons >> text=Weiter'); await page.click('text=10 Minuten'); await page.click('.setupButtons >> text=Weiter'); await page.click('text=nach dem Fadschr'); await page.click('.setupButtons >> text=Weiter');
     await page.click('.choice >> text=Al-Fātiḥa'); await page.click('.setupButtons >> text=Fertig'); await page.waitForTimeout(80);
     assert.match(await text(page, '.hero h1'), /salāmu/);
@@ -114,7 +116,7 @@ const parts = {
   // Jede Methode einmal richtig, einmal mit Fehlern
   async methoden({page, url}) {
     await page.goto(url); await skipSetup(page);
-    for (const method of ['reihenfolge', 'paare', 'naechster', 'luecken', 'bauen', 'aufsagen', 'ganze', 'hoeren']) {
+    for (const method of ['reihenfolge', 'paare', 'bedeutung', 'naechster', 'luecken', 'bauen', 'aufsagen', 'ganze', 'hoeren']) {
       await open(page, '#lernen/' + method + '/112/1-4'); await solve(page);
       assert.match(await text(page, '.result h2'), /Fehlerfrei|Tagesplan/, method);
       assert.equal(await page.evaluate(async m => { const a = await app(); return a.methodMark(a.wholeSura(a.suras[111]), m); }, method), 2, method);
@@ -152,7 +154,7 @@ const parts = {
     // Vers oder Hadith am Tag: steht über den Wochentagen, der Pfeil blättert durch alle, abschalten geht
     const day = () => page.locator('.quote-day').innerText(); const first = await day(); const all = new Set([first]); assert.ok(await page.evaluate(() => document.querySelector('.quote-day').getBoundingClientRect().bottom <= document.querySelector('.week').getBoundingClientRect().top)); for (let i = 0; i < 23; i++) { await page.click('.quote-day button'); all.add(await day()); } assert.equal(all.size, 24); await page.click('.quote-day button'); assert.equal(await day(), first);
     while (!/^Quran, /m.test(await day())) await page.click('.quote-day button'); await page.click('.quote-day a'); await page.waitForTimeout(80); assert.match(await page.evaluate(() => location.hash), /^#hoeren\/\d+\/(\d+)-\1$/); await page.evaluate(async () => (await app()).setPref('quote', 'aus')); await open(page, '#'); assert.equal(await page.locator('.quote-day').count(), 0); await page.evaluate(async () => (await app()).setPref('quote', 'an')); await open(page, '#mehr'); await open(page, '#');
-    await page.click('.tile >> nth=0'); await page.waitForTimeout(80); assert.equal(await page.locator('.stages .row[href^="#lernen/"]').count(), 8);
+    await page.click('.tile >> nth=0'); await page.waitForTimeout(80); assert.equal(await page.locator('.stages .row[href^="#lernen/"]').count(), 9);
     for (const href of await page.locator('.stages .row[href^="#lernen/"]').evaluateAll(list => list.map(x => x.getAttribute('href')))) { await open(page, href); assert.equal(await page.locator('.wideList .row').count(), 114, href); await open(page, href + '/juz'); assert.equal(await page.locator('.wideList .row').count(), 30, href); }
     await open(page, '#lernen/luecken'); await page.fill('input[type=search]', 'nas'); assert.match(await text(page, '.wideList'), /An-Nās/); await page.fill('input[type=search]', 'xyz'); assert.equal(await page.locator('.wideList .row').count(), 0); await page.fill('input[type=search]', ''); await page.locator('.wideList .row').nth(100).click(); await page.waitForTimeout(80); assert.equal(await text(page, '#heading'), 'Al-Qāriʿa'); assert.equal(await page.evaluate(() => scrollY), 0); await page.click('#back'); await page.waitForTimeout(120); assert.ok(await page.evaluate(() => scrollY) > 3000, 'Scrollstelle gemerkt');
     await open(page, '#lernen/luecken/juz'); await page.locator('.wideList .row').nth(1).click(); await page.waitForTimeout(80); assert.equal(await text(page, '#heading'), 'Juz 2'); await page.locator('.wideList .row').first().click(); await page.waitForTimeout(80); assert.match(await text(page, '#sub'), /Verse 142–252/); await page.locator('.wideList .row').nth(1).click(); await page.waitForTimeout(120); assert.ok(!(await page.locator('#tabs').isVisible())); await page.click('.stageBar .round'); await page.waitForTimeout(120); assert.match(await text(page, '#sub'), /142–252/); await page.click('#back'); await page.waitForTimeout(100); assert.equal(await text(page, '#heading'), 'Juz 2');
@@ -344,6 +346,17 @@ const parts = {
       return {n, bad: bad.slice(0, 8), all: bad.length}; });
     assert.deepEqual(report.bad, [], 'Fehler: ' + report.all); return report.n + ' Lücken auf 604 Seiten geprüft';
   },
+  // Ziel „lernen und verstehen“: Bedeutung in der Lektion, eigene Methode, eigener Zähler
+  async verstehen({page, url}) {
+    await page.goto(url); await page.waitForSelector('.setup'); await page.click('text=lernen und verstehen'); for (let i = 0; i < 4; i++) await page.click('.setupButtons >> text=Weiter'); await page.click('.setupButtons >> text=Fertig'); await page.waitForSelector('.hero'); assert.equal(await page.evaluate(async () => (await app()).state.profile.goal), 'verstehen');
+    await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard .meaning'); assert.match(await page.getAttribute('.learnCard .links a', 'href'), /quran\.com\/112:1\/tafsirs/); const seen = await solve(page, {wrongAt: [2]}); assert.equal(seen.filter(x => x === 'bedeutung').length, 6, 'vier Verse, einer davon zweimal, dazu einmal „Weiter“'); assert.ok(await page.locator('.result').isVisible());
+    const [sense, verses] = await page.evaluate(async () => { const {state} = await app(); return [state.sense, Object.values(state.verses).map(m => m.free)]; }); assert.deepEqual(sense, {'112:1': 1, '112:2': 2, '112:3': 2, '112:4': 2}); assert.deepEqual(verses, [1, 1, 1, 1]);
+    // Falsche Bedeutung ändert nichts daran, wann der Vers wiederholt wird, und legt keine neuen Verse an.
+    const due = () => page.evaluate(async () => JSON.stringify((await app()).state.verses)); const before = await due(); await open(page, '#lernen/bedeutung/112/1-4'); await solve(page, {wrongAt: [0, 1]}); assert.equal(await due(), before); assert.match(await text(page, '.numbers'), /4\s*Verse/); await open(page, '#lernen/bedeutung/103/1-3'); await solve(page); assert.equal(await due(), before); assert.equal(await page.evaluate(async () => { const a = await app(); return a.methodMark(a.wholeSura(a.suras[102]), 'bedeutung'); }), 2); assert.match(await page.locator('.result h2').innerText(), /Fehlerfrei|Tagesplan geschafft/);
+    await open(page, '#stand'); assert.match(await text(page, '.cards'), /Bedeutung geübt: 7 Verse/); await page.reload(); await page.waitForSelector('.cards'); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.sense).length), 7, 'gespeichert');
+    // für alle Verse: genau eine richtige Antwort, in beiden Richtungen
+    const report = await page.evaluate(async () => { const a = await app(); await a.loadTexts(...a.suras); const bad = []; let n = 0; for (const s of a.suras) for (let v = 1; v <= s.verses.length; v++) for (const turn of [0, 1]) { n++; const q = a.questions.bedeutung(s, v, turn); if (q.options.length !== 4 || q.options.filter(o => o === q.answer).length !== 1 || !q.text) bad.push(s.number + ':' + v + '/' + turn); } return {n, bad: bad.slice(0, 6), all: bad.length}; }); assert.deepEqual(report.bad, [], 'Fehler ' + report.all); return report.n + ' Fragen zur Bedeutung geprüft';
+  },
   // Mitternacht: Um 0:00 Uhr wechseln Datum und Hadith von selbst. Dazu wischen.
   async mitternacht({page, url}) {
     await page.clock.install({time: new Date(2026, 11, 28, 23, 59, 30)}); await page.goto(url); await skipSetup(page); await page.waitForSelector('.quote-day');
@@ -363,7 +376,7 @@ const parts = {
     for (const hash of ['#', '#lernen', '#lernen/methoden', '#lernen/luecken', '#lernen/luecken/buch/112', '#lernen/reihenfolge/juz', '#lernen/ganze/78', '#hoeren', '#hoeren/112', '#stand', '#statistik', '#notizen', '#notizen/neu-109-3', '#mehr', '#einrichten']) await open(page, hash);
     await open(page, '#notizen'); assert.equal(await text(page, '.noteCard span'), 'Heute', 'eigene Notizen bleiben, wie sie sind');
     await open(page, '#hoeren/91'); await page.waitForSelector('.verses .meaning'); assert.match(await text(page, '.verses li >> nth=0'), /Waş-şamsi wa ḍuḥāhā/); assert.match(await text(page, '.verses .meaning >> nth=0'), /Güneş/);
-    for (const [hash, wrongAt] of [['#lektion/112/1-4', [2]], ['#lernen/luecken/91/1-5', [0]], ['#lernen/bauen/91/1-5', [0]], ['#lernen/paare/112/1-4', []], ['#lernen/luecken/buch/91/1-3', []], ['#lernen/ganze/112/1-4', [0]]]) { await open(page, hash); await solve(page, {wrongAt}); assert.ok(await page.locator('.result').isVisible(), hash); }
+    for (const [hash, wrongAt] of [['#lektion/112/1-4', [2]], ['#lernen/luecken/91/1-5', [0]], ['#lernen/bauen/91/1-5', [0]], ['#lernen/paare/112/1-4', []], ['#lernen/bedeutung/91/1-5', [0]], ['#lernen/luecken/buch/91/1-3', []], ['#lernen/ganze/112/1-4', [0]]]) { await open(page, hash); await solve(page, {wrongAt}); assert.ok(await page.locator('.result').isVisible(), hash); }
     const rest = await page.evaluate(async () => [...(await app()).untranslated].filter(x => /\b(der|die|das|und|oder|nicht|ist|ein|eine|dein|deine|du|mit|von|für|auf|Vers|Verse|Sure|Suren|Lektion|Lektionen|Tag|Tage|Uhr|Seite|Weiter|Zurück|heute|gelernt|geübt)\b/.test(x))); assert.deepEqual(rest, []);
     await open(page, '#mehr'); await Promise.all([page.waitForNavigation(), page.locator('select', {hasText: 'Türkçe'}).selectOption('de')]); await page.waitForSelector('.about'); assert.equal(await text(page, '#heading'), 'Einstellungen'); assert.equal(await page.evaluate(async () => (await app()).suras[90].name), 'Asch-Schams');
   },

@@ -388,3 +388,25 @@ test('Türkisch: feste Texte, Muster und verschachtelte Texte', async () => {
     assert.ok(tr.every(text => text.trim()));
   }
 });
+test('Ziel „lernen und verstehen“: Schritte, Zähler und Zusammenführen', () => {
+  const section = {sura: suras[111], from: 1, to: 4};
+  const profile = state.profile;
+  state.profile = {t: 1};
+  assert.ok(!L.lessonSteps(section).some(step => step.type === 'bedeutung'));
+  state.profile = {t: 1, goal: 'verstehen'};
+  assert.equal(L.lessonSteps(section).filter(step => step.type === 'bedeutung').length, 4);
+  state.profile = profile;
+  const {goal, sense} = {goal: cleanState({profile: {t: 1, goal: 'verstehen'}}).profile.goal, sense: cleanState({sense: {'112:1': 2, '112:9': 1, '113:1': 7, x: 1}}).sense};
+  assert.equal(goal, 'verstehen');
+  assert.equal(cleanState({profile: {t: 1, goal: 'quatsch'}}).profile.goal, undefined);
+  assert.deepEqual(sense, {'112:1': 2});
+  const both = merge(cleanState({sense: {'112:1': 1, '112:2': 2}}), cleanState({sense: {'112:1': 2}}));
+  assert.deepEqual(both.sense, {'112:1': 2, '112:2': 2});
+  // Nur die Bedeutung geübt: Der Vers selbst bleibt, wie er war.
+  eraseAll();
+  const info = L.recordRun({results: {'112:1': [{ok: false, grade: 1, free: false, sense: true}], '112:2': [{ok: true, grade: 3, free: false, sense: true}]}, method: 'bedeutung'});
+  assert.deepEqual([info.verses.length, info.touched, info.answers, info.right], [0, 2, 2, 1]);
+  assert.deepEqual([Object.keys(state.verses).length, state.sense], [0, {'112:1': 1, '112:2': 2}]);
+  eraseAll();
+  assert.deepEqual(state.sense, {});
+});

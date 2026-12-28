@@ -127,6 +127,7 @@ const shapes = {
   mehr: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   reihenfolge: '<path d="M4 6h10M4 12h10M4 18h10M19 5v14m-3-3 3 3 3-3"/>',
   paare: '<rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/><path d="M10 12h4"/>',
+  bedeutung: '<path d="M9 17h6M10 20.5h4"/><path d="M9 17c0-2.2-3-3.6-3-7.2a6 6 0 0 1 12 0c0 3.6-3 5-3 7.2"/>',
   naechster: '<path d="M4 7h7M4 12h5M4 17h7M13 12h8m-3-3 3 3-3 3"/>',
   luecken: '<path d="M3 8h18M3 16h4M17 16h4"/><rect x="9" y="13" width="6" height="6" rx="1.5" stroke-dasharray="2 2"/>',
   bauen: '<rect x="3" y="4" width="8" height="5" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="3" y="12" width="5" height="5" rx="1.5"/><rect x="11" y="12" width="10" height="5" rx="1.5"/><path d="M3 21h18"/>',

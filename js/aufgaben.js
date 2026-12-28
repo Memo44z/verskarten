@@ -9,7 +9,7 @@ import {describe, onPlayer, play, stop} from './anhoeren.js';
 import {fillPage} from './buch.js';
 import {follow} from './mitlaufen.js';
 import {choiceKeys, praise, praiseThen, showStep, tell} from './buehne.js';
-import {partsOf} from './lernen.js';
+import {partsOf, wantsMeaning} from './lernen.js';
 import {arabicOf, inArabic, meaningOf, verseLang, verseText} from './texte.js';
 import {language} from './sprache.js';
 import {prefs, setPref} from './vorlieben.js';
@@ -25,6 +25,7 @@ export const methods = [
   {id: 'reihenfolge', stage: 0, name: 'Reihenfolge', info: 'Verskarten der Reihe nach antippen'},
   {id: 'paare', stage: 0, name: 'Paare', info: 'Versanfang und Versende verbinden'},
   {id: 'hoeren', stage: 0, name: 'Hören', info: 'Einen Vers am Klang erkennen, braucht Internet'},
+  {id: 'bedeutung', stage: 0, name: 'Bedeutung', info: 'Vers und Bedeutung einander zuordnen'},
   {id: 'naechster', stage: 1, name: 'Nächster Vers', info: 'Wissen, wie es weitergeht'},
   {id: 'luecken', stage: 1, name: 'Lückentext', info: 'Das fehlende Wort finden'},
   {id: 'bauen', stage: 1, name: 'Vers bauen', info: 'Wörter in die richtige Reihenfolge bringen'},
@@ -49,8 +50,9 @@ const inLanguage = (s, content, className = 'verse') => make('p', {class: classN
 const action = (label, onclick, {key, kind = '', disabled = false, drawing: shape} = {}) =>
   make('button', {class: 'action ' + kind, onclick, disabled, data: key ? {key} : {}}, shape && drawing(shape), label);
 // Antwortkarte mit Buchstaben für die Tastatur
-const choice = (i, s, content, onclick) => make('button', {class: 'card', onclick, data: {choice: choiceKeys[i]}},
-  make('b', {}, choiceKeys[i].toUpperCase()), make('span', verseLang(s), content));
+const choice = (i, s, content, onclick, lang = verseLang(s)) => make('button', {class: 'card', onclick, data: {choice: choiceKeys[i]}},
+  make('b', {}, choiceKeys[i].toUpperCase()), make('span', lang, content));
+const meaningLang = {lang: language, dir: 'ltr', translate: false};
 // Knopf zum Abspielen eines Verses, zeigt selbst an, was gerade passiert
 function listenButton(s, verse, label, options = {}) {
   const button = action(label, () => play(s, [verse], {once: true, ...options}), {kind: 'secondary listen', key: options.key || 'space', drawing: 'spielen'});
@@ -64,6 +66,12 @@ export function nearbyTexts(s, verse) {
   if (own.length >= 8) return own;
   const others = [suras[s.number], suras[s.number - 2]].filter(other => other && inArabic(other) === inArabic(s));
   return [...own, ...others.flatMap(other => other.verses.slice(0, 6).map((_, i) => verseText(other, i + 1)))];
+}
+// Genauso für die Bedeutungen
+function nearbyMeanings(s, verse) {
+  const own = s.verses.map((_, i) => i + 1).filter(v => v !== verse).sort((a, b) => Math.abs(a - verse) - Math.abs(b - verse)).map(v => meaningOf(s, v));
+  if (own.length >= 8) return own;
+  return [...own, ...[suras[s.number], suras[s.number - 2]].filter(Boolean).flatMap(other => other.verses.slice(0, 6).map((_, i) => meaningOf(other, i + 1)))].filter(Boolean);
 }
 // Nimmt drei falsche Antworten, die sich alle voneinander und von der richtigen unterscheiden.
 export function optionsFor(answer, candidates) {
@@ -106,6 +114,7 @@ function meet(step, done) {
   };
   const hear = listenButton(s, verse, 'Anhören');
   card.append(...hear);
+  if (wantsMeaning()) card.append(make('p', {class: 'links'}, make('a', {href: 'https://quran.com/' + s.number + ':' + verse + '/tafsirs/en-tafsir-maarif-ul-quran', target: '_blank', rel: 'noopener'}, 'Erklärung lesen (Quran.com, englisch)')));
   // Wer einmal auf Anhören tippt, bekommt die nächsten Verse von selbst vorgelesen.
   hear[0].addEventListener('click', () => { if (prefs.voice !== 'an') setPref('voice', 'an'); });
   showStep('Lerne den Vers kennen', card, hint, make('div', {class: 'stack'}, button,
@@ -145,6 +154,16 @@ export const questions = { // {lead, text, options, answer}
     const shown = words.slice(from, to).map((word, i) => i + from === gap ? '＿＿＿' : word).join(' ');
     return {answer, options: optionsFor(answer, pool), lead: s.name + ', Vers ' + verse, text: (from ? '… ' : '') + shown + (to < words.length ? ' …' : ''), task: 'Welches Wort fehlt?'};
   },
+  // Abwechselnd in beide Richtungen: vom Vers zur Bedeutung und von der Bedeutung zum Vers. Lange Texte werden gekürzt.
+  bedeutung(s, verse, turn = verse) {
+    if (turn % 2) {
+      const answer = startOf(meaningOf(s, verse), 16);
+      return {answer, options: optionsFor(answer, nearbyMeanings(s, verse).map(t => startOf(t, 16))), optionLang: meaningLang, lead: s.name + ', Vers ' + verse, text: startOf(verseText(s, verse), 16),
+        arabic: prefs.arabic === 'an' && !inArabic(s) && startOf(arabicOf(s, verse), 16), task: 'Was bedeutet dieser Vers?'};
+    }
+    const answer = startOf(verseText(s, verse), 8);
+    return {answer, options: optionsFor(answer, nearbyTexts(s, verse).map(t => startOf(t, 8))), textLang: meaningLang, lead: s.name, text: startOf(meaningOf(s, verse), 24), task: 'Welcher Vers bedeutet das?'};
+  },
   hoeren(s, verse) {
     const answer = startOf(verseText(s, verse), 8);
     return {answer, options: optionsFor(answer, nearbyTexts(s, verse).map(t => startOf(t, 8))), lead: s.name, text: '', task: 'Welchen Vers hörst du?', sound: true};
@@ -154,14 +173,16 @@ let heardBefore = false; // Ab dem zweiten Mal startet der Ton von selbst. Zuers
 function quiz(step, done) {
   const s = suraOf(step);
   const {verse} = step;
-  const question = questions[step.type](s, verse);
-  const box = make('div', {class: 'question'}, make('h2', {}, question.lead), question.text && inLanguage(s, question.text));
+  const sense = step.type === 'bedeutung' && Boolean(meaningOf(s, verse)); // Ohne die Übersetzung geht es mit dem nächsten Vers weiter.
+  const question = sense ? questions.bedeutung(s, verse, verse + (step.tries || 0)) : questions[step.type === 'bedeutung' ? 'naechster' : step.type](s, verse);
+  const box = make('div', {class: 'question'}, make('h2', {}, question.lead), question.arabic && make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, question.arabic),
+    question.text && make('p', {class: question.textLang ? 'sense' : 'verse', ...(question.textLang || verseLang(s))}, question.text));
   if (question.sound) {
     const hear = listenButton(s, verse, 'Vers abspielen', {secret: true});
     hear[0].addEventListener('click', () => { heardBefore = true; });
     box.append(...hear);
   }
-  const buttons = question.options.map((option, i) => choice(i, s, option, event => pick(option, event.currentTarget)));
+  const buttons = question.options.map((option, i) => choice(i, s, option, event => pick(option, event.currentTarget), question.optionLang));
   const pick = (option, button) => {
     const ok = option === question.answer;
     buttons.forEach((other, i) => {
@@ -169,12 +190,12 @@ function quiz(step, done) {
       if (question.options[i] === question.answer) other.classList.add('right');
     });
     stop();
-    const finish = () => done([{verse, ok, grade: ok ? 3 : 1}], {again: !ok, right: ok ? 1 : 0});
+    const finish = () => done([{verse, ok, grade: ok ? 3 : 1, sense}], {again: !ok, right: ok ? 1 : 0});
     if (ok) return praiseThen(finish);
     button.classList.add('wrong');
     tell('Noch nicht. Die richtige Antwort hat ein ✓. Die Frage kommt am Ende noch einmal.', 'bad', finish);
   };
-  showStep(question.task, box, make('div', {class: 'options'}, ...buttons));
+  showStep(question.task, box, make('div', {class: 'options' + (question.optionLang ? ' sense' : '')}, ...buttons));
   if (question.sound && heardBefore) play(s, [verse], {once: true, secret: true});
 }
 
@@ -407,6 +428,6 @@ function whole(step, done) {
 }
 
 export const tasks = {
-  kennen: meet, luecken: quiz, naechster: quiz, hoeren: quiz, bauen: build,
+  kennen: meet, bedeutung: quiz, luecken: quiz, naechster: quiz, hoeren: quiz, bauen: build,
   buch: fillPage, reihenfolge: sort, paare: pairs, aufsagen: recite, ganze: whole, weiter: whole,
 };
