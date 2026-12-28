@@ -87,6 +87,13 @@ export function endOf(text, most) {
 }
 export const rangeText = verses => verses.length === 1 ? 'Vers ' + verses[0] : 'Verse ' + verses[0] + '–' + verses[verses.length - 1];
 
+// Holt etwas ins Bild, wenn es zwischen upper und lower nicht ganz zu sehen ist. Es kommt dann ins obere Drittel.
+export function bring(node, upper, lower) {
+  const {top, bottom} = node.getBoundingClientRect();
+  if (top >= upper && bottom <= lower) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({top: top - upper - Math.max(8, (lower - upper - (bottom - top)) / 3), behavior: calm ? 'auto' : 'smooth'});
+}
 // Holt eine Datei der App, zum Beispiel texte/112.json. Klappt das nicht, kommt ein leeres Objekt zurück.
 export async function loadJson(file) {
   try {

@@ -44,3 +44,15 @@ test('Adressen: alte Lesezeichen funktionieren weiter', () => {
   }
   assert.equal(translateOld('#foo'), '');
 });
+test('Adressen: Lückentext im Buch', () => {
+  const list = readAddress('#lernen/luecken/buch');
+  assert.ok(list.book && !isExercise(list));
+  assert.equal(pageAbove('#lernen/luecken/buch'), '#lernen/methoden');
+  const juz = readAddress('#lernen/luecken/buch/juz-30/112');
+  assert.deepEqual([juz.book, juz.juz, juz.sura.number, juz.suraPath], [true, 30, 112, '#lernen/luecken/buch/juz-30/112']);
+  assert.ok(isExercise(readAddress('#lernen/luecken/buch/112/1-4')));
+  const leaf = readAddress('#lernen/luecken/buch/seite-604');
+  assert.ok(leaf.leaf === 604 && isExercise(leaf));
+  assert.equal(pageAbove('#lernen/luecken/buch/seite-604'), '#lernen/luecken/buch');
+  for (const hash of ['#lernen/luecken/buch/seite-0', '#lernen/luecken/buch/seite-605', '#lernen/luecken/buch/seite-6/1', '#lernen/paare/buch']) assert.equal(readAddress(hash), null, hash);
+});

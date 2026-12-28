@@ -16,6 +16,17 @@ export async function loadTexts(...suras) {
 export const arabicOf = (s, verse) => { const texts = loaded.get(s.number); return texts ? texts.ar[verse - 1] : ''; };
 export const meaningOf = (s, verse) => { const texts = loaded.get(s.number); return texts && texts.de ? texts.de[verse - 1] : ''; };
 
+// UMSCHRIFT WORT FÜR WORT: In der Umschrift wachsen Wörter zusammen, „huwallāhu“ sind auf Arabisch zwei. Darum steht in
+// zeiten/umschrift/ für jeden Vers, bei welchem Buchstaben die arabischen Wörter beginnen.
+const starts = new Map();
+export async function loadStarts(...suras) {
+  await Promise.all(suras.filter(s => !starts.has(s.number)).map(async s => {
+    const list = await loadJson('zeiten/umschrift/' + String(s.number).padStart(3, '0') + '.json');
+    if (Array.isArray(list)) starts.set(s.number, list);
+  }));
+}
+export const startsOf = (s, verse) => starts.has(s.number) ? starts.get(s.number)[verse - 1].split(' ').map(Number) : [];
+
 // Der Text für die Übungen: Umschrift oder arabische Schrift, je nach Einstellung
 export const inArabic = s => prefs.script === 'arabisch' && loaded.has(s.number);
 export const verseText = (s, verse) => inArabic(s) ? arabicOf(s, verse) : s.verses[verse - 1];

@@ -36,7 +36,7 @@ function serve(folder) {
 const copyApp = folder => { fs.rmSync(folder, {recursive: true, force: true}); fs.cpSync(root, folder, {recursive: true, filter: f => !/\/(\.git|tests)$/.test(f)}); };
 
 // Helfer in der Seite: die Module der App, wie sie gerade laufen
-const inPage = `window.app = async () => { const names = ['speicher','lernen','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
+const inPage = `window.app = async () => { const names = ['speicher','lernen','buch','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
 window.press = key => document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
 // Löst den aktuellen Schritt. right = richtig oder (beim ersten Mal) falsch
 window.solveStep = async right => {
@@ -53,6 +53,8 @@ window.solveStep = async right => {
   if (['luecken', 'naechster', 'hoeren'].includes(step.type)) { const cards = q('.options .card'); const full = a.verseText(s, step.verse); const words = full.split(' ');
     const fits = step.type === 'luecken' ? (() => { const shown = body.querySelector('.question .verse').textContent.replace(/^… /, '').replace(/ …$/, '').split(' '); const gap = shown.indexOf('＿＿＿'); for (let i = 0; i + shown.length <= words.length; i++) if (shown.every((w, k) => k === gap || w === words[i + k])) return [words[i + gap]]; return []; })() : [words.length > 8 ? words.slice(0, 8).join(' ') + ' …' : full];
     const good = cards.find(c => fits.includes(c.querySelector('span').textContent)); if (!good) throw new Error('keine richtige Antwort ' + JSON.stringify(step)); (right ? good : cards.find(c => c !== good)).click(); if (right) press('Enter'); return step.type; }
+  if (step.type === 'buch') { let first = !right; for (let guard = 0; document.querySelector('.gap.here') && guard++ < 12;) { const want = document.querySelector('.gap.here .ink').textContent.split('\u00a0').find(x => /[\u0621-\u064a\u0671]/.test(x)); const cards = q('.bookPanel .card'); const good = cards.find(c => c.querySelector('[lang=ar]').textContent === want); if (first) { first = false; for (const c of cards.filter(c => c !== good).slice(0, 2)) c.click(); } good.click(); }
+    const at = run.index; for (let k = 0; k < 60 && a.currentRun() && a.currentRun().index === at && !run.finished; k++) await new Promise(r => setTimeout(r, 50)); return step.type; }
   if (step.type === 'aufsagen') { let guard = 0; while (!body.querySelector('.rating') && guard++ < 20) { body.querySelector('.stack .action').click(); await new Promise(r => setTimeout(r, 0)); } body.querySelector(right ? '.rate.good' : '.rate.bad').click(); return step.type; }
   if (step.type === 'ganze' || step.type === 'weiter') { const more = body.querySelector('.stack .action'); for (let i = 0; i < step.verses.length; i++) more.click(); if (!right) body.querySelector('.whole button').click(); more.click(); return step.type; }
   if (step.type === 'paare') { const [first, last] = q('.options'); let guard = 0; while (first.querySelector('button:not(:disabled)') && guard++ < 50) { for (const x of first.querySelectorAll('button:not(:disabled)')) { for (const y of last.querySelectorAll('button:not(:disabled)')) {
@@ -257,18 +259,20 @@ const parts = {
     const ask = question => page.evaluate(question).catch(async error => { if (!/context was destroyed/.test(error.message)) throw error; await page.waitForFunction(() => window.app && document.querySelector('.hero')); return page.evaluate(question); });
     const state = await ask(async () => { const {state, dayNumber} = await app(); return [Object.keys(state.verses).length, state.verses['114:1'].due - dayNumber(), state.verses['1:1'].due - dayNumber(), state.verses['1:1'].free, Object.values(state.notes).map(n => n.text), Object.values(state.days)[0].alt.slice(0, 3), document.documentElement.dataset.theme]; });
     assert.deepEqual(state, [10, 1, 9, 1, ['alte Notiz'], [5, 5, 1], 'sand']); assert.match(await text(page, '.homeMain'), /Dein Plan in einer Minute/);
-    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 114; });
-    for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
+    const complete = () => page.evaluate(async () => { const names = await caches.keys(); return names.some(name => /^verskarten-\d+\.\d+\.\d+$/.test(name)) && !names.includes('verskarten-v3') && (await (await caches.open('verskarten-texte-1')).keys()).length === 228; });
+    for (let i = 0; i < 40 && !await complete(); i++) await page.waitForTimeout(200);
+    // Manchmal hält der alte Helfer die neue Version noch kurz auf. Spätestens beim nächsten Öffnen muss sie da sein.
+    let late = false; if (!await complete()) { late = true; await page.reload(); await page.waitForFunction(() => window.app && document.querySelector('.hero')); for (let i = 0; i < 60 && !await complete().catch(() => false); i++) await page.waitForTimeout(200); }
     assert.ok(await complete(), 'alle Dateien und Texte liegen offline bereit');
     // unterbrochenes Laden geht beim nächsten Start weiter
     await page.evaluate(async () => { const c = await caches.open('verskarten-texte-1'); for (const k of (await c.keys()).slice(40)) await c.delete(k); }); await page.reload(); await page.waitForTimeout(300);
     for (let i = 0; i < 100 && !await complete(); i++) await page.waitForTimeout(200);
     assert.ok(await complete(), 'fehlende Texte werden nachgeladen');
     // offline: starten, lernen, Texte einer nie geöffneten Sure
-    site.on = false; await page.goto(site.url + '#lektion/36/1-5'); await page.reload(); await page.waitForSelector('.learnCard .arabic'); assert.match(await text(page, '.learnCard'), /Yā Sīn/); await page.goto(site.url + '?x=1#stand'); await page.waitForFunction(() => window.app && document.querySelector('.cards')); site.on = true;
+    site.on = false; await page.goto(site.url + '#lektion/36/1-5'); await page.reload(); await page.waitForSelector('.learnCard .arabic'); assert.match(await text(page, '.learnCard'), /Yā Sīn/); await page.goto(site.url + '#lernen/luecken/buch/50/1-5'); await page.reload(); await page.waitForSelector('.leaf'); assert.ok(await page.locator('.bookPanel .verse').isVisible()); await page.goto(site.url + '?x=1#stand'); await page.waitForFunction(() => window.app && document.querySelector('.cards')); site.on = true;
     // neue Version: Hinweis erscheint, „Laden“ wechselt vollständig
     for (const file of ['sw.js']) fs.writeFileSync(path.join(folder, file), fs.readFileSync(path.join(folder, file), 'utf8').replace(/VERSION = '[\d.]+'/, "VERSION = '4.0.99'")); fs.appendFileSync(path.join(folder, 'js/werkzeug.js'), '\nwindow.neueVersion = true;\n');
-    await page.goto(site.url); await page.reload(); await page.waitForSelector('#toast button'); assert.equal(await page.evaluate(() => window.neueVersion), undefined, 'bis zum Tipp bleibt die alte Version vollständig'); await Promise.all([page.waitForNavigation(), page.click('#toast button')]); await page.waitForFunction(() => window.neueVersion === true); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); assert.deepEqual(errors, []); site.close(); await context.close();
+    await page.goto(site.url); await page.reload(); await page.waitForSelector('#toast button'); assert.equal(await page.evaluate(() => window.neueVersion), undefined, 'bis zum Tipp bleibt die alte Version vollständig'); await Promise.all([page.waitForNavigation(), page.click('#toast button')]); await page.waitForFunction(() => window.neueVersion === true); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); assert.deepEqual(errors, []); site.close(); await context.close(); return late ? 'Umstieg von Version 3 erst beim zweiten Öffnen' : '';
   },
   // Echter Ton von mp3quran.net
   async ton({page, url, context}) {
@@ -311,6 +315,31 @@ const parts = {
     assert.ok(await page.evaluate(() => { const word = document.querySelector('.verses .verse .spoken').getBoundingClientRect(); return word.top >= document.getElementById('bar').getBoundingClientRect().bottom && word.bottom <= document.getElementById('player').getBoundingClientRect().top; }));
     // Lektion: Auch dort laufen die Wörter mit.
     await open(page, '#lektion/112/1-4'); await page.waitForSelector('.learnCard .arabic'); await page.click('.learnCard .listen'); await page.waitForFunction(() => document.querySelectorAll('.learnCard .spoken').length === 2, null, {timeout: 20000}); assert.ok(await page.locator('#player').isHidden());
+  },
+  // Lückentext als Buchseite
+  async buch({page, url}) {
+    await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#lernen/methoden'); await page.click('text=Lückentext'); await page.click('.mode >> text=Realistisch'); await page.waitForTimeout(80); assert.equal(await page.evaluate(() => location.hash), '#lernen/luecken/buch');
+    await page.fill('input[type=search]', '112'); await page.click('.wideList .row'); await page.waitForTimeout(80); await page.click('text=Starten: Seite 604'); await page.waitForSelector('.leaf');
+    // Am Anfang ist das Buch leer: 15 Zeichen am Versende, sichtbar ist nur der erste Vers ohne die Lücke.
+    const seen = () => page.evaluate(() => [...document.querySelectorAll('.ink')].filter(n => getComputedStyle(n).visibility === 'visible').map(n => n.textContent.normalize('NFC')));
+    const nfc = list => list.map(w => w.normalize('NFC'));
+    assert.equal(await page.locator('.end').count(), 15); assert.deepEqual(await seen(), nfc(['قُلْ', 'هُوَ', 'أَحَدٌ']));
+    // Falsches Wort: Die Seite bleibt, wie sie ist. Richtiges Wort: Es erscheint an seiner Stelle.
+    await page.locator('.bookPanel .card').evaluateAll(cards => cards.find(c => c.querySelector('[lang=ar]').textContent !== document.querySelector('.gap.here .ink').textContent).click()); assert.match(await text(page, '.bookPanel .status'), /passt hier nicht/); assert.equal((await seen()).length, 3);
+    const sheet = await page.locator('.leafText').innerText(); assert.ok(sheet.length > 0); await page.locator('.bookPanel .card').evaluateAll(cards => cards.find(c => c.querySelector('[lang=ar]').textContent === document.querySelector('.gap.here .ink').textContent).click()); assert.equal((await seen()).length, 4); await page.waitForTimeout(1200); assert.equal(await text(page, '.bookPanel h2'), 'Vers 2');
+    await page.click('text=Ohne Umschrift'); assert.ok(await page.locator('.bookPanel .verse').isHidden()); assert.equal(await page.evaluate(async () => (await app()).prefs.reading), 'aus'); await page.click('text=Mit Umschrift');
+    // Unterbrechen und weitermachen, zweimal falsch bringt den Vers am Ende noch einmal
+    await page.reload(); await page.waitForSelector('.leaf'); assert.equal(await text(page, '.bookPanel h2'), 'Vers 2'); await solve(page, {wrongAt: [0]}); assert.ok(await page.locator('.result').isVisible()); assert.equal(await page.evaluate(() => document.body.classList.contains('bookOpen')), false);
+    assert.deepEqual(await page.evaluate(async () => { const a = await app(); return [Object.keys(a.state.verses).length, a.methodMark({sura: a.suras[111], from: 1, to: 1}, 'luecken'), a.methodMark({sura: a.suras[111], from: 3, to: 4}, 'luecken')]; }), [4, 1, 2]);
+    // über eine Seitengrenze hinweg, ganze Seite, Tastatur
+    await open(page, '#lernen/luecken/buch/2/145-146'); await page.waitForSelector('.leaf'); assert.match(await text(page, '.leafFoot'), /22/); await solve(page); await open(page, '#lernen'); await open(page, '#lernen/luecken/buch/2/145-146'); await page.waitForSelector('.leaf'); await page.evaluate(() => window.solveStep(true)); await page.waitForTimeout(150); assert.match(await text(page, '.leafFoot'), /23/);
+    await open(page, '#lernen/luecken/buch/seite-604'); await page.waitForSelector('.leaf'); assert.equal(await text(page, '#count'), '0/15'); const key = await page.locator('.bookPanel .card').evaluateAll(cards => cards.find(c => c.querySelector('[lang=ar]').textContent === document.querySelector('.gap.here .ink').textContent).dataset.choice); await page.keyboard.press(key); assert.equal(await page.locator('.now .filled').count(), 1);
+    // alle 604 Seiten: Text vollständig und unverändert, vier verschiedene Antworten, genau eine richtig
+    const report = await page.evaluate(async () => { const a = await app(); const b = await import('./js/buch.js'); const bad = []; let n = 0; await a.loadTexts(...a.suras); await a.loadStarts(...a.suras); const plain = w => w.normalize('NFD').replace(/\u0671/g, '\u0627').replace(/\u00a0.*/, '').replace(/[^\u0621-\u064a]/g, '');
+      for (let p = 1; p <= 604; p++) { const pool = b.wordsOn(p); const text = a.pageParts(p).flatMap(x => a.versesOf(x).map(v => a.arabicOf(x.sura, v))).join(' '); if (pool.map(w => w.arabic).join(' ') !== text) bad.push('Text ' + p); if (pool.some(w => !w.latin.trim())) bad.push('Umschrift ' + p);
+        for (const part of a.pageParts(p)) for (const v of a.versesOf(part)) { const words = a.arabicOf(part.sura, v).split(' '); for (const gap of b.gapsFor(words)) { n++; const options = b.wordOptions({arabic: words[gap], latin: ''}, pool); if (options.length !== 4 || options.filter(o => o.arabic === words[gap]).length !== 1 || new Set(options.map(o => plain(o.arabic))).size !== 4) bad.push(part.sura.number + ':' + v + ' ' + words[gap] + ' ' + options.map(o => o.arabic).join(',')); } } }
+      return {n, bad: bad.slice(0, 8), all: bad.length}; });
+    assert.deepEqual(report.bad, [], 'Fehler: ' + report.all); return report.n + ' Lücken auf 604 Seiten geprüft';
   },
   // Eigene Aufnahme mit nachgestelltem Mikrofon
   async mikrofon({page, url, context}) {

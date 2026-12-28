@@ -8,6 +8,8 @@ import {groupOf, nextStrength, pauseFor, review, strengthFor} from '../js/gedaec
 import {cleanState, eraseAll, exportText, fromOldVersion, importText, markOf, merge, pack, state, takeIn, withMark} from '../js/speicher.js';
 import * as L from '../js/lernen.js';
 import * as P from '../js/plan.js';
+import {pageStarts} from '../daten/seiten.js';
+import {gapsFor, wordOptions} from '../js/buch.js';
 import {dayNumber} from '../js/werkzeug.js';
 
 const today = dayNumber();
@@ -315,4 +317,33 @@ test('Mitlaufen: Zeiten lesen und jedes arabische Wort in der Umschrift finden',
     assert.ok(list.every(([, start, end], i) => end > start && (i === 0 || start >= list[i - 1][2] - 0.001)), id + ' ' + s.number);
   }
   assert.ok(unknown < 150, unknown + ' Verse ohne Wortzeiten');
+});
+
+test('Buchseiten: Jeder Vers steht auf genau einer der 604 Seiten', () => {
+  assert.equal(pageStarts.length, 604);
+  const seen = new Set();
+  for (let page = 1; page <= 604; page++) for (const part of L.pageParts(page)) for (const verse of L.versesOf(part)) {
+    const key = part.sura.number + ':' + verse;
+    assert.ok(!seen.has(key), key);
+    seen.add(key);
+    assert.equal(L.pageOf([part.sura.number, verse]), page);
+  }
+  assert.equal(seen.size, 6236);
+  assert.deepEqual(L.pageParts(604).map(p => [p.sura.number, p.from, p.to]), [[112, 1, 4], [113, 1, 5], [114, 1, 6]]);
+  assert.deepEqual([L.pageOf([2, 255]), L.juzOfPage(42), L.juzOfPage(604), L.leavesOf(suras[1]).length], [42, 3, 30, 48]);
+  assert.deepEqual(L.leavesOf(suras[1], 142, 160).map(x => [x.page, x.from, x.to]), [[22, 142, 145], [23, 146, 153], [24, 154, 160]]);
+  const steps = L.bookSteps(L.pageParts(604));
+  assert.equal(steps.length, 15);
+  assert.deepEqual(steps[4], {type: 'buch', sura: 113, verse: 1, first: [112, 1], last: [114, 6]});
+});
+test('Lückentext im Buch: Zahl der Lücken und Antworten', () => {
+  const words = 'قُلْ هُوَ ٱللَّهُ أَحَدٌ'.split(' ');
+  assert.deepEqual(gapsFor(words), [2]); // das einzige Wort mit mehr als drei Buchstaben
+  assert.equal(gapsFor(Array(20).fill('ٱلْعَٰلَمِينَ')).length, 3);
+  assert.equal(gapsFor(Array(128).fill('ٱلْعَٰلَمِينَ')).length, 6);
+  const word = arabic => ({arabic, latin: ''});
+  const options = wordOptions(word('رَبِّ'), ['رَبَّ', 'مِن', 'مَا', 'ٱلْفَلَقِ', 'شَرِّ', 'وَ'].map(word)).map(o => o.arabic);
+  assert.deepEqual([...options].sort(), ['رَبِّ', 'مِن', 'مَا', 'شَرِّ', 'ٱلْفَلَقِ'].filter(w => options.includes(w)).sort());
+  assert.equal(options.length, 4);
+  assert.ok(options.includes('رَبِّ') && !options.includes('رَبَّ'), 'nicht zweimal dieselben Buchstaben');
 });

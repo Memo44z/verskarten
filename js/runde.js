@@ -5,13 +5,13 @@ import {dropRecording} from './aufnahme.js';
 import {methodById, methodSteps, methods, tasks} from './aufgaben.js';
 import {clearStage, setChain, showStep, star} from './buehne.js';
 import {groupOf, groups} from './gedaechtnis.js';
-import {dayTotals, dueVerses, examSteps, hardVerses, isLearned, lessonSteps, recordRun, reviewSteps, sectionTitle, sectionsOf, streak, suras, versesOf} from './lernen.js';
+import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sectionTitle, sectionsOf, streak, suras, versesOf} from './lernen.js';
 import {describeTask, isDone, mainTasks, nextTask, report, reviewSize, todaysPlan} from './plan.js';
 import {saveState, savingWorks, state} from './speicher.js';
 import {loadTexts} from './texte.js';
 import {prefs, setPref} from './vorlieben.js';
 import {dayNumber, drawing, element, isCount, make, percent, readStore, timeText, whenText, writeStore} from './werkzeug.js';
-import {listenPath, methodPath} from './wege.js';
+import {bookPath, leafPath, listenPath, methodPath} from './wege.js';
 
 const runKey = 'verskarten.runde'; // die angefangene Runde, falls du mittendrin unterbrochen wirst
 let run = null; // {hash, kind, method, title, steps, index, total, done, results, time, chain, best …}
@@ -31,6 +31,8 @@ function planRun(way) {
     return {kind: 'schwer', title: 'Schwierige Verse', steps: list.flatMap(({sura: s, verse}) => [{type: 'luecken', sura: s.number, verse}, {type: 'aufsagen', sura: s.number, verse}])};
   }
   if (way.page === 'pruefung') return {kind: 'pruefung', title: 'Prüfung', steps: examSteps()};
+  if (way.leaf) return {kind: 'methode', method: way.method.id, title: 'Seite ' + way.leaf, steps: bookSteps(pageParts(way.leaf))};
+  if (way.book) return {kind: 'methode', method: way.method.id, title: way.section.sura.name + ' · ' + sectionTitle(way.section), steps: bookSteps([way.section])};
   const {method, section} = way;
   return {kind: 'methode', method: method.id, title: method.name + ' · ' + section.sura.name + ' · ' + (method.id === 'ganze' && section.from === 1 ? 'von Anfang an' : sectionTitle(section)), steps: methodSteps(method.id, section.sura, versesOf(section))};
 }
@@ -193,15 +195,18 @@ function showResult(info, finished, {firstToday, planComplete}) {
   }
 }
 function methodButtons(add, hash, method, share) {
+  const [, leaf] = /\/seite-(\d+)$/.exec(hash) || [];
+  if (leaf && leaf < pageCount && share >= 0.6) add('Weiter: Seite ' + (Number(leaf) + 1), leafPath(Number(leaf) + 1));
   const [, number, from, to] = /\/(\d+)\/(\d+)-(\d+)$/.exec(hash) || [];
   const s = suras[number - 1];
   if (!s) return;
-  const sections = sectionsOf(s);
+  const book = /\/buch\//.test(hash);
+  const sections = book ? leavesOf(s) : sectionsOf(s);
   const at = sections.findIndex(x => x.from === Number(from) && x.to === Number(to));
   const following = method !== 'ganze' && sections[at + 1];
-  if (following && share >= 0.6) add('Weiter: ' + sectionTitle(following), methodPath(method, following));
+  if (following && share >= 0.6) add('Weiter: ' + sectionTitle(following), book ? bookPath(following) : methodPath(method, following));
   const harder = methods[methods.indexOf(methodById(method)) + 1];
-  if (harder && at >= 0 && share >= 0.6) add('Danach: ' + harder.name, methodPath(harder.id, harder.id === 'ganze' ? {sura: s, from: Number(from), to: s.verses.length} : sections[at]));
+  if (harder && at >= 0 && share >= 0.6 && !book) add('Danach: ' + harder.name, methodPath(harder.id, harder.id === 'ganze' ? {sura: s, from: Number(from), to: s.verses.length} : sections[at]));
 }
 // Ein Link, der die fertige Übung ersetzt. So startet „Zurück“ sie nicht noch einmal.
 const leaveLink = (href, label) => make('a', {href, onclick: event => { event.preventDefault(); go(href, true); }}, label);

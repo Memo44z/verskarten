@@ -12,7 +12,7 @@ import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
 
-export const version = '4.3';
+export const version = '4.4';
 const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
@@ -71,6 +71,7 @@ export function morePage(way, go) {
       make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft.'),
       make('li', {}, make('b', {}, 'Rezitationen: '), make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), '.'),
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, Version 3.8, ausgewählt, an einigen Stellen berichtigt und gekürzt (CC BY 4.0).'),
+      make('li', {}, make('b', {}, 'Buchseiten: '), 'Seiteneinteilung und arabische Surennamen aus den ', make('a', {href: 'https://tanzil.net/docs/quran_metadata'}, 'Tanzil-Metadaten'), ' 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Rahmen und Gestaltung sind eigene Arbeit.'),
       make('li', {}, make('b', {}, 'Schriften: '), 'Gentium Book Plus und Amiri Quran (SIL Open Font License).'))),
     fold('Alles löschen', make('p', {}, 'Löscht deinen Lernstand und alle Notizen auf diesem Gerät, und beim nächsten Abgleich auch auf den verbundenen. Speichere vorher eine Sicherung.'),
       make('button', {class: 'action danger', onclick: () => {

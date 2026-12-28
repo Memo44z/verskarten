@@ -2,6 +2,7 @@
 // Hier wird nur gerechnet, nichts angezeigt.
 import {suras, juzStarts} from '../daten/suren.js';
 import {courses} from '../daten/kurse.js';
+import {pageStarts} from '../daten/seiten.js';
 import {chance, groupOf, longestPause, review, usualTarget} from './gedaechtnis.js';
 import {device, markOf, markOrder, seconds, state, withMark} from './speicher.js';
 import {dayNumber, sum} from './werkzeug.js';
@@ -35,10 +36,11 @@ export function sectionsOf(s, from = 1, to = s.verses.length) {
 export const versesOf = ({from, to}) => Array.from({length: to - from + 1}, (_, i) => from + i);
 export const sectionTitle = ({from, to}) => from === to ? 'Vers ' + from : 'Verse ' + from + '–' + to;
 
-// Ein Juz besteht aus Teilen: {sura, from, to}. Er endet dort, wo der nächste beginnt.
-export function juzParts(juz) {
-  const [firstSura, firstVerse] = juzStarts[juz - 1];
-  const [nextSura, nextVerse] = juzStarts[juz] || [suras.length + 1, 1];
+// Ein Juz und eine Buchseite bestehen aus Teilen: {sura, from, to}. Sie enden dort, wo der oder die nächste beginnt.
+const theEnd = [suras.length + 1, 1];
+export const juzParts = juz => partsBetween(juzStarts[juz - 1], juzStarts[juz] || theEnd);
+export const pageParts = page => partsBetween(pageStarts[page - 1], pageStarts[page] || theEnd);
+function partsBetween([firstSura, firstVerse], [nextSura, nextVerse]) {
   const parts = [];
   for (const s of suras) {
     if (s.number < firstSura || s.number > nextSura) continue;
@@ -47,6 +49,21 @@ export function juzParts(juz) {
     if (from <= to) parts.push({sura: s, from, to});
   }
   return parts;
+}
+
+// BUCHSEITEN: Auf welcher der 604 Seiten steht ein Vers, und zu welchem Juz gehört die Seite?
+export const isBefore = ([sura, verse], [otherSura, otherVerse]) => sura < otherSura || (sura === otherSura && verse < otherVerse);
+export const pageOf = place => pageStarts.filter(start => !isBefore(place, start)).length;
+export const juzOfPage = page => juzStarts.filter(start => !isBefore(pageStarts[page - 1], start)).length;
+export const pageCount = pageStarts.length;
+// Teilt eine Sure nach Buchseiten auf, so wie sectionsOf sie in Abschnitte teilt.
+export function leavesOf(s, from = 1, to = s.verses.length) {
+  const leaves = [];
+  for (let page = pageOf([s.number, from]); page <= pageOf([s.number, to]); page++) {
+    const part = pageParts(page).find(p => p.sura === s);
+    leaves.push({sura: s, from: Math.max(from, part.from), to: Math.min(to, part.to), page});
+  }
+  return leaves;
 }
 
 // 2. STAND EINES VERSES, EINES ABSCHNITTS, EINER SURE
@@ -139,6 +156,11 @@ export function lessonSteps({sura: s, from, to}) {
   if (verses.length > 2) steps.push({type: 'reihenfolge', sura: s.number, verses});
   for (const verse of verses) add('aufsagen', verse);
   return steps;
+}
+// Lückentext im Buch: Vers für Vers. Jeder Schritt weiß, wo die Übung beginnt und endet, damit die Seite stimmt.
+export function bookSteps(parts) {
+  const places = parts.flatMap(part => versesOf(part).map(verse => [part.sura.number, verse]));
+  return places.map(([sura, verse]) => ({type: 'buch', sura, verse, first: places[0], last: places[places.length - 1]}));
 }
 // Für jeden fälligen Vers eine passende Aufgabe: Junge Verse abwechselnd, ältere nur noch aus dem Kopf.
 export function reviewSteps(list) {

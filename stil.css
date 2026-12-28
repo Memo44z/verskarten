@@ -272,6 +272,54 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:7px}
 .word:active:not(:disabled){transform:translateY(3px);box-shadow:none}
 .word:disabled{opacity:.35;box-shadow:none;cursor:default}
 .word.no{border-color:var(--wrong-line);background:var(--wrong)}
+/* LÜCKENTEXT IM BUCH: eigene Gestaltung einer Buchseite. --f ist die Schriftgröße, --row die Höhe einer Zeile. */
+.mode{margin-bottom:6px}
+.below{margin:22px 0 10px}
+.mode .switch{margin-bottom:6px}
+.mode .note{margin-bottom:14px}
+.bookOpen #stageTask{font-size:1.2rem;margin-bottom:10px}
+.leaf{--paper:#fbf5e4;--rule:#8a6a2a24;--gild:#b98a2f;--sign:#86611a;--print:#1d1a12;--f:1.28rem;--row:2.15;position:relative;padding:12px;border-radius:5px;background:var(--paper);color:var(--print)}
+[data-theme=nacht] .leaf{--paper:#1b211c;--rule:#d9b56a1f;--gild:#b08a42;--sign:#c39c52;--print:#ece6d6}
+@media (prefers-color-scheme:dark){[data-theme=auto] .leaf{--paper:#1b211c;--rule:#d9b56a1f;--gild:#b08a42;--sign:#c39c52;--print:#ece6d6}}
+/* Der Buchrücken liegt bei ungeraden Seiten links, außen sieht man die Seiten darunter. */
+.leaf.odd{background:linear-gradient(90deg,#0000002e,#0000000a 5%,transparent 13%) var(--paper);box-shadow:2px 1px 0 var(--gild),4px 2px 0 var(--paper),5px 2px 0 var(--gild),0 10px 26px #00000026}
+.leaf.even{background:linear-gradient(270deg,#0000002e,#0000000a 5%,transparent 13%) var(--paper);box-shadow:-2px 1px 0 var(--gild),-4px 2px 0 var(--paper),-5px 2px 0 var(--gild),0 10px 26px #00000026}
+.frame{position:relative;padding:8px 14px 6px;border:2px solid var(--gild);outline:1px solid var(--gild);outline-offset:3px}
+.frame>.star{--rim:var(--gild);--fill:var(--paper);position:absolute;width:20px;height:20px}
+.frame>.star:nth-child(1){left:-11px;top:-11px}
+.frame>.star:nth-child(2){right:-11px;top:-11px}
+.frame>.star:nth-child(3){left:-11px;bottom:-11px}
+.frame>.star:nth-child(4){right:-11px;bottom:-11px}
+.leafHead{display:flex;justify-content:space-between;gap:12px;padding-bottom:2px;border-bottom:1px solid var(--gild);font:.95rem/1.9 var(--arabic)}
+.leafText{padding-top:6px;font:400 var(--f)/var(--row) var(--arabic)}
+.flow{text-align:justify;text-align-last:center;background:linear-gradient(to top,var(--rule) 1px,transparent 1px) 0 0/100% calc(var(--f)*var(--row))}
+.banner{margin:8px 0 4px;padding:0 10px;border:1px solid var(--gild);outline:1px solid var(--gild);outline-offset:2px;border-radius:999px;background:color-mix(in srgb,var(--gild) 16%,var(--paper));text-align:center;font-size:1.1rem;line-height:1.95}
+.leafBasmala{text-align:center}
+.end{color:var(--sign)}
+.ink{opacity:0;visibility:hidden}
+.open .ink{opacity:1;visibility:visible}
+.slot{border-radius:7px}
+.gap{background:color-mix(in srgb,var(--gild) 13%,transparent);box-shadow:inset 0 -2px color-mix(in srgb,var(--gild) 55%,transparent)}
+.gap.here{background:color-mix(in srgb,var(--gild) 32%,transparent);box-shadow:inset 0 -3px var(--gild)}
+.open .gap .ink{opacity:0;visibility:hidden}
+.now .filled{background:color-mix(in srgb,var(--gild) 18%,transparent)}
+.leafFoot{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:4px;border-top:1px solid var(--gild);font:1.1rem/1.8 var(--arabic)}
+.leafFoot small{font:.8rem/1 system-ui,sans-serif}
+.bookPanel{position:sticky;bottom:0;z-index:3;margin:16px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px #0000001f}
+.panelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.bookPanel h2{margin:0}
+.panelHead .quiet{min-height:36px;padding:4px 0 4px 10px;font-size:.92rem}
+.bookPanel .verse{margin:0 0 10px;font-size:1.15rem;line-height:1.45}
+.bookPanel .options{grid-template-columns:1fr 1fr;gap:9px}
+.bookPanel .card{min-height:52px;padding:4px 10px;gap:8px;border-radius:15px}
+.bookPanel .card>b{min-width:30px;padding:2px 4px;font-size:.9rem}
+.bookPanel .card [lang=ar]{display:block;font:1.35rem/1.75 var(--arabic);text-align:center}
+.bookPanel .card small{display:none;color:var(--muted);font:1rem/1.2 var(--serif);text-align:center}
+.withReading .card small{display:block;padding-bottom:3px}
+.bookPanel .status{margin-top:6px}
+.hole{color:var(--muted);letter-spacing:-.12em}
+.hole.here{color:var(--gold);font-weight:700}
+.bookOpen.exercise #page{padding-bottom:0}
 .pairOfButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:11px}
 .recording{border-color:var(--wrong-line);color:var(--wrong-line)}
 .rating{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
@@ -473,6 +521,10 @@ dialog::backdrop{background:#0009}
   #toast{bottom:28px}
   .withPlayer #toast{bottom:104px}
   .exercise #page{padding-top:26px}
+  .bookOpen.exercise #page{max-width:1060px;padding-bottom:40px}
+  .desk{display:grid;grid-template-columns:minmax(0,560px) minmax(320px,420px);gap:44px;justify-content:center;align-items:start}
+  .leaf{--f:1.42rem}
+  .bookPanel{top:24px;bottom:auto;margin:0;padding:18px;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
 }
 /* Mit Maus: Reaktion beim Darüberfahren. Mit Tastatur bedienbar: Hinweis auf die Tasten. */
 @media (hover:hover){
@@ -488,6 +540,7 @@ dialog::backdrop{background:#0009}
 @media (hover:none){.card>b{min-width:34px}}
 @media (prefers-reduced-motion:no-preference){
   .action,.card,.word,.rate{transition:transform .08s,box-shadow .08s}
+  .ink{transition:opacity .5s}
   .column{transition:height .3s}
   .word.no{animation:shake .3s}
   .node.now .star{animation:glow 2.4s ease-in-out infinite}

@@ -8,6 +8,7 @@ export const stageOpen = () => Boolean(element('stageBody'));
 // Zeigt einen neuen Schritt: oben die Aufgabe, darunter der Inhalt. Der Vorlese-Fokus springt auf die Aufgabe.
 export function showStep(task, ...nodes) {
   clearStage();
+  document.body.classList.remove('bookOpen'); // setzt nur buch.js
   element('stageTask').textContent = task;
   element('stageTask').hidden = !task;
   element('stageBody').replaceChildren(...nodes);

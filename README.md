@@ -37,7 +37,7 @@ Zwei Stände werden immer zusammengeführt, nicht überschrieben.
 | | Paare | Versanfang und Versende verbinden |
 | | Hören | einen vorgetragenen Vers erkennen |
 | Erinnern | Nächster Vers | wissen, wie es weitergeht |
-| | Lücken | das fehlende Wort finden |
+| | Lückentext | das fehlende Wort finden: einfach in einem Vers oder realistisch auf einer leeren Buchseite, die du Vers für Vers füllst |
 | | Vers bauen | Wörter in die richtige Reihenfolge bringen |
 | Können | Aufsagen | Vers für Vers frei aufsagen, bei Bedarf mit Tipps |
 | | Ganze Sure | alles am Stück aufsagen und Stocker markieren |
@@ -78,13 +78,13 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | Datei | Aufgabe |
 |---|---|
 | `index.html`, `stil.css`, `thema.js` | Gerüst, Aussehen, Farbwelt vor dem ersten Bild |
-| `daten/` | alle Verse in Umschrift, Anfänge der Juz, Kurse |
+| `daten/` | alle Verse in Umschrift, Anfänge der Juz und der Buchseiten, Kurse |
 | `texte/` | arabischer Text und Bedeutung, siehe `texte/QUELLE.txt` |
 | `zeiten/` | wann welches Wort zu hören ist, siehe `zeiten/QUELLE.txt` |
 | `js/app.js`, `js/wege.js` | Start und Wegweiser |
 | `js/seiten/` | eine Datei pro Seite |
 | `js/lernen.js`, `js/plan.js`, `js/gedaechtnis.js` | Lernlogik, Tagesplan, Gedächtnismodell |
-| `js/runde.js`, `js/aufgaben.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung |
+| `js/runde.js`, `js/aufgaben.js`, `js/buch.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung, Lückentext als Buchseite |
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
 | `js/anhoeren.js`, `js/leiste.js`, `js/mitlaufen.js` | Rezitationen abspielen, Player unten, Wörter markieren |
 | `js/aufnahme.js` | eigene Aufnahme |
@@ -103,6 +103,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 - **Arabischer Text:** [Tanzil Project](https://tanzil.net/), Uthmani-Text Version 1.1, unverändert, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - **Bedeutung auf Deutsch:** Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von [QuranEnc.com](https://quranenc.com/en/browse/german_bubenheim), unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.
 - **Umschrift:** eigene Arbeit, abgeleitet aus dem Text der [Noble Qur'an Encyclopedia](https://quranenc.com/) im Paket [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0). Verglichen mit [Tanzil](https://tanzil.net/trans/), [Quran.com](https://quran.com/) und [DieGebetszeiten.de](https://diegebetszeiten.de/der-heilige-koran/).
+- **Buchseiten:** Welcher Vers auf welcher der 604 Seiten steht und die arabischen Namen der Suren kommen aus den [Tanzil Quran Metadata](https://tanzil.net/docs/quran_metadata) 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Kalligrafie, Zeilen, Rahmen und Schmuck des gedruckten Mushafs sind nicht übernommen, die Seite ist eigene Gestaltung.
 - **Rezitationen und Zeitmarken:** [mp3quran.net](https://www.mp3quran.net/eng/api), Schnittstelle v4.
 - **Zeitmarken der Wörter:** [quran-word-align](https://github.com/voltarostudio/quran-word-align) von Voltaro Studio, Version 3.8, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), auf Aufnahmen von mp3quran.net. Ausgewählt, an über 500 Stellen berichtigt und gekürzt, siehe `zeiten/QUELLE.txt`.
 - **Schriften:** Gentium Book Plus und Amiri Quran, SIL Open Font License (Texte in `schrift/`).

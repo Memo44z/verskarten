@@ -6,6 +6,7 @@
 import {suras} from '../daten/suren.js';
 import {canRecord, dropRecording, isRecording, startRecording, stopRecording} from './aufnahme.js';
 import {describe, onPlayer, play, stop} from './anhoeren.js';
+import {fillPage} from './buch.js';
 import {follow} from './mitlaufen.js';
 import {choiceKeys, praise, praiseThen, showStep, tell} from './buehne.js';
 import {partsOf} from './lernen.js';
@@ -24,7 +25,7 @@ export const methods = [
   {id: 'paare', stage: 0, name: 'Paare', info: 'Versanfang und Versende verbinden'},
   {id: 'hoeren', stage: 0, name: 'Hören', info: 'Einen Vers am Klang erkennen, braucht Internet'},
   {id: 'naechster', stage: 1, name: 'Nächster Vers', info: 'Wissen, wie es weitergeht'},
-  {id: 'luecken', stage: 1, name: 'Lücken', info: 'Das fehlende Wort finden'},
+  {id: 'luecken', stage: 1, name: 'Lückentext', info: 'Das fehlende Wort finden'},
   {id: 'bauen', stage: 1, name: 'Vers bauen', info: 'Wörter in die richtige Reihenfolge bringen'},
   {id: 'aufsagen', stage: 2, name: 'Aufsagen', info: 'Vers für Vers frei aufsagen, mit Tipps'},
   {id: 'ganze', stage: 2, name: 'Ganze Sure', info: 'Alles am Stück aufsagen'},
@@ -113,7 +114,7 @@ function meet(step, done) {
   if (prefs.voice === 'an' && navigator.onLine) play(s, [verse], {once: true});
 }
 
-// 4. QUIZ: Nächster Vers, Lücken, Hören
+// 4. QUIZ: Nächster Vers, Lückentext (einfach), Hören
 export const questions = { // {lead, text, options, answer}
   naechster(s, verse) {
     const answer = startOf(verseText(s, verse), 8);
@@ -406,5 +407,5 @@ function whole(step, done) {
 
 export const tasks = {
   kennen: meet, luecken: quiz, naechster: quiz, hoeren: quiz, bauen: build,
-  reihenfolge: sort, paare: pairs, aufsagen: recite, ganze: whole, weiter: whole,
+  buch: fillPage, reihenfolge: sort, paare: pairs, aufsagen: recite, ganze: whole, weiter: whole,
 };

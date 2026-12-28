@@ -6,12 +6,13 @@
 //    #lernen/luecken               Methode: alle Suren (…/juz = alle Juz, …/juz-30 = ein Juz)
 //    #lernen/luecken/114           Methode und Sure: alle Abschnitte
 //    #lernen/luecken/114/1-5       Übung mit den Versen 1 bis 5
+//    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
 import {methodById} from './aufgaben.js';
-import {courseById, juzParts, juzStarts, sectionsOf, suras, wholeSura} from './lernen.js';
+import {courseById, juzParts, juzStarts, pageCount, sectionsOf, suras, wholeSura} from './lernen.js';
 
 const mixedRounds = ['wiederholen', 'schwer', 'pruefung'];
 const plainPages = ['heute', 'stand', 'statistik', 'mehr', 'einrichten', ...mixedRounds];
@@ -41,6 +42,16 @@ export function readAddress(hash) {
     way.method = methodById(next);
     if (!way.method) return null;
     way.base += '/' + way.method.id;
+    if (next === 'luecken' && parts[0] === 'buch') {
+      parts.shift();
+      way.book = true;
+      way.base += '/buch';
+      const [, leaf] = /^seite-(\d+)$/.exec(parts[0] || '') || [];
+      if (leaf) {
+        way.leaf = Number(leaf);
+        return parts.length === 1 && way.leaf >= 1 && way.leaf <= pageCount ? way : null;
+      }
+    }
   } else if (page !== 'hoeren' && page !== 'lektion') return null;
 
   if (page !== 'lektion' && /^juz/.test(parts[0])) {
@@ -69,6 +80,7 @@ export function pageAbove(hash) {
   if (parts[1] === 'kurs') return '#lernen';
   const last = parts.pop();
   if (/^juz-/.test(last)) parts.push('juz');
+  if (last === 'buch') parts.pop();
   if (parts.length === 1 && parts[0] === 'lernen' && last !== 'methoden') return '#lernen/methoden';
   return '#' + parts.join('/');
 }
@@ -84,7 +96,9 @@ export function translateOld(hash) {
 const range = ({from, to}) => from + '-' + to;
 export const lessonPath = part => '#lektion/' + part.sura.number + '/' + range(part);
 export const methodPath = (method, part) => '#lernen/' + method + '/' + part.sura.number + '/' + range(part);
+export const bookPath = part => '#lernen/luecken/buch/' + part.sura.number + '/' + range(part);
+export const leafPath = page => '#lernen/luecken/buch/seite-' + page;
 export const listenPath = part => '#hoeren/' + part.sura.number + '/' + range(part);
 
 // Übungen füllen den ganzen Bildschirm.
-export const isExercise = way => way.page === 'lektion' || mixedRounds.includes(way.page) || Boolean(way.method && way.section);
+export const isExercise = way => way.page === 'lektion' || mixedRounds.includes(way.page) || Boolean(way.method && (way.section || way.leaf));

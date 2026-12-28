@@ -3,19 +3,19 @@
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
 // Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '4.3.0';
+const VERSION = '4.4.0';
 const APP = 'verskarten-' + VERSION;
-const TEXTS = 'verskarten-texte-1'; // arabischer Text und Bedeutung, ändern sich selten
+const TEXTS = 'verskarten-texte-1'; // arabischer Text, Bedeutung und die Wörter der Umschrift, ändern sich selten
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'daten/suren.js', 'daten/kurse.js',
-  'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
+  'daten/suren.js', 'daten/kurse.js', 'daten/seiten.js',
+  'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buch.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
   'js/gedaechtnis.js', 'js/geraet.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
   'js/seiten/bausteine.js', 'js/seiten/einrichten.js', 'js/seiten/heute.js', 'js/seiten/hoeren.js', 'js/seiten/lernen.js', 'js/seiten/mehr.js',
   'js/seiten/notizen.js', 'js/seiten/stand.js', 'js/seiten/statistik.js',
   'schrift/amiri-quran.woff2', 'schrift/gentium-latin.woff2', 'schrift/gentium-latin-ext.woff2',
 ];
-const textFile = number => 'texte/' + String(number).padStart(3, '0') + '.json';
+const textFiles = ['texte/', 'zeiten/umschrift/'].flatMap(folder => Array.from({length: 114}, (_, i) => folder + String(i + 1).padStart(3, '0') + '.json'));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -50,9 +50,7 @@ async function saveTexts() {
   saving = true;
   try {
     const cache = await caches.open(TEXTS);
-    if ((await cache.keys()).length < 114) {
-      for (let number = 1; number <= 114; number++) if (!await cache.match(textFile(number))) await cache.add(textFile(number));
-    }
+    if ((await cache.keys()).length < textFiles.length) for (const file of textFiles) if (!await cache.match(file)) await cache.add(file);
   } catch {} finally { saving = false; }
 }
 
@@ -62,7 +60,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(answer(request));
 });
 async function answer(request) {
-  if (request.url.includes('/texte/')) {
+  if (/\/(texte|umschrift)\//.test(request.url)) {
     const cache = await caches.open(TEXTS);
     const saved = await cache.match(request);
     if (saved) return saved;
