@@ -50,7 +50,7 @@ function hero(today) {
     prefs.quote === 'an' && quoteBox(today),
     make('ul', {class: 'week', 'aria-label': 'Diese Woche'}, ...week));
 }
-// Jeden Tag ein anderer. Mit dem Pfeil blätterst du weiter.
+// Jeden Tag um 0:00 Uhr kommt der nächste. Mit dem Pfeil oder durch Wischen blätterst du selbst.
 function quoteBox(today) {
   let at = today % quotes.length;
   const text = make('blockquote', {'aria-live': 'polite'});
@@ -64,8 +64,19 @@ function quoteBox(today) {
       : ['Quran, ', make('a', {href: listenPath({sura: s, from: q.verse, to: q.verse})}, s.name + ' ' + q.sura + ':' + q.verse)]));
   };
   show();
-  return make('figure', {class: 'quote-day'}, text, make('figcaption', {}, source,
-    make('button', {class: 'round', 'aria-label': 'Nächster Vers oder Hadith', onclick: () => { at = (at + 1) % quotes.length; show(); }}, drawing('weiter'))));
+  const turn = step => { at = (at + step + quotes.length) % quotes.length; show(); };
+  const box = make('figure', {class: 'quote-day'}, text, make('figcaption', {}, source,
+    make('button', {class: 'round', 'aria-label': 'Nächster Vers oder Hadith', onclick: () => turn(1)}, drawing('weiter'))));
+  // Wischen: nach links der nächste, nach rechts der vorige. Fast senkrechte Bewegungen sind normales Scrollen.
+  let from = null;
+  box.addEventListener('touchstart', event => { from = event.touches.length === 1 ? event.touches[0] : null; }, {passive: true});
+  box.addEventListener('touchend', event => {
+    if (!from) return;
+    const [across, down] = [event.changedTouches[0].clientX - from.clientX, event.changedTouches[0].clientY - from.clientY];
+    from = null;
+    if (Math.abs(across) > 45 && Math.abs(across) > 1.5 * Math.abs(down)) turn(across < 0 ? 1 : -1);
+  }, {passive: true});
+  return box;
 }
 
 // 2. HINWEISE: Jeder lässt sich wegtippen und kommt dann nicht wieder.

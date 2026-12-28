@@ -136,7 +136,7 @@ tbody tr+tr>*{border-top:1px solid var(--line)}
 .streak>.drawing{width:46px;height:46px;border-radius:15px;background:#fff2;color:#ffd27a}
 .streak p span{display:block;color:var(--bar-muted);font-size:.94rem}
 .hero .hijri{color:#fff}
-.quote-day{margin:16px 0 0;padding-top:14px;border-top:1px solid #ffffff2e}
+.quote-day{touch-action:pan-y pinch-zoom;margin:16px 0 0;padding-top:14px;border-top:1px solid #ffffff2e}
 .quote-day blockquote{margin:0;text-wrap:balance}
 .quote-day .arabic{margin-bottom:4px;color:#ffe3ab;font-size:1.4rem;line-height:1.95}
 .quote-day p+p{font:1.12rem/1.45 var(--serif)}

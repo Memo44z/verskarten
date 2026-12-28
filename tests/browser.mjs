@@ -344,6 +344,17 @@ const parts = {
       return {n, bad: bad.slice(0, 8), all: bad.length}; });
     assert.deepEqual(report.bad, [], 'Fehler: ' + report.all); return report.n + ' Lücken auf 604 Seiten geprüft';
   },
+  // Mitternacht: Um 0:00 Uhr wechseln Datum und Hadith von selbst. Dazu wischen.
+  async mitternacht({page, url}) {
+    await page.clock.install({time: new Date(2026, 11, 28, 23, 59, 30)}); await page.goto(url); await skipSetup(page); await page.waitForSelector('.quote-day');
+    const seen = async () => [await page.innerText('.date span'), await page.innerText('.quote-day figcaption'), await page.innerText('.week .today')]; const before = await seen(); assert.match(before[1], /Muslim 2699/); assert.equal(before[2], 'Mo');
+    await page.clock.runFor(29000); assert.deepEqual(await seen(), before); await page.clock.runFor(3000); const after = await seen(); assert.match(after[0], /^Dienstag, 29/); assert.equal(after[2], 'Di'); assert.notEqual(after[1], before[1]);
+    await page.click('.quote-day button'); await page.clock.runFor(86400000); assert.match((await seen())[0], /^Mittwoch, 30/);
+    // mitten in einer Übung stört nichts, danach stimmt der Tag
+    await open(page, '#lernen/luecken/112/1-4'); await page.waitForSelector('.options .card'); const question = await text(page, '#stageBody'); await page.clock.runFor(86400000); assert.equal(await text(page, '#stageBody'), question); await open(page, '#'); assert.match((await seen())[0], /^Donnerstag, 31/);
+    const swipe = (dx, dy) => page.locator('.quote-day').evaluate((box, [dx, dy]) => { const touch = (x, y) => new Touch({identifier: 1, target: box, clientX: x, clientY: y}); box.dispatchEvent(new TouchEvent('touchstart', {touches: [touch(200, 300)]})); box.dispatchEvent(new TouchEvent('touchend', {changedTouches: [touch(200 + dx, 300 + dy)]})); }, [dx, dy]);
+    const start = (await seen())[1]; await swipe(-90, 10); const next = (await seen())[1]; assert.notEqual(next, start); await swipe(90, 5); assert.equal((await seen())[1], start); await swipe(-60, 120); await swipe(-20, 0); assert.equal((await seen())[1], start, 'Scrollen und kleine Bewegungen blättern nicht');
+  },
   // Eigene Aufnahme mit nachgestelltem Mikrofon
   async mikrofon({page, url, context}) {
     await context.grantPermissions(['microphone']); await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#lernen/aufsagen/114/1-5'); await page.click('text=Aufnehmen'); await page.waitForSelector('text=Aufnahme läuft'); await page.waitForTimeout(500); await page.click('text=Aufdecken'); await page.waitForSelector('audio'); assert.match(await page.getAttribute('audio', 'src'), /^blob:/); assert.ok(await page.evaluate(() => new Promise(r => { const a = document.querySelector('audio'); a.onloadedmetadata = () => r(true); a.onerror = () => r(false); a.load(); }))); await page.click('text=Sicher'); await page.waitForTimeout(60); assert.equal(await page.locator('audio').count(), 0);

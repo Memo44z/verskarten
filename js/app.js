@@ -119,13 +119,21 @@ history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', route);
 watchInstall(refresh);
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', loadPrefs);
-// Liegt die App über Nacht offen, sollen Plan und Serie am nächsten Tag stimmen.
+// NEUER TAG: Um 0:00 Uhr wechseln Datum, Tagesplan und der Vers oder Hadith am Tag, auch wenn die App gerade offen ist.
+// Schläft das Gerät um Mitternacht, schläft auch der Wecker. Dann passiert es beim nächsten Öffnen.
 let shownDay = dayNumber();
-document.addEventListener('visibilitychange', () => {
+function checkDay() {
   if (document.hidden || shownDay === dayNumber()) return;
   shownDay = dayNumber();
   refresh();
-});
+}
+function waitForMidnight() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setTimeout(() => { checkDay(); waitForMidnight(); }, midnight - now + 500);
+}
+document.addEventListener('visibilitychange', checkDay);
+waitForMidnight();
 route();
 setupSync(refresh);
 
