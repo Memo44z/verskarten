@@ -28,7 +28,8 @@ Für mehrere Geräte gibt es drei Wege, alle unter „Einstellungen“:
 
 1. kopieren und einfügen,
 2. als Datei speichern und laden,
-3. automatisch über einen geheimen Gist in deinem eigenen GitHub-Konto.
+3. automatisch über einen geheimen Gist in deinem eigenen GitHub-Konto,
+4. automatisch über ein Konto mit E-Mail und Passwort, sobald in `daten/konto.js` ein Firebase-Projekt eingetragen ist, siehe [Konto einrichten](#konto-einrichten).
 
 Zwei Stände werden immer zusammengeführt, nicht überschrieben.
 
@@ -91,6 +92,8 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `js/lernen.js`, `js/plan.js`, `js/gedaechtnis.js` | Lernlogik, Tagesplan, Gedächtnismodell |
 | `js/runde.js`, `js/aufgaben.js`, `js/buch.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung, Lückentext als Buchseite |
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
+| `js/konto.js`, `js/github.js`, `js/netz.js` | die zwei Orte für den Abgleich: Konto bei Firebase oder GitHub |
+| `daten/konto.js`, `firestore.rules` | Adresse des Firebase-Projekts und die Regeln, wer was lesen darf |
 | `js/anhoeren.js`, `js/leiste.js`, `js/mitlaufen.js` | Rezitationen abspielen, Player unten, Wörter markieren |
 | `js/aufnahme.js` | eigene Aufnahme |
 | `sw.js` | hält die App offline verfügbar und aktuell |
@@ -103,6 +106,20 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 3. Neue Dateien in `sw.js` bei `FILES` eintragen.
 4. Neue Texte auf Deutsch in den Code schreiben und in `sprachen/tr.js` auf Türkisch ergänzen. Fehlt dort einer, erscheint er auf Deutsch.
 5. Das Format des Lernstands in `js/speicher.js` nur erweitern, damit alte Stände lesbar bleiben.
+
+## Konto einrichten
+
+Die Anmeldung läuft über [Firebase](https://firebase.google.com/) im kostenlosen Spark-Tarif, ohne Bibliothek von Google in der App. Ohne diese Schritte bleibt sie ausgeblendet.
+
+1. In der [Firebase-Konsole](https://console.firebase.google.com/) ein Projekt anlegen, ohne Google Analytics.
+2. Authentication öffnen und unter „Sign-in method“ E-Mail/Passwort einschalten, ohne „E-Mail-Link“.
+3. Firestore Database anlegen: Standard, Datenbank-ID `(default)`, Standort `europe-west3` (Frankfurt), Produktionsmodus. Der Standort lässt sich später nicht ändern.
+4. Den Inhalt von `firestore.rules` unter „Regeln“ einfügen und veröffentlichen.
+5. In der Projektübersicht eine Web-App hinzufügen und `apiKey` und `projectId` in `daten/konto.js` eintragen. Beide sind [kein Geheimnis](https://firebase.google.com/docs/projects/api-keys), der Schutz sind die Regeln aus Schritt 4.
+
+Wer die Anmeldung für andere öffnet, ist für deren Daten verantwortlich und braucht eine Datenschutzerklärung.
+
+Testen ohne eigenes Projekt: `npx firebase emulators:start --only auth,firestore --project demo-verskarten` mit den Ports 9099 und 8085, dann `EMULATOR=1 node tests/browser.mjs konto`.
 
 ## Quellen und Lizenzen
 

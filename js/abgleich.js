@@ -1,123 +1,114 @@
-// ABGLEICH: Hält deinen Stand auf Handy und PC gleich, ohne eigenen Server.
+// ABGLEICH: Hält deinen Stand auf Handy und PC gleich.
 //
-// Der Stand liegt als „geheimer Gist“ (eine nicht gelistete Textdatei) in deinem eigenen GitHub-Konto.
-// Du verbindest jedes Gerät einmal mit einem Schlüssel, der nur Gists lesen und schreiben darf.
-// Der Schlüssel bleibt auf dem Gerät. Er steht nie im Lernstand und nie in einer Sicherung.
-import {cleanState, pack, takeIn, whenSaved} from './speicher.js';
+// Der Stand liegt an einem Ort, den alle deine Geräte erreichen: in deinem Konto (konto.js) oder bei GitHub (github.js).
+// Beide Orte können dasselbe: read() holt den Stand, write() legt ihn ab. Was dazwischen passiert, steht hier.
+// Der Zugang (link) bleibt auf dem Gerät. Er steht nie im Lernstand und nie in einer Sicherung.
+import * as github from './github.js';
+import * as konto from './konto.js';
+import {cleanState, forgetHere, pack, takeIn, whenSaved} from './speicher.js';
 import {readStore, writeStore} from './werkzeug.js';
 
+const places = {github, konto};
 const linkKey = 'verskarten.abgleich';
-const api = 'https://api.github.com';
-const fileName = 'verskarten-stand.json';
-const description = 'Verskarten: Lernstand (wird automatisch gespeichert)';
-
-let link = {}; // {token, gist, last}
+let link = {}; // {place, last, …}   place = github oder konto, last = Uhrzeit des letzten Abgleichs, dazu der Zugang
 export const sync = {status: 'aus', message: ''}; // status: aus, bereit, läuft, wartet, fehler
 let watcher = () => {};
 let arrived = () => {}; // Es kam etwas Neues vom anderen Gerät.
+let lost = () => {};    // Die Anmeldung gilt nicht mehr.
 const show = (status, message = '') => { sync.status = status; sync.message = message; watcher(); };
-export const isLinked = () => Boolean(link.token && link.gist);
+export const isLinked = () => Boolean(link.place);
+export const accountMail = () => link.place === 'konto' ? link.mail : '';
 export const lastSync = () => link.last || 0;
 export const watchSync = listener => { watcher = listener; };
 
-// 1. ANFRAGEN AN GITHUB
-class SyncError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
-async function ask(path, {method = 'GET', body, token = link.token, keepalive = false} = {}) {
-  let response;
-  try {
-    response = await fetch(api + path, {
-      method, cache: 'no-store', keepalive,
-      headers: {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, ...(body ? {'Content-Type': 'application/json'} : {})},
-      body: body && JSON.stringify(body),
-    });
-  } catch { throw new SyncError('offline', 'Gerade keine Verbindung. Der Abgleich holt das später nach.'); }
-  if (response.ok) return response.json();
-  if (response.status === 401) throw new SyncError('token', 'Der Schlüssel gilt nicht (mehr). Bitte verbinde dich neu.');
-  if (response.status === 404) throw new SyncError('weg', 'Der gespeicherte Stand wurde bei GitHub nicht gefunden.');
-  if (response.status === 403 || response.status === 429) {
-    throw new SyncError(response.headers.get('x-ratelimit-remaining') === '0' ? 'offline' : 'token', response.headers.get('x-ratelimit-remaining') === '0' ? 'GitHub macht gerade eine Pause. Der Abgleich holt das später nach.' : 'Der Schlüssel darf keine Gists schreiben. Erstelle ihn mit dem Link oben neu.');
-  }
-  throw new SyncError('fehler', 'GitHub antwortet mit Fehler ' + response.status + '.');
+// 1. VERBINDEN UND TRENNEN
+async function start(place, access) {
+  link = {...access, place, last: 0};
+  writeStore(linkKey, link);
+  show('bereit');
+  await syncNow();
+  if (sync.status === 'fehler') throw new Error(sync.message);
 }
-async function readGist(gist) {
-  const file = gist.files && gist.files[fileName];
-  if (!file) return null;
-  const text = file.truncated ? await (await fetch(file.raw_url, {cache: 'no-store'})).text() : file.content;
-  try { return cleanState(JSON.parse(text)); } catch { return null; } // unlesbar: wird beim nächsten Speichern ersetzt
+export const connectGithub = async input => start('github', await github.connect(input));
+export const signIn = async (mail, password) => start('konto', await konto.signIn(mail, password));
+export const signUp = async (mail, password) => start('konto', await konto.signUp(mail, password));
+export function disconnect() {
+  link = {};
+  konto.forgetPass();
+  try { localStorage.removeItem(linkKey); } catch {}
+  show('aus');
 }
+// Abmelden an einem Gerät, das auch andere benutzen: Der Stand bleibt im Konto und verschwindet hier. Antwort: Hat es geklappt?
+export async function leaveNoTrace() {
+  await running;
+  await syncNow();
+  if (sync.status !== 'bereit') return false; // Erst muss alles im Konto sein, sonst ginge etwas verloren.
+  disconnect();
+  forgetHere();
+  return true;
+}
+export async function removeAccount(password) {
+  await konto.removeAccount(link, password);
+  disconnect();
+}
+
+// 2. ABGLEICHEN: holen, zusammenführen, zurückschreiben. Doppelt schadet nicht, siehe merge() in speicher.js.
+const parse = text => { try { return cleanState(JSON.parse(text)); } catch { return null; } }; // unlesbar: wird beim nächsten Speichern ersetzt
 // Gleicher Inhalt ergibt immer den gleichen Text, egal in welcher Reihenfolge die Einträge stehen.
 export function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).filter(k => value[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
   return JSON.stringify(value);
 }
-
-// 2. VERBINDEN: Gibt es schon einen Stand in deinem Konto? Sonst einen neuen anlegen.
-export async function connect(input) {
-  const token = input.trim();
-  if (!/^(ghp_|github_pat_)[A-Za-z0-9_]{20,}$/.test(token)) throw new SyncError('token', 'Das sieht nicht wie ein Schlüssel aus. Er beginnt mit „github_pat_“ oder „ghp_“.');
-  const found = [];
-  for (let page = 1; page <= 5; page++) {
-    const list = await ask('/gists?per_page=100&page=' + page, {token});
-    found.push(...list.filter(gist => gist.files && gist.files[fileName]));
-    if (list.length < 100) break;
-  }
-  // Haben zwei Geräte gleichzeitig einen angelegt, gilt für alle der ältere.
-  found.sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  const gist = found[0] || await ask('/gists', {method: 'POST', token, body: {description, public: false, files: {[fileName]: {content: JSON.stringify(pack())}}}});
-  link = {token, gist: gist.id, last: 0};
-  writeStore(linkKey, link);
-  show('bereit');
-  await syncNow();
-  if (sync.status === 'fehler') throw new SyncError('fehler', sync.message);
-}
-export function disconnect() {
-  link = {};
-  try { localStorage.removeItem(linkKey); } catch {}
-  show('aus');
-}
-
-// 3. ABGLEICHEN: holen, zusammenführen, zurückschreiben. Doppelt schadet nicht, siehe merge() in speicher.js.
-let running = false;
+let running = null; // der Abgleich, der gerade läuft
 let again = false;
-export async function syncNow({leaving = false} = {}) {
+let tooLate = 0; // so oft hintereinander war ein anderes Gerät schneller
+export function syncNow(options = {}) {
   if (!isLinked()) return;
-  if (running) { again = true; return; }
-  running = true;
+  if (running) { again = true; return running; }
+  running = exchange(options).finally(() => {
+    running = null;
+    if (again) { again = false; setTimeout(syncNow, 500); }
+  });
+  return running;
+}
+async function exchange({leaving = false}) {
+  const mine = link; // Meldest du dich währenddessen ab, gehört das Ergebnis nicht mehr hierher.
+  const place = places[mine.place];
   show('läuft');
   try {
-    const remote = await readGist(await ask('/gists/' + link.gist));
+    const there = await place.read(mine);
+    if (link !== mine) return;
+    const remote = there && parse(there.text);
     if (remote && takeIn(remote, {quiet: true})) arrived();
-    const mine = pack();
-    if (!remote || canonical(mine) !== canonical(pack(remote))) {
-      const content = JSON.stringify(mine);
-      await ask('/gists/' + link.gist, {method: 'PATCH', body: {files: {[fileName]: {content}}}, keepalive: leaving && content.length < 50000});
-    }
-    link.last = Date.now();
-    writeStore(linkKey, link);
+    const all = pack();
+    if (!remote || canonical(all) !== canonical(pack(remote))) await place.write(mine, JSON.stringify(all), {version: there && there.version, leaving});
+    if (link !== mine) return;
+    tooLate = 0;
+    mine.last = Date.now();
+    writeStore(linkKey, mine);
     show('bereit');
   } catch (error) {
-    if (error.kind === 'weg') {
-      // Der Gist wurde gelöscht: Mit demselben Schlüssel einen neuen anlegen.
-      running = false;
-      const {token} = link;
-      link = {};
-      try { await connect(token); } catch (e) { show('fehler', e.message); }
-      return;
+    if (link !== mine) return;
+    // Ein anderes Gerät war schneller: gleich noch einmal von vorn. Nach fünf Versuchen warten wir auf die nächste Gelegenheit.
+    if (error.kind === 'neuer') { again = ++tooLate < 5; if (!again) tooLate = 0; return show(again ? 'bereit' : 'wartet'); }
+    if (error.kind === 'token' && mine.place === 'konto') {
+      disconnect();
+      show('aus', error.message);
+      return lost(error.message);
     }
     show(error.kind === 'offline' ? 'wartet' : 'fehler', error.message || 'Der Abgleich hat nicht geklappt.');
-  } finally {
-    running = false;
-    if (again) { again = false; setTimeout(syncNow, 500); }
   }
 }
 
-// 4. VON SELBST: beim Öffnen, kurz nach jeder Änderung, beim Zurückkommen und sobald wieder Internet da ist
+// 3. VON SELBST: beim Öffnen, kurz nach jeder Änderung, beim Zurückkommen und sobald wieder Internet da ist
 let timer;
-export function setupSync(whenArrived) {
+export function setupSync(whenArrived, whenLost) {
   arrived = whenArrived;
+  lost = whenLost;
   const saved = readStore(linkKey);
-  if (typeof saved.token === 'string' && typeof saved.gist === 'string') { link = saved; sync.status = 'bereit'; }
+  if (saved.token && saved.gist && !saved.place) saved.place = 'github'; // so gespeichert bis Version 5.2
+  if (places[saved.place]) { link = saved; sync.status = 'bereit'; }
   whenSaved(() => {
     if (!isLinked()) return;
     clearTimeout(timer);

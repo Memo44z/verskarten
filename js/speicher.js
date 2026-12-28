@@ -254,11 +254,19 @@ export function takeIn(other, {always = false, ...options} = {}) {
 // Alles löschen. Die höhere epoch sorgt dafür, dass der alte Stand nicht vom anderen Gerät zurückkommt.
 export function eraseAll() {
   const epoch = state.epoch + 1;
-  try {
-    for (const key of Object.keys(localStorage)) if (/^verskarten\.[a-z0-9-]+\.v1$/.test(key) || key === copyKey) localStorage.removeItem(key);
-  } catch {}
+  removeStored();
   replaceState({...emptyState(), epoch});
   saveState();
+}
+// Den Stand nur auf diesem Gerät vergessen, zum Beispiel beim Abmelden. Im Konto bleibt er, wie er ist.
+export function forgetHere() {
+  removeStored();
+  replaceState(emptyState());
+}
+function removeStored() {
+  try {
+    for (const key of Object.keys(localStorage)) if (/^verskarten\.[a-z0-9-]+\.v1$/.test(key) || key === copyKey || key === stateKey) localStorage.removeItem(key);
+  } catch {}
 }
 
 // 8. SICHERUNG ALS TEXT: für Dateien und zum Kopieren auf ein anderes Gerät

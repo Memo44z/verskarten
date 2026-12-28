@@ -136,7 +136,7 @@ function waitForMidnight() {
 document.addEventListener('visibilitychange', checkDay);
 waitForMidnight();
 route();
-setupSync(refresh);
+setupSync(refresh, message => toast(message, 'Anmelden', () => go('#mehr')));
 
 // 3. OFFLINE UND NEUE VERSIONEN: Der Helfer in sw.js speichert die App auf dem Gerät.
 if ('serviceWorker' in navigator) {

@@ -1,0 +1,13 @@
+// Regeln für die Datenbank bei Firebase: Jeder kommt nur an seinen eigenen Stand.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /stand/{person} {
+      allow read, delete: if request.auth != null && request.auth.uid == person;
+      allow create, update: if request.auth != null && request.auth.uid == person
+        && request.resource.data.keys().hasOnly(['stand'])
+        && request.resource.data.stand is string
+        && request.resource.data.stand.size() < 1000000;
+    }
+  }
+}

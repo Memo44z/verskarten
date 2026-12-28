@@ -1,10 +1,13 @@
-// EINRICHTEN: Fünf kurze Fragen, dann steht dein Plan.
+// EINRICHTEN: Fünf kurze Fragen, dann steht dein Plan. Wer schon ein Konto hat, meldet sich an und ist fertig.
+import {isLinked} from '../abgleich.js';
+import {hasAccounts} from '../konto.js';
 import {addKnown, courseById, courseProgress, courses, currentCourse, isLearned, suras, wholeSura} from '../lernen.js';
 import {minutesPerDay, renewPlan} from '../plan.js';
 import {saveState, seconds, state} from '../speicher.js';
 import {language, languages} from '../sprache.js';
 import {setPref} from '../vorlieben.js';
 import {count, drawing, icon, make} from '../werkzeug.js';
+import {accountForm} from './konto.js';
 
 export const goals = [
   ['auswendig', 'Ich will den Quran auswendig lernen', 'Vers für Vers lernen, wiederholen und frei aufsagen.', 'aufsagen'],
@@ -62,5 +65,16 @@ export function setupPage(way, go) {
     ].filter(Boolean));
   };
   draw();
-  return {title: 'Dein Plan', sub: 'In fünf kurzen Schritten', nodes: [box, make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => { state.profile = {...state.profile, t: seconds()}; saveState(); go('#', true); }}, 'Überspringen'))]};
+  // Übersprungen zählt als ganz alte Angabe (t: 1). Kommt später dein Plan von einem anderen Gerät, gilt der.
+  const skip = () => { state.profile = {...state.profile, t: state.profile.t || 1}; saveState(); go('#', true); };
+  const links = make('p', {class: 'links'},
+    hasAccounts && !isLinked() && make('button', {class: 'quiet', onclick: () => {
+      box.replaceChildren(make('h2', {}, 'Anmelden'), make('p', {class: 'note'}, 'Dein Stand und dein Plan kommen dann aus deinem Konto.'),
+        accountForm(() => { if (state.profile.t === undefined) { draw(); links.hidden = false; } else go('#', true); }),
+        make('div', {class: 'setupButtons'}, make('button', {class: 'action secondary', onclick: () => { draw(); links.hidden = false; }}, 'Zurück')));
+      links.hidden = true;
+      window.scrollTo(0, 0);
+    }}, 'Ich habe schon ein Konto'),
+    make('button', {class: 'quiet', onclick: skip}, 'Überspringen'));
+  return {title: 'Dein Plan', sub: 'In fünf kurzen Schritten', nodes: [box, links]};
 }

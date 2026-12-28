@@ -6,7 +6,7 @@
 <title>Verskarten</title>
 <meta name="description" content="Den Quran Vers für Vers auswendig lernen: mit Tagesplan, Kursen, acht Lernmethoden, geplanten Wiederholungen und Rezitationen. Kostenlos, ohne Werbung, auch offline.">
 <!-- Sicherheit: Die Seite darf nur eigene Dateien laden und nur mit diesen Diensten sprechen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src https://cdn.mp3quran.net blob:; connect-src 'self' https://api.mp3quran.net https://api.github.com https://gist.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src https://cdn.mp3quran.net blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.github.com https://gist.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#123c31">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,6 +21,7 @@
 <link rel="modulepreload" href="daten/worte.js">
 <link rel="modulepreload" href="daten/kurse.js">
 <link rel="modulepreload" href="daten/seiten.js">
+<link rel="modulepreload" href="daten/konto.js">
 <link rel="modulepreload" href="js/abgleich.js">
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/anhoeren.js">
@@ -32,9 +33,12 @@
 <link rel="modulepreload" href="js/fenster.js">
 <link rel="modulepreload" href="js/gedaechtnis.js">
 <link rel="modulepreload" href="js/geraet.js">
+<link rel="modulepreload" href="js/github.js">
+<link rel="modulepreload" href="js/konto.js">
 <link rel="modulepreload" href="js/leiste.js">
 <link rel="modulepreload" href="js/lernen.js">
 <link rel="modulepreload" href="js/mitlaufen.js">
+<link rel="modulepreload" href="js/netz.js">
 <link rel="modulepreload" href="js/plan.js">
 <link rel="modulepreload" href="js/runde.js">
 <link rel="modulepreload" href="js/speicher.js">
@@ -47,6 +51,7 @@
 <link rel="modulepreload" href="js/seiten/einrichten.js">
 <link rel="modulepreload" href="js/seiten/heute.js">
 <link rel="modulepreload" href="js/seiten/hoeren.js">
+<link rel="modulepreload" href="js/seiten/konto.js">
 <link rel="modulepreload" href="js/seiten/lernen.js">
 <link rel="modulepreload" href="js/seiten/mehr.js">
 <link rel="modulepreload" href="js/seiten/notizen.js">

@@ -1,9 +1,10 @@
 // EINSTELLUNGEN UND HILFE
-import {connect, disconnect, isLinked, lastSync, sync, syncNow, watchSync} from '../abgleich.js';
+import {accountMail, isLinked} from '../abgleich.js';
 import {addToCalendar, googleLink} from '../erinnerung.js';
 import {toast} from '../fenster.js';
 import {usualTarget} from '../gedaechtnis.js';
 import {canInstall, install, isAppleMobile, isInstalled, isProtected} from '../geraet.js';
+import {hasAccounts} from '../konto.js';
 import {courses, currentCourse} from '../lernen.js';
 import {minutesPerDay, renewPlan} from '../plan.js';
 import {eraseAll, exportText, importText, saveState, savingWorks, seconds, state, takeIn} from '../speicher.js';
@@ -11,10 +12,10 @@ import {prefs, setPref} from '../vorlieben.js';
 import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
-import {language, languages, locale, t} from '../sprache.js';
+import {syncPanel} from './konto.js';
+import {language, languages, t} from '../sprache.js';
 
-export const version = '5.2';
-const tokenLink = 'https://github.com/settings/tokens/new?scopes=gist&description=Verskarten';
+export const version = '5.3';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -68,7 +69,8 @@ export function morePage(way, go) {
       make('li', {}, 'Lernstand, Notizen und Aufnahmen bleiben auf deinem Gerät. Aufnahmen werden nicht einmal gespeichert.'),
       make('li', {}, 'Die Seite liegt bei GitHub. Beim Öffnen überträgt dein Gerät dorthin wie bei jeder Webseite deine IP-Adresse.'),
       make('li', {}, 'Rezitationen kommen von mp3quran.net, und zwar erst, wenn du sie abspielst.'),
-      make('li', {}, 'Nur wenn du den Abgleich einschaltest, liegt dein Stand zusätzlich in deinem eigenen GitHub-Konto.'))),
+      hasAccounts && make('li', {}, 'Nur wenn du dich hier mit einem Konto anmeldest, liegen deine E-Mail-Adresse, dein Stand und deine Notizen zusätzlich bei Firebase, einem Dienst von Google.'),
+      make('li', {}, 'Nur wenn du den Abgleich über GitHub einschaltest, liegt dein Stand zusätzlich in deinem eigenen GitHub-Konto.'))),
     fold('Quellen', make('ul', {},
       make('li', {}, make('b', {}, 'Arabischer Text: '), make('a', {href: 'https://tanzil.net/'}, 'Tanzil Project'), ', Uthmani-Text Version 1.1, unverändert (CC BY 3.0).'),
       language === 'tr' ? make('li', {}, make('b', {}, 'Bedeutung auf Türkisch: '), 'Dr. Ali Özek und andere, Version 1.0.1 von ', make('a', {href: 'https://quranenc.com/en/browse/turkish_shahin'}, 'QuranEnc.com'), ', unverändert.')
@@ -98,7 +100,7 @@ function savingPanel() {
     status.replaceChildren(
       line(savingWorks(), savingWorks() ? 'Jede Antwort wird sofort auf diesem Gerät gespeichert.' : 'Dein Browser speichert gerade nicht. Bist du im privaten Modus?'),
       line(isInstalled() || safe, isInstalled() ? 'Verskarten läuft als App. Dein Stand bleibt erhalten.' : safe ? 'Der Browser hat zugesagt, deinen Stand nicht von selbst zu löschen.' : 'Der Browser darf deinen Stand löschen, wenn der Platz knapp wird oder du lange nicht hier warst.'),
-      line(isLinked(), isLinked() ? 'Handy und PC sind verbunden.' : 'Dein Stand liegt nur auf diesem Gerät.'));
+      line(isLinked(), accountMail() ? 'Dein Stand wird in deinem Konto gespeichert.' : isLinked() ? 'Handy und PC sind verbunden.' : 'Dein Stand liegt nur auf diesem Gerät.'));
   };
   showStatus();
   const say = make('p', {class: 'note', role: 'status'});
@@ -144,40 +146,7 @@ async function saveFile(say) {
   say.textContent = 'Die Sicherung liegt jetzt bei deinen Downloads.';
 }
 
-// 2. ABGLEICH ZWISCHEN GERÄTEN
-function syncPanel() {
-  const box = panel('Handy und PC abgleichen');
-  const draw = () => {
-    const message = make('p', {class: 'note', role: 'status'}, sync.message);
-    if (isLinked()) {
-      const when = lastSync() ? new Date(lastSync()).toLocaleString(locale, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' Uhr' : 'noch nie';
-      box.replaceChildren(make('h2', {}, 'Handy und PC abgleichen'),
-        make('div', {class: 'lead'}, icon('wolke', sync.status === 'fehler' ? 'c3' : 'c1'), make('p', {}, make('b', {}, sync.status === 'läuft' ? 'Gleicht gerade ab …' : sync.status === 'fehler' ? 'Etwas stimmt nicht' : sync.status === 'wartet' ? 'Wartet auf Internet' : 'Verbunden'), make('br'), 'Zuletzt: ' + when)), message,
-        make('div', {class: 'grid2'}, make('button', {class: 'action secondary', onclick: () => syncNow()}, 'Jetzt abgleichen'), make('button', {class: 'action secondary', onclick: () => { disconnect(); toast('Verbindung getrennt. Dein Stand bleibt auf diesem Gerät.'); }}, 'Trennen')));
-      return;
-    }
-    const input = make('input', {type: 'password', autocomplete: 'off', spellcheck: false, 'aria-label': 'Schlüssel von GitHub', placeholder: 'Schlüssel hier einfügen'});
-    const button = make('button', {class: 'action', onclick: async () => {
-      button.disabled = true;
-      message.textContent = 'Verbinde …';
-      try { await connect(input.value); toast('Verbunden. Dein Stand wird jetzt abgeglichen.'); } catch (error) { message.textContent = error.message; }
-      button.disabled = false;
-    }}, 'Verbinden');
-    box.replaceChildren(make('h2', {}, 'Handy und PC abgleichen'), make('p', {}, 'Mit deinem kostenlosen GitHub-Konto bleibt dein Stand auf allen Geräten gleich, ganz von selbst.'),
-      make('details', {}, make('summary', {}, 'So verbindest du ein Gerät'), make('ol', {},
-        make('li', {}, make('a', {href: tokenLink, target: '_blank', rel: 'noopener'}, 'Öffne diese Seite bei GitHub'), '. Name und Rechte sind schon ausgefüllt: Angehakt ist nur „gist“.'),
-        make('li', {}, 'Wähle bei „Expiration“, wie lange der Schlüssel gelten soll, und tippe unten auf „Generate token“.'),
-        make('li', {}, 'Kopiere den Schlüssel, füge ihn hier ein und tippe auf „Verbinden“.'),
-        make('li', {}, 'Mach das Gleiche auf deinem anderen Gerät.')),
-        make('label', {}, 'Schlüssel', input), message, button,
-        make('p', {class: 'note'}, 'Dein Stand und deine Notizen liegen dann als geheimer Gist in deinem eigenen GitHub-Konto. Er ist nirgends gelistet, aber wer den Link kennt, kann ihn lesen. Schreib deshalb nichts Vertrauliches in die Notizen. Der Schlüssel darf nur Gists lesen und schreiben und bleibt auf diesem Gerät.')));
-  };
-  watchSync(() => { if (box.isConnected) draw(); });
-  draw();
-  return box;
-}
-
-// 3. ERINNERUNG
+// 2. ERINNERUNG
 function reminderPanel() {
   const time = make('input', {type: 'time', value: '06:30', 'aria-label': 'Uhrzeit'});
   const google = make('a', {target: '_blank', rel: 'noopener'}, 'Google Kalender');
@@ -189,7 +158,7 @@ function reminderPanel() {
     make('p', {class: 'links'}, google));
 }
 
-// 4. HILFE
+// 3. HILFE
 function letters() {
   const rows = [...(language === 'tr' ? [['ş / c', 'Türkçedeki gibi']] : []), ['ā ī ū', 'langer Vokal'], ['ʿ', 'ʿAin: gepresster Laut tief aus der Kehle'], ['ʾ', 'Hamza: kurzer Stopp wie in „be-achten“'], ['ḥ', 'scharf gehauchtes h'], ['kh / gh', 'wie „ch“ in „Bach“ / wie ein nicht gerolltes „r“'],
     ['th / dh', 'wie englisch „think“ / „this“'], ...(language === 'tr' ? [] : [['j', 'wie „dsch“ in „Dschungel“']]), ['z / s', 'weiches s wie in „Sonne“ / scharfes s wie in „Haus“'], ['w / y', 'wie englisch „we“ / „yes“'], ['q', 'k ganz hinten im Rachen'],

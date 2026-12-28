@@ -241,7 +241,60 @@ const parts = {
     // Änderungen gehen nach wenigen Sekunden von selbst hinaus
     await open(pc, '#lernen/luecken/111/1-5'); await solve(pc); await pc.waitForTimeout(4600); assert.ok(gists.g1.files['verskarten-stand.json'].content.includes('111:1'));
     // alles löschen gilt für beide; gelöschter Gist wird neu angelegt; trennen
-    await pc.evaluate(async () => (await app()).eraseAll()); await now(pc); await now(mobile); assert.equal(await verses(mobile), ''); delete gists.g1; await now(mobile); assert.equal(Object.keys(gists).length, 1); await open(mobile, '#mehr'); await mobile.click('button >> text=Trennen'); assert.equal(await mobile.evaluate(() => localStorage.getItem('verskarten.abgleich')), null);
+    await pc.evaluate(async () => (await app()).eraseAll()); await now(pc); await now(mobile); assert.equal(await verses(mobile), ''); delete gists.g1; await now(mobile); assert.equal(Object.keys(gists).length, 1); await mobile.waitForTimeout(700); await mobile.evaluate(() => { const old = JSON.parse(localStorage.getItem('verskarten.abgleich')); delete old.place; localStorage.setItem('verskarten.abgleich', JSON.stringify(old)); }); await open(mobile, '#mehr'); await mobile.reload(); await mobile.waitForSelector('text=Jetzt abgleichen'); assert.equal(await mobile.evaluate(async () => (await app()).isLinked()), true, 'Verbindung aus Version 5.2 gilt weiter'); await mobile.click('button >> text=Trennen'); assert.equal(await mobile.evaluate(() => localStorage.getItem('verskarten.abgleich')), null);
+  },
+  // Konto bei Firebase: anmelden, abgleichen, abmelden, löschen. Hier antwortet ein kleiner Nachbau.
+  // Mit EMULATOR=1 antwortet der Emulator von Google: npx firebase emulators:start --only auth,firestore --project demo-verskarten (Ports 9099 und 8085)
+  async konto({browser, url}) {
+    const people = {}; const docs = {}; let online = true; let clock = 0; let steal = null; const log = [];
+    const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*, Authorization, Content-Type, X-Firebase-Locale', 'access-control-allow-methods': 'GET, POST, PATCH, DELETE'};
+    const login = p => ({idToken: 'pass.' + p.id, refreshToken: 'ausweis.' + p.id, expiresIn: '3600', localId: p.id, email: p.mail});
+    const answer = (address, method, body, headers) => {
+      const fail = (status, message, name) => [status, {error: {code: status, message, status: name}}]; const find = id => Object.values(people).find(p => p.id === id);
+      if (address.host.startsWith('securetoken')) { const p = find(String(body.refresh_token).slice(8)); return p ? [200, {id_token: 'pass.' + p.id, refresh_token: 'ausweis.' + p.id, expires_in: '3600', user_id: p.id}] : fail(400, 'USER_NOT_FOUND'); }
+      if (address.host.startsWith('identitytoolkit')) {
+        const action = address.pathname.split(':')[1]; const p = people[body.email];
+        if (action === 'signUp') { if (!/.@.+\./.test(body.email)) return fail(400, 'INVALID_EMAIL'); if (p) return fail(400, 'EMAIL_EXISTS'); people[body.email] = {id: 'person' + ++clock, mail: body.email, word: body.password}; return [200, login(people[body.email])]; }
+        if (action === 'signInWithPassword') return p && p.word === body.password ? [200, login(p)] : fail(400, 'INVALID_LOGIN_CREDENTIALS');
+        if (action === 'sendOobCode') return p ? [200, {email: p.mail}] : fail(400, 'EMAIL_NOT_FOUND');
+        if (action === 'delete') { delete people[find(body.idToken.slice(5)).mail]; return [200, {}]; }
+      }
+      const change = address.pathname.endsWith('/documents:commit') && body.writes[0]; const id = (change ? change.update.name : address.pathname).split('/').pop(); const doc = docs[id];
+      if (headers.authorization !== 'Bearer pass.' + id) return fail(403, 'nein', 'PERMISSION_DENIED');
+      if (method === 'DELETE') { delete docs[id]; return [200, {}]; } if (method === 'GET') return doc ? [200, doc] : fail(404, 'fehlt', 'NOT_FOUND');
+      if (method !== 'POST' || !change) return fail(400, 'unbekannte Anfrage', 'INVALID_ARGUMENT'); const {exists, updateTime} = change.currentDocument; if (exists === false && doc) return fail(409, 'gibt es schon', 'ALREADY_EXISTS'); if (updateTime && (!doc || doc.updateTime !== updateTime)) return fail(400, 'veraltet', 'FAILED_PRECONDITION');
+      docs[id] = {fields: change.update.fields, updateTime: 'zeit' + ++clock}; return [200, {commitTime: docs[id].updateTime}];
+    };
+    const google = async route => {
+      const request = route.request(); const address = new URL(request.url()); if (!online) return route.abort(); if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
+      if (address.host.startsWith('firestore')) { log.push(request.method()); if (request.method() === 'POST' && steal) { const run = steal; steal = null; await run(); } }
+      if (process.env.EMULATOR) { const local = address.host.startsWith('firestore') ? 'http://127.0.0.1:8085' : 'http://127.0.0.1:9099/' + address.host; const response = await route.fetch({url: local + address.pathname + address.search}); return route.fulfill({response, headers: {...response.headers(), ...cors}}); }
+      const [status, body] = answer(address, request.method(), request.postDataJSON(), request.headers()); return route.fulfill({status, headers: {...cors, 'content-type': 'application/json'}, body: JSON.stringify(body)});
+    };
+    const device = async options => { const context = await browser.newContext({...options, serviceWorkers: 'block'}); await context.addInitScript(inPage); await context.route('https://*.googleapis.com/**', google); await context.route('**/daten/konto.js', r => r.fulfill({contentType: 'text/javascript', body: "export const firebase = {apiKey: 'test', projectId: 'demo-verskarten'}; export const newAccounts = true;"})); const page = await context.newPage(); page.setDefaultTimeout(8000); await page.goto(url); await page.waitForTimeout(80); return page; };
+    const [mobile, pc] = await Promise.all([device(phone), device(desktop)]); await skipSetup(mobile); await mobile.waitForTimeout(80);
+    const mail = 'test' + Date.now() + '@example.org'; const status = page => page.locator('.account [role=status]').innerText(); const fill = async (page, m, w, button) => { await page.fill('input[type=email]', m); await page.fill('.account input[name=password]', w); await page.click('.account button[type=submit] >> text=' + button); };
+    const verses = page => page.evaluate(async () => Object.keys((await app()).state.verses).sort().join()); const now = page => page.evaluate(async () => { const a = await app(); await a.syncNow(); await a.syncNow(); }); const said = (page, sentence) => page.waitForFunction(x => new RegExp(x).test(document.querySelector('.account [role=status]').textContent), sentence);
+    // Fehler verständlich erklären, dann ein Konto anlegen
+    await open(mobile, '#lernen/luecken/114/1-5'); await solve(mobile); await open(mobile, '#mehr'); await fill(mobile, mail, 'geheim123', 'Anmelden'); await said(mobile, 'stimmt nicht'); await mobile.click('text=Neues Konto anlegen'); assert.equal(await mobile.inputValue('input[type=email]'), mail, 'E-Mail bleibt stehen'); assert.match(await text(mobile, '.account'), /Firebase, einem Dienst von Google/);
+    await fill(mobile, mail, 'kurz', 'Konto anlegen'); await said(mobile, 'mindestens 8 Zeichen'); await fill(mobile, 'quatsch', 'geheim123', 'Konto anlegen'); await said(mobile, 'keine gültige E-Mail'); await fill(mobile, mail, 'geheim123', 'Konto anlegen'); await mobile.waitForSelector('text=Jetzt abgleichen'); await mobile.waitForFunction(() => /Angemeldet/.test(document.querySelector('.panel .lead').textContent)); assert.ok((await text(mobile, '.lead')).includes(mail));
+    assert.ok(!(await mobile.evaluate(() => JSON.stringify(localStorage))).includes('geheim123'), 'Passwort wird nie gespeichert'); assert.ok(!(await mobile.evaluate(async () => (await app()).exportText())).includes(mail), 'Zugang nie in der Sicherung');
+    // Neues Gerät: gleich beim Einrichten anmelden, der Plan kommt mit
+    await mobile.evaluate(async () => { const a = await app(); a.state.profile = {course: 'amma', minutes: 20, anchor: 'fadschr', goal: 'verstehen', t: a.seconds() + 5}; a.saveState(); }); await now(mobile);
+    await pc.waitForSelector('.setup'); await pc.click('text=Ich habe schon ein Konto'); await fill(pc, mail, 'geheim123', 'Anmelden'); await pc.waitForSelector('.homeMain'); assert.equal(await verses(pc), await verses(mobile)); assert.equal((await verses(pc)).split(',').length, 5); assert.equal(await pc.evaluate(async () => (await app()).state.profile.minutes), 20);
+    // Beide lernen; Ruhe, wenn sich nichts geändert hat
+    await open(pc, '#lernen/luecken/113/1-5'); await solve(pc); await now(pc); await now(mobile); assert.equal((await verses(mobile)).split(',').length, 10); await mobile.waitForTimeout(700); log.length = 0; await now(mobile); await now(pc); assert.ok(log.length >= 4 && log.every(x => x === 'GET'), log.join());
+    // Genau zwischen Holen und Ablegen war das andere Gerät schneller: Nichts geht verloren.
+    await open(mobile, '#lernen/luecken/112/1-4'); await solve(mobile); await open(pc, '#lernen/luecken/111/1-5'); await solve(pc); steal = () => now(pc); await now(mobile); await mobile.waitForTimeout(1400); await now(mobile); await now(pc); assert.equal((await verses(pc)).split(',').length, 19); assert.equal(await verses(mobile), await verses(pc));
+    // Neu geladen: angemeldet geblieben. Ohne Internet weiterlernen, später von selbst nachholen
+    await open(mobile, '#'); await mobile.reload(); await mobile.waitForSelector('.homeMain'); await mobile.waitForTimeout(1200); assert.equal(await mobile.evaluate(async () => (await app()).sync.status), 'bereit'); online = false; await open(mobile, '#lernen/luecken/110/1-3'); await solve(mobile); await now(mobile); assert.equal(await mobile.evaluate(async () => (await app()).sync.status), 'wartet'); online = true; await mobile.evaluate(() => window.dispatchEvent(new Event('online'))); await mobile.waitForTimeout(400); await now(pc); assert.equal((await verses(pc)).split(',').length, 22);
+    // Geteiltes Gerät: abmelden und hier alles entfernen. Der Stand bleibt im Konto. Passwort vergessen verrät nichts.
+    await open(pc, '#mehr'); await pc.click('button >> text=Abmelden'); await pc.click('text=Geteiltes Gerät: Stand hier entfernen'); await pc.waitForSelector('.setup'); assert.equal(await verses(pc), ''); assert.ok(!(await pc.evaluate(() => JSON.stringify(localStorage))).includes('114:1')); await now(mobile); assert.equal((await verses(mobile)).split(',').length, 22);
+    await pc.click('text=Ich habe schon ein Konto'); await pc.fill('input[type=email]', 'niemand@example.org'); await pc.click('text=Passwort vergessen?'); await said(pc, 'Gibt es ein Konto'); await fill(pc, mail, 'geheim123', 'Anmelden'); await pc.waitForSelector('.homeMain'); assert.equal((await verses(pc)).split(',').length, 22);
+    // Konto löschen: am Handy mit Passwort, der PC merkt es und meldet sich ab. Der Stand bleibt auf den Geräten.
+    await open(mobile, '#mehr'); await mobile.click('text=Konto löschen'); await mobile.fill('#window input', 'falsch12'); await mobile.click('text=Endgültig löschen'); await mobile.waitForFunction(() => /stimmt nicht/.test(document.querySelector('#window [role=status]').textContent)); await mobile.fill('#window input', 'geheim123'); await mobile.click('text=Endgültig löschen'); await mobile.waitForSelector('.account'); assert.equal((await verses(mobile)).split(',').length, 22);
+    await now(pc); assert.equal(await pc.evaluate(async () => (await app()).isLinked()), false); assert.match(await text(pc, '#toast'), /gilt nicht mehr/); assert.equal((await verses(pc)).split(',').length, 22); if (!process.env.EMULATOR) assert.deepEqual([Object.keys(people), Object.keys(docs)], [[], []], 'nichts bleibt zurück');
+    return process.env.EMULATOR ? 'mit dem Emulator von Google' : '';
   },
   // Lernen nur mit der Tastatur
   async tastatur({page, url}) {
