@@ -94,7 +94,25 @@ export function methodMark(part, method) {
 // 3. KURS UND LEKTIONEN
 // Ziel „lernen und verstehen“: Dann gehört zu jedem Vers auch seine Bedeutung.
 export const wantsMeaning = () => state.profile.goal === 'verstehen';
-export const courseById = id => courses.find(c => c.id === id);
+export const courseById = id => id === 'juz' ? myJuz() : courses.find(c => c.id === id);
+// Der eigene Kurs aus frei gewählten Juz. numbers = [30, 29] heißt: erst Juz 30, dann Juz 29.
+const juzCourses = {};
+export function juzCourse(numbers) {
+  const key = numbers.join();
+  if (!juzCourses[key]) {
+    const parts = numbers.flatMap(juzParts);
+    const [first, last] = [parts[0].sura.name, parts[parts.length - 1].sura.name];
+    juzCourses[key] = {
+      id: 'juz', name: numbers.length === 1 ? 'Juz ' + numbers[0] : 'Meine Juz',
+      info: numbers.length > 1 ? numbers.map(n => 'Juz ' + n).join(' · ') : first === last ? first + ', ' + sectionTitle(parts[0]) : 'Von ' + first + ' bis ' + last + '.',
+      // Eine Sure, die über die Grenze geht, kommt nur mit ihren Versen aus diesem Juz vor.
+      units: parts.map(({sura: s, from, to}) => from === 1 && to === s.verses.length ? s.number : [s.number, from, to, s.name + ', ' + sectionTitle({from, to})]),
+    };
+  }
+  return juzCourses[key];
+}
+const myJuz = () => state.profile.juz && state.profile.juz.length ? juzCourse(state.profile.juz) : undefined;
+export const allCourses = () => [...courses, myJuz()].filter(Boolean);
 export function unitPart(unit) {
   if (typeof unit === 'number') return {...wholeSura(suras[unit - 1]), name: suras[unit - 1].name};
   const [number, from, to, name] = unit;

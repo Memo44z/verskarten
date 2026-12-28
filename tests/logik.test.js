@@ -341,6 +341,28 @@ test('Wiederholte Abschnitte: Der Weg folgt dem Rezitator, solange er im Bereich
   assert.equal(way([3]), '3');
 });
 
+test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {
+  // Alle 30 zusammen: jeder Vers genau einmal
+  const every = Array.from({length: 30}, (_, i) => i + 1);
+  const verses = L.juzCourse(every).units.flatMap(unit => { const p = L.unitPart(unit); return L.versesOf(p).map(v => p.sura.number + ':' + v); });
+  assert.equal(verses.length, 6236);
+  assert.equal(new Set(verses).size, 6236);
+  // Juz 30 allein: ganze Suren von vorn nach hinten, anders als der Kurs „Juz ʿAmma“
+  const last = L.juzCourse([30]);
+  assert.deepEqual(last.units, Array.from({length: 37}, (_, i) => 78 + i));
+  assert.equal(last.name, 'Juz 30');
+  assert.equal(L.juzCourse([2]).info, 'Al-Baqara, Verse 142–252');
+  const two = L.juzCourse([30, 1]);
+  assert.equal(two.info, 'Juz 30 · Juz 1');
+  assert.equal(two.units[0], 78);
+  assert.deepEqual(two.units[two.units.length - 1], [2, 1, 141, 'Al-Baqara, Verse 1–141']);
+  assert.equal(L.juzCourse([30, 1]), two, 'immer dasselbe Objekt');
+  // gespeichert wird nur eine gültige Auswahl
+  const saved = juz => cleanState({profile: {t: 5, course: 'juz', juz}}).profile.juz;
+  assert.deepEqual(saved([30, 29]), [30, 29]);
+  for (const bad of [[31], [0], [1, 1], ['1'], 'x', [1.5]]) assert.equal(saved(bad), undefined);
+});
+
 test('Buchseiten: Jeder Vers steht auf genau einer der 604 Seiten', () => {
   assert.equal(pageStarts.length, 604);
   const seen = new Set();

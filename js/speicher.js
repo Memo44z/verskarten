@@ -19,7 +19,7 @@ const emptyState = () => ({
   whole: {},   // 114: 20813  Tag, an dem du die ganze Sure zuletzt aufgesagt hast
   sense: {},   // '114:1': 1 oder 2   Bedeutung geübt oder auf Anhieb gewusst, siehe Methode „Bedeutung“
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
-  profile: {}, // {goal, course, minutes, anchor, target, t}   goal = auswendig oder verstehen
+  profile: {}, // {goal, course, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“
   plan: null,  // der Tagesplan von heute, siehe plan.js
 });
 export const state = emptyState();
@@ -84,6 +84,7 @@ export function cleanState(source) {
     result.profile = {t: p.t};
     if (['auswendig', 'verstehen'].includes(p.goal)) result.profile.goal = p.goal;
     if (/^[a-z]{1,20}$/.test(p.course)) result.profile.course = p.course;
+    if (Array.isArray(p.juz) && p.juz.length <= 30 && new Set(p.juz).size === p.juz.length && p.juz.every(n => isCount(n) && n >= 1 && n <= 30)) result.profile.juz = [...p.juz];
     if ([5, 10, 15, 20, 30].includes(p.minutes)) result.profile.minutes = p.minutes;
     if (/^[a-z]{1,20}$/.test(p.anchor)) result.profile.anchor = p.anchor;
     if ([0.9, 0.95, 0.97].includes(p.target)) result.profile.target = p.target;

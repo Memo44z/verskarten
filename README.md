@@ -9,7 +9,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Heute:** dein Tagesplan aus Wiederholen, Zuhören und einer neuen Lektion, passend zu deiner Zeit (5 bis 30 Minuten). Dazu deine Tage in Folge mit Schutztagen.
 - **Vers oder Hadith am Tag:** auf der Startseite, arabisch und deutsch, mit Quelle.
 - **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
-- **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren oder der ganze Quran.
+- **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran oder frei gewählte Juz in eigener Reihenfolge.
 - **Zwei Ziele:** auswendig lernen oder lernen und verstehen. Beim zweiten fragen die Lektionen auch die Bedeutung ab.
 - **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
 - **Aktueller Stand, Statistik, Notizen.**

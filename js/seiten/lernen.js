@@ -3,16 +3,17 @@ import {methods, stages} from '../aufgaben.js';
 import {closeWindow, openWindow} from '../fenster.js';
 import {groupOf} from '../gedaechtnis.js';
 import {
-  countGroups, courseProgress, courses, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark,
+  allCourses, countGroups, courseProgress, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark,
   leavesOf, nextLesson, nextReview, pageParts, sectionTitle, sectionsOf, suras, unitPart, versesOf, wholeSura,
 } from '../lernen.js';
-import {lessonTime, renewPlan} from '../plan.js';
-import {saveState, seconds, state} from '../speicher.js';
+import {lessonTime, setProfile} from '../plan.js';
+import {state} from '../speicher.js';
 import {verseStart} from '../texte.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {leafPath, lessonPath, listenPath, methodPath} from '../wege.js';
 import {count, drawing, icon, make, minutesText, plain, whenText} from '../werkzeug.js';
 import {methodIcon, partInfo, row, strengthBar, thin} from './bausteine.js';
+import {askForJuz} from './juz.js';
 import {noteList} from './notizen.js';
 
 const tabs = active => make('nav', {class: 'switch', 'aria-label': 'Kurs oder Methoden'},
@@ -30,21 +31,16 @@ function coursePage(course, go) {
   const mine = course === currentCourse();
   const {done, all} = courseProgress(course);
   const current = nextLesson(course);
-  const choose = () => {
-    state.profile = {...state.profile, course: course.id, t: seconds()};
-    renewPlan();
-    saveState();
-    go('#lernen');
-  };
+  const choose = () => { setProfile({course: course.id}); go('#lernen'); };
   const intro = make('section', {class: 'panel courseHead'},
     make('h2', {}, course.name), make('p', {}, course.info),
     make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
     mine ? current && make('a', {class: 'action wide', href: lessonPath(current)}, (done ? 'Weiter: ' : 'Starten: ') + current.sura.name + ', ' + sectionTitle(current))
       : make('button', {class: 'action wide', onclick: choose}, 'Diesen Kurs lernen'),
-    make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...courses.filter(c => c !== course).map(c => {
+    make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...allCourses().filter(c => c !== course).map(c => {
       const p = courseProgress(c);
       return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});
-    }))));
+    }), row({onclick: () => askForJuz(() => go('#lernen')), mark: icon('lernen', 'c2'), name: 'Juz auswählen', info: 'Lerne einen oder mehrere der 30 Teile des Qurans.'}))));
   const units = course.units.map((unit, i) => unitBlock(unit, i, current, course));
   // Geschaffte Stationen am Anfang werden eingeklappt, damit die aktuelle gleich zu sehen ist.
   const first = course.units.findIndex(unit => !lessonsOf(unit).every(isLearned));

@@ -486,6 +486,12 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .choice[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--right)}
 .choice em{color:var(--accent)}
 .choice:disabled{opacity:.6;cursor:default}
+.juzPicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;margin:10px 0 14px}
+.juzPick{position:relative;display:grid;align-content:center;justify-items:center;min-height:60px;padding:6px 4px;border:1px solid var(--edge);border-radius:14px;background:var(--card)}
+.juzPick b{font-size:1.15rem;line-height:1.25}
+.juzPick small{max-width:100%;color:var(--muted);font-size:.78rem;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.juzPick em{position:absolute;top:5px;right:8px;color:var(--accent);font-size:.8rem;font-style:normal;font-weight:700}
+.juzPick[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--right)}
 .setupButtons{position:sticky;bottom:env(safe-area-inset-bottom);display:flex;gap:11px;padding:10px 0;background:linear-gradient(transparent,var(--bg) 26%)}
 .setupButtons .action{flex:1}
 dialog{width:min(100%,520px);max-width:none;max-height:88dvh;margin:auto auto 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto;border:0;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink)}

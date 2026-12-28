@@ -97,6 +97,12 @@ export function renewPlan(today = dayNumber()) {
   for (const task of done) if (!fresh.tasks.some(t => t.id === task.id)) fresh.tasks.unshift(task);
   state.plan = fresh;
 }
+// Etwas am Lernplan ändern, zum Beispiel {minutes: 15} oder {course: 'amma'}
+export function setProfile(changes) {
+  state.profile = {...state.profile, ...changes, t: seconds()};
+  renewPlan();
+  saveState();
+}
 export const isDone = task => task.have >= task.goal;
 export const mainTasks = plan => plan.tasks.filter(task => !task.bonus);
 export const bonusTask = plan => plan.tasks.find(task => task.bonus);

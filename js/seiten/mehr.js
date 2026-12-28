@@ -5,26 +5,22 @@ import {toast} from '../fenster.js';
 import {usualTarget} from '../gedaechtnis.js';
 import {canInstall, install, isAppleMobile, isInstalled, isProtected} from '../geraet.js';
 import {hasAccounts} from '../konto.js';
-import {courses, currentCourse} from '../lernen.js';
-import {minutesPerDay, renewPlan} from '../plan.js';
-import {eraseAll, exportText, importText, saveState, savingWorks, seconds, state, takeIn} from '../speicher.js';
+import {allCourses, currentCourse} from '../lernen.js';
+import {minutesPerDay, setProfile} from '../plan.js';
+import {eraseAll, exportText, importText, savingWorks, state, takeIn} from '../speicher.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
+import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.3';
+export const version = '5.4';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
 const fold = (heading, ...nodes) => make('details', {class: 'panel fold'}, make('summary', {}, heading), ...nodes);
-export function setProfile(changes) {
-  state.profile = {...state.profile, ...changes, t: seconds()};
-  renewPlan();
-  saveState();
-}
 
 export function morePage(way, go) {
   const pref = (name, label, options) => select(label, prefs[name], options, value => setPref(name, value));
@@ -33,11 +29,11 @@ export function morePage(way, go) {
     syncPanel(),
     panel('Dein Lernplan', make('div', {class: 'fields roomy'},
       select('Ziel', state.profile.goal || 'auswendig', [['auswendig', 'auswendig lernen'], ['verstehen', 'lernen und verstehen']], value => { if (value === 'verstehen') setPref('meaning', 'an'); setProfile({goal: value}); }),
-      select('Kurs', currentCourse().id, courses.map(c => [c.id, c.name]), value => setProfile({course: value})),
+      select('Kurs', currentCourse().id, allCourses().map(c => [c.id, c.name]), value => setProfile({course: value})),
       select('Zeit am Tag', minutesPerDay(), [5, 10, 15, 20, 30].map(n => [n, n + ' Minuten']), value => setProfile({minutes: Number(value)})),
       select('Wann?', state.profile.anchor || 'offen', anchors, value => setProfile({anchor: value})),
       select('Wie sicher soll es sitzen?', state.profile.target || usualTarget, [[0.9, 'locker (weniger Wiederholungen)'], [0.95, 'sicher (empfohlen)'], [0.97, 'sehr sicher (mehr Wiederholungen)']], value => setProfile({target: Number(value)}))),
-      make('p', {class: 'links'}, make('a', {href: '#einrichten'}, 'Plan neu einrichten'))),
+      make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => askForJuz(() => go('#lernen'))}, 'Juz auswählen'), make('a', {href: '#einrichten'}, 'Plan neu einrichten'))),
     panel('Sprache und Aussehen', make('div', {class: 'fields roomy'},
       select('Sprache / Dil', language, Object.entries(languages), value => { setPref('language', value); location.reload(); }),
       pref('theme', 'Farben', [['auto', 'wie das Gerät'], ['hell', 'Grün'], ['sand', 'Sand'], ['nacht', 'Nacht']]),
