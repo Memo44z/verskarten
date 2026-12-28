@@ -11,6 +11,7 @@ import {hideHint, isHidden, prefs} from '../vorlieben.js';
 import {listenPath} from '../wege.js';
 import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
 import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, shortDay, sum} from '../werkzeug.js';
+import {dueSigns, lessons, readingDone} from '../schrift.js';
 import {noteList} from './notizen.js';
 import {row, thin} from './bausteine.js';
 
@@ -142,10 +143,13 @@ function areas(today) {
   const known = 6236 - totals()[0];
   const d = dayTotals(today);
   const notes = noteList().length;
+  const letters = dueSigns().length;
+  const read = readingDone();
   const tile = (href, shape, color, heading, info) => make('a', {class: 'tile ' + color, href}, icon(shape, color), make('b', {}, heading), make('small', {}, info));
   return make('nav', {class: 'tiles', 'aria-label': 'Bereiche'},
     tile('#lernen/methoden', 'lernen', 'c1', 'Lernmethoden', methods.length + ' Wege zu üben'),
     tile('#besondere', 'stern', 'c5', 'Besondere Verse', 'Mit Hadithen'),
+    tile('#schrift', 'schrift', 'c3', 'Arabisch lesen', letters ? letters + ' wiederholen' : read ? read + ' von ' + lessons.length : 'Ab Alif'),
     tile('#stand', 'stand', 'c3', 'Aktueller Stand', due ? count(due, 'Vers wartet', 'Verse warten') : known ? count(known, 'Vers', 'Verse') + ' gelernt' : 'Wo du gerade stehst'),
     tile('#statistik', 'statistik', 'c2', 'Statistik', d.answers ? 'Heute ' + count(d.answers, 'Aufgabe', 'Aufgaben') : 'Tage, Treffer, Ziele'),
     tile('#notizen', 'notizen', 'c4', 'Notizen', notes ? count(notes, 'Notiz', 'Notizen') : 'Merkhilfen aufschreiben'),

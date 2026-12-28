@@ -138,6 +138,7 @@ const shapes = {
   festigen: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   pruefung: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5M9.8 9.2l1.6 1.6 2.9-3.2"/>',
   schwer: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  schrift: '<path d="M4 10c0 4 3 5.5 8 5.5s8-1.5 8-5.5"/><path d="M12 19.5h.01M9.5 6h.01M14.5 6h.01" stroke-width="3"/>',
   stern: '<path d="M7 7h10v10H7z"/><path d="M12 4.9 19.1 12 12 19.1 4.9 12z"/>',
   schild: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   flamme: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z"/>',

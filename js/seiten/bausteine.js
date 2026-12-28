@@ -20,8 +20,8 @@ export const legend = counts => make('ul', {class: 'legend'}, ...[1, 2, 3].map(i
 export const partInfo = part => { const [fresh] = countGroups(part); const all = part.to - part.from + 1; return all - fresh + ' von ' + all; };
 export const placeText = part => part.sura.name + ', ' + sectionTitle(part);
 // DER HAKEN als Zeichen am Ende einer Zeile: ✓ = verdient, 1 = einmal geschafft, ein zweites Mal fehlt noch
-export function sealMark(parts) {
-  const {level} = sealOf(parts);
+export const sealMark = parts => sealIcon(sealOf(parts).level);
+export function sealIcon(level) {
   if (!level) return '';
   return make('i', {class: 'seal' + (level === 2 ? ' full' : ''), role: 'img', 'aria-label': level === 2 ? 'Haken verdient' : 'Einmal fehlerfrei'}, level === 2 ? drawing('haken') : '1');
 }

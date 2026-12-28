@@ -481,6 +481,81 @@ test('Besondere Verse: Stellen gibt es, jeder Hadith hat Wortlaut, Quelle und ei
   assert.equal(course.units.length, treasures.filter(t => !t.long).flatMap(t => t.units).length);
   assert.ok(course.units.flatMap(L.lessonsOf).length < 40);
 });
+test('Arabisch lesen: Wörter stimmen mit dem Quran überein und brauchen nur Gelerntes', async () => {
+  const R = await import('../js/schrift.js');
+  const {readTimes} = await import('../js/anhoeren.js');
+  const {words} = await import('../daten/schrift.js');
+  const {texts} = await import('../sprachen/tr.js');
+  const file = (folder, n) => JSON.parse(readFileSync(new URL('../' + folder + String(n).padStart(3, '0') + '.json', import.meta.url), 'utf8'));
+  const known = new Set(['alif']);
+  const letters = R.signs.filter(s => !s.mark);
+  assert.equal(letters.length, 29, '28 Buchstaben und Hamza');
+  for (const lesson of R.lessons) {
+    for (const id of lesson.signs || []) known.add(id);
+    for (const word of R.wordsOf(lesson.id)) {
+      const [n, verse, at] = word.place;
+      const arabic = file('texte/', n).ar[verse - 1].replace(/^\u06DE /, '').split(/ (?![\u06D6-\u06ED]+(?: |$))/)[at - 1]; // Pausenzeichen sind keine Wörter
+      assert.equal(word.ar.normalize('NFC'), arabic.normalize('NFC'), word.place.join(':'));
+      // Die Umschrift ist dieselbe wie im Vers. Ein Bindestrich vor dem nächsten Wort zählt nicht mit.
+      const starts = file('zeiten/umschrift/', n)[verse - 1].split(' ').map(Number);
+      const plain = text => text.toLowerCase().replace(/[ ʾ-]/g, '');
+      if (lesson.id !== 'b13') assert.equal(plain(suras[n - 1].verses[verse - 1].slice(starts[at - 1], starts[at])), plain(word.tr), word.place.join(':'));
+      const times = readTimes(file('zeiten/283/', n)[verse]);
+      assert.equal(times.filter(t => t.word === at).length, 1, 'eindeutige Stelle in der Aufnahme ' + word.place.join(':'));
+      for (const sign of R.signs) if (R.findSign(word.ar, sign) && lesson.signs) assert.ok(known.has(sign.id) || (sign.id === 'alif' && known.has('langa')), word.ar + ' braucht ' + sign.id + ' in ' + lesson.id);
+    }
+  }
+  assert.ok(R.allWords.length > 280);
+  // Beispiele: Das Zeichen kommt im Wort wirklich vor, und der Text bleibt beim Einfärben gleich.
+  for (const sign of R.signs) {
+    assert.ok(R.findSign(R.exampleOf(sign).ar, sign), sign.id);
+    assert.ok(texts[sign.sound] && texts[sign.look], 'Türkisch fehlt: ' + sign.id);
+    assert.ok(sign.mark || R.allWords.filter(w => R.findSign(w.ar, sign) && R.lettersIn(w.ar).length < 6).length >= 3, 'zu wenige Wörter mit ' + sign.id);
+  }
+  for (const lesson of R.lessons) assert.ok(texts[lesson.name] && texts[lesson.intro], 'Türkisch fehlt: ' + lesson.id);
+  assert.equal(new Set(R.lessons.flatMap(l => l.signs || [])).size, R.signs.length, 'jedes Zeichen kommt genau in einer Lektion dran');
+  assert.ok(Object.keys(words).every(id => R.lessonById(id)));
+});
+test('Arabisch lesen: Lektionen, Antworten, Wiederholung und Haken', async () => {
+  const R = await import('../js/schrift.js');
+  eraseAll();
+  const day = 20000;
+  for (const lesson of R.lessons) for (let i = 0; i < 5; i++) {
+    const steps = R.readingSteps(lesson);
+    assert.ok(steps.length >= 8 && steps.length <= 30, lesson.id + ' ' + steps.length);
+    for (const id of lesson.signs || []) assert.ok(steps.some(s => s.type === 'zeigen' && s.sign === id) && steps.filter(s => [s.sign, s.mark].includes(id) && s.type !== 'zeigen').length >= 2, id);
+    const known = R.lessons.slice(0, R.lessons.indexOf(lesson) + 1).flatMap(l => l.signs || []);
+    for (const step of steps.filter(s => /^silbe/.test(s.type))) {
+      assert.ok(known.includes(step.letter) && known.includes(step.mark));
+      const {right, options} = R.syllableOptions({...step, known});
+      assert.ok(options.length === 4 && options.includes(right) && new Set(options.map(o => o.tr)).size === 4, lesson.id + ' ' + options.map(o => o.tr));
+    }
+  }
+  for (const word of R.allWords) { const others = R.similarWords(word); assert.ok(others.length === 3 && new Set([word, ...others].map(w => w.tr)).size === 4, word.tr); }
+  assert.deepEqual([R.distance('qāla', 'qīla'), R.distance('', 'abc'), R.distance('huwa', 'huwa')], [1, 3, 0]);
+  // Ein Fehler: geübt, aber kein Schritt zum Haken. Der Buchstabe kommt morgen wieder.
+  const lesson = R.lessons[0];
+  const run = (results, right, answers) => ({lesson, results, right, answers, time: 60});
+  R.recordReading(run({ba: [true, false], ta: [true]}, 2, 3), day);
+  assert.ok(R.wasRead(lesson) && R.readingLevel(lesson) === 0);
+  assert.equal(state.signs.ba.due, day + 1);
+  assert.ok(state.signs.ta.s > 5 * state.signs.ba.s, 'Gewusstes hält länger');
+  assert.deepEqual([R.dueSigns(day).length, R.dueSigns(day + 1).map(s => s.id).sort().join()], [0, 'ba,ta']);
+  assert.equal(R.nextReading().id, 'b2');
+  for (const [today, level] of [[day, 1], [day, 1], [day + 1, 2], [day + 2, 2]]) { R.recordReading(run({ba: [true]}, 1, 1), today); assert.equal(R.readingLevel(lesson), level); }
+  // Speichern, prüfen, zusammenführen
+  const saved = cleanState(JSON.parse(JSON.stringify(pack())));
+  assert.deepEqual([saved.signs, saved.reading], [state.signs, state.reading]);
+  const later = cleanState({epoch: saved.epoch, signs: {ba: {...saved.signs.ba, due: 30000, t: saved.signs.ba.t + 1}}, reading: {b1: {...saved.reading.b1, times: 99, t: saved.reading.b1.t + 1}}});
+  assert.deepEqual(merge(saved, later).signs, merge(later, saved).signs);
+  assert.deepEqual([merge(saved, later).signs.ba.due, merge(saved, later).reading.b1.times], [30000, 99]);
+  assert.deepEqual(cleanState({signs: {ba: 1, 'X!': saved.signs.ba, ta: {...saved.signs.ba, s: -1}}, reading: {b1: {times: 'x'}, b2: null}}).signs, {});
+  // Ein einzelnes Wort aus der Aufnahme
+  const {wordPart} = await import('../js/anhoeren.js');
+  const part = wordPart([{verse: 1, main: false, words: []}, {verse: 1, main: true, words: [{word: 1, start: 1, end: 2}, {word: 2, start: 2, end: 3}]}], 1, 2);
+  assert.deepEqual([part.words.length, part.start, part.end], [1, 1.95, 3.04]);
+  eraseAll();
+});
 test('Türkisch: feste Texte, Muster und verschachtelte Texte', async () => {
   const {t, useTable} = await import('../js/sprache.js');
   const {suraNames, texts} = await import('../sprachen/tr.js');

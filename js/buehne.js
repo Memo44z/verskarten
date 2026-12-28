@@ -1,9 +1,18 @@
 // BÜHNE: Der Vollbild-Rahmen für alle Übungen. Zeigt Aufgaben, Rückmeldungen und hört auf die Tastatur.
-import {element, make, shuffle} from './werkzeug.js';
+import {drawing, element, make, shuffle} from './werkzeug.js';
 
 let timer;
 let hurry = null; // Damit kann die Eingabetaste das Lob abkürzen.
 export const stageOpen = () => Boolean(element('stageBody'));
+
+// Der Rahmen einer Übung: oben Schließen und Fortschritt, darunter Platz für die Aufgabe. extra = ein weiterer Knopf oben
+export const stageFrame = (close, extra) => make('section', {id: 'stage'},
+  make('div', {class: 'stageBar'},
+    make('button', {class: 'round', 'aria-label': 'Übung beenden', onclick: close}, drawing('zu')),
+    make('progress', {id: 'done', value: 0, max: 1, 'aria-label': 'Fortschritt'}), make('span', {id: 'count'}), extra),
+  make('p', {class: 'note place', id: 'place'}),
+  make('h1', {id: 'stageTask'}),
+  make('div', {id: 'stageBody'}));
 
 // Zeigt einen neuen Schritt: oben die Aufgabe, darunter der Inhalt. Der Vorlese-Fokus springt auf die Aufgabe.
 export function showStep(task, ...nodes) {

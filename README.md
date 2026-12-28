@@ -11,6 +11,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
 - **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran, frei gewählte Juz oder freies Lernen mit jeder Sure.
 - **Besondere Verse:** Verse und Suren, über die authentische Hadithe berichten, mit Quelle, einzeln oder als Kurs.
+- **Arabisch lesen:** ein Kurs in 19 Lektionen vom Alif bis zu fünf ganzen Suren. Alle rund 300 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.
 - **Haken, die etwas bedeuten:** Eine Sure oder besondere Stelle bekommt ihn erst, wenn du jeden Vers an zwei verschiedenen Tagen fehlerfrei frei aufgesagt hast.
 - **Zwei Ziele:** auswendig lernen oder lernen und verstehen. Beim zweiten fragen die Lektionen auch die Bedeutung ab.
 - **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
@@ -93,6 +94,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `js/seiten/` | eine Datei pro Seite |
 | `js/lernen.js`, `js/plan.js`, `js/gedaechtnis.js` | Lernlogik, Tagesplan, Gedächtnismodell |
 | `js/runde.js`, `js/aufgaben.js`, `js/buch.js`, `js/buehne.js` | Ablauf und Aufgaben einer Übung, Lückentext als Buchseite |
+| `js/schrift.js`, `daten/schrift.js` | der Kurs „Arabisch lesen“: Aufgaben, Buchstaben, Lektionen und Wörter |
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
 | `js/konto.js`, `js/github.js`, `js/netz.js` | die zwei Orte für den Abgleich: Konto bei Firebase oder GitHub |
 | `daten/konto.js`, `firestore.rules` | Adresse des Firebase-Projekts und die Regeln, wer was lesen darf |

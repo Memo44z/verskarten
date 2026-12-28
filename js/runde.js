@@ -3,7 +3,7 @@
 import {forgetWatchers, stop} from './anhoeren.js';
 import {dropRecording} from './aufnahme.js';
 import {methodById, methodSteps, methods, tasks} from './aufgaben.js';
-import {clearStage, setChain, showStep, star} from './buehne.js';
+import {clearStage, setChain, showStep, stageFrame, star} from './buehne.js';
 import {groupOf, groups} from './gedaechtnis.js';
 import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sealOf, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
 import {describeTask, isDone, mainTasks, nextTask, report, reviewSize, todaysPlan} from './plan.js';
@@ -58,14 +58,7 @@ export function exercisePage(way, close) {
   };
   showVoice();
   voice.hidden = way.page !== 'lektion';
-  const page = make('section', {id: 'stage'},
-    make('div', {class: 'stageBar'},
-      make('button', {class: 'round', 'aria-label': 'Übung beenden', onclick: close}, drawing('zu')),
-      make('progress', {id: 'done', value: 0, max: 1, 'aria-label': 'Fortschritt'}), make('span', {id: 'count'}), voice),
-    make('p', {class: 'note place', id: 'place'}),
-    make('h1', {id: 'stageTask'}),
-    make('div', {id: 'stageBody'}));
-  return {title: 'Übung', nodes: [page], ready: () => begin(way, hash)};
+  return {title: 'Übung', nodes: [stageFrame(close, voice)], ready: () => begin(way, hash)};
 }
 async function begin(way, hash) {
   const saved = savedRun(hash);

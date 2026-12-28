@@ -4,16 +4,16 @@
 // Version, wird sie im Hintergrund vollständig geladen und dann von selbst eingesetzt. Die offene Seite lädt sich danach neu (app.js).
 // So mischen sich nie alte und neue Dateien, und niemand bleibt auf einer alten Version hängen.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '5.8.0';
+const VERSION = '5.9.0';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [
   './', 'stil.css', 'thema.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'daten/suren.js', 'daten/konto.js', 'daten/kurse.js', 'daten/besondere.js', 'daten/seiten.js', 'daten/worte.js',
+  'daten/suren.js', 'daten/konto.js', 'daten/kurse.js', 'daten/besondere.js', 'daten/schrift.js', 'daten/seiten.js', 'daten/worte.js',
   'js/abgleich.js', 'js/anhoeren.js', 'js/app.js', 'js/aufgaben.js', 'js/aufnahme.js', 'js/buch.js', 'js/buehne.js', 'js/erinnerung.js', 'js/fenster.js',
-  'js/gedaechtnis.js', 'js/geraet.js', 'js/github.js', 'js/konto.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/netz.js', 'js/plan.js', 'js/runde.js', 'js/speicher.js', 'js/sprache.js', 'js/start.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
+  'js/gedaechtnis.js', 'js/geraet.js', 'js/github.js', 'js/konto.js', 'js/leiste.js', 'js/lernen.js', 'js/mitlaufen.js', 'js/netz.js', 'js/plan.js', 'js/runde.js', 'js/schrift.js', 'js/speicher.js', 'js/sprache.js', 'js/start.js', 'js/texte.js', 'js/vorlieben.js', 'js/wege.js', 'js/werkzeug.js',
   'js/seiten/bausteine.js', 'js/seiten/besondere.js', 'js/seiten/einrichten.js', 'js/seiten/heute.js', 'js/seiten/hoeren.js', 'js/seiten/juz.js', 'js/seiten/konto.js', 'js/seiten/lernen.js', 'js/seiten/mehr.js',
-  'js/seiten/notizen.js', 'js/seiten/stand.js', 'js/seiten/statistik.js',
+  'js/seiten/notizen.js', 'js/seiten/schrift.js', 'js/seiten/stand.js', 'js/seiten/statistik.js',
   'sprachen/tr.js',
   'schrift/amiri-quran.woff2', 'schrift/gentium-latin.woff2', 'schrift/gentium-latin-ext.woff2',
 ];

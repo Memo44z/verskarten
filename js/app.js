@@ -14,6 +14,8 @@ import {statisticsPage} from './seiten/statistik.js';
 import {notesPage} from './seiten/notizen.js';
 import {morePage, version} from './seiten/mehr.js';
 import {specialPage} from './seiten/besondere.js';
+import {readingOverview} from './seiten/schrift.js';
+import {readingPage} from './schrift.js';
 import {setupPage} from './seiten/einrichten.js';
 import {loadState, state} from './speicher.js';
 import {language, t} from './sprache.js';
@@ -25,7 +27,7 @@ import {dayNumber, drawing, element, make} from './werkzeug.js';
 // {title, sub, nodes, ready}   ready läuft, sobald die Seite zu sehen ist. bare = ohne Kopfzeile
 const pages = {
   heute: todayPage, lernen: learnPage, hoeren: listenPage, stand: statePage, statistik: statisticsPage,
-  notizen: notesPage, besondere: specialPage, mehr: morePage, einrichten: setupPage,
+  notizen: notesPage, besondere: specialPage, schrift: readingOverview, mehr: morePage, einrichten: setupPage,
 };
 const sections = [ // Leiste unten (Handy) oder links (PC). wide = nur am PC, auf dem Handy über die Startseite
   {page: 'heute', hash: '#', name: 'Heute'}, {page: 'lernen', hash: '#lernen', name: 'Lernen'}, {page: 'hoeren', hash: '#hoeren', name: 'Anhören', wide: true},
@@ -73,7 +75,7 @@ function show(way, hash, moveFocus) {
   forgetWatchers();
   offerToPlay(null);
   const exercise = isExercise(way);
-  const page = exercise ? exercisePage(way, back) : pages[way.page](way, go, back);
+  const page = way.lesson ? readingPage(way, back, go) : exercise ? exercisePage(way, back) : pages[way.page](way, go, back);
   document.body.classList.remove('loading');
   document.body.classList.toggle('exercise', exercise);
   document.body.classList.toggle('focus', way.page === 'einrichten'); // beim Einrichten lenkt keine Leiste ab

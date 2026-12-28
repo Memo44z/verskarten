@@ -135,10 +135,11 @@ export let playing = null;
 let timer;
 
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
-export async function play(s, verses, {from = verses[0], once = false, secret = false} = {}) {
+// word = nur dieses Wort des Verses, voice = ein bestimmter Rezitator statt des eingestellten
+export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, voice = listen.reciter} = {}) {
   stop();
-  const reciter = reciters.find(r => r.id === listen.reciter);
-  const mine = playing = {range: verses, verses, once, secret, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
+  const reciter = reciters.find(r => r.id === voice);
+  const mine = playing = {range: verses, verses, once, secret, word, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
   const source = 'https://cdn.mp3quran.net/audio/' + reciter.folder + '/' + String(s.number).padStart(3, '0') + '.mp3';
   if (audio.src !== source || audio.error) audio.src = source; // nach einem Fehler neu laden
   // Das iPhone erlaubt Ton nur direkt beim Antippen. Darum starten wir sofort, aber stumm,
@@ -151,7 +152,7 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
     if (playing !== mine) return;
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme zu hören ist.
     const basmala = verses[0] === 1 && verses.length > 1 && parts.some(part => part.verse === 0);
-    mine.parts = routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
+    mine.parts = word ? [wordPart(parts, verses[0], word)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
     mine.verses = mine.parts.map(part => part.verse);
     mine.index = from === verses[0] ? 0 : mine.parts.findIndex(part => part.main && part.verse === from);
     playPart(START);
@@ -161,6 +162,12 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
       : navigator.onLine ? 'Die Aufnahme lässt sich gerade nicht laden. Versuch es später oder mit einem anderen Rezitator.'
       : 'Zum Anhören brauchst du Internet. Alles andere geht auch offline.');
   }
+}
+// Ein einzelnes Wort als eigener kleiner Teil, mit etwas Luft davor und danach
+export function wordPart(parts, verse, word) {
+  const part = parts.find(p => p.main && p.verse === verse);
+  const time = part.words.find(w => w.word === word);
+  return {...part, words: [time], start: Math.max(0, time.start - 0.05), end: time.end + 0.04};
 }
 // Spielt den aktuellen Teil. at = zu dieser Sekunde springen, START = zu seinem Anfang.
 // Ohne Angabe läuft die Aufnahme einfach weiter.
@@ -186,7 +193,7 @@ function watch() {
 }
 function verseFinished() {
   const {part, index} = playing;
-  if (part.verse && part.main) countHeard(playing.sura, part.verse);
+  if (part.verse && part.main && !playing.word) countHeard(playing.sura, part.verse);
   if (!nextStep()) return stop();
   // Läuft die Aufnahme sowieso mit dem nächsten Teil weiter, müssen wir nicht springen.
   const flows = playing.index === index + 1 && playing.parts[playing.index].at === part.at + 1;

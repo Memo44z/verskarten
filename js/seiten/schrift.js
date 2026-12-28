@@ -1,0 +1,50 @@
+// ARABISCH LESEN: die Übersicht des Buchstabenkurses mit allen Lektionen und einer Tafel zum Nachschlagen.
+import {openWindow} from '../fenster.js';
+import {dueSigns, lessons, nameOf, nextReading, readingDone, readingLevel, shown, signCard, signs, signById, wasRead} from '../schrift.js';
+import {state} from '../speicher.js';
+import {prefs, setPref} from '../vorlieben.js';
+import {count, make} from '../werkzeug.js';
+import {row, sealIcon, thin} from './bausteine.js';
+
+export function readingOverview(way, go) {
+  const next = nextReading();
+  const done = readingDone();
+  const due = dueSigns().length;
+  const canRead = wasRead(lessons.find(l => l.id === 'b13')); // Ab hier waren alle Buchstaben und Zeichen dran.
+  return {
+    title: 'Arabisch lesen', sub: 'Vom Alif bis zur ersten Sure', nodes: [
+      make('section', {class: 'panel'},
+        make('p', {}, done ? 'Jede Lektion dauert etwa fünf Minuten.' : 'Hier lernst du die arabische Schrift, Schritt für Schritt. Alle Wörter kommen aus dem Quran, und du kannst sie dir einzeln anhören.'),
+        make('div', {class: 'courseBar'}, thin(done / lessons.length), make('b', {}, done + ' von ' + count(lessons.length, 'Lektion', 'Lektionen'))),
+        due > 0 && make('a', {class: 'action wide', href: '#schrift/wiederholen'}, 'Wiederholen · ' + count(due, 'Zeichen', 'Zeichen')),
+        next && make('a', {class: 'action wide' + (due ? ' secondary' : ''), href: '#schrift/' + next.id}, (done ? 'Weiter: ' : 'Starten: ') + next.name),
+        make('p', {class: 'note'}, 'Den Haken bekommst du, wenn du eine Lektion an zwei verschiedenen Tagen fehlerfrei schaffst.')),
+      canRead && prefs.script !== 'arabisch' && make('section', {class: 'panel'}, make('h2', {}, 'Du kannst jetzt lesen'),
+        make('p', {}, 'Stell deine Übungen auf arabische Schrift um. So lernst du die Suren gleich aus dem Original. Zurück geht es jederzeit in den Einstellungen.'),
+        make('button', {class: 'action wide', onclick: () => { setPref('script', 'arabisch'); go('#schrift'); }}, 'Auf arabische Schrift umstellen')),
+      make('div', {class: 'list wideList'}, ...lessons.map(lessonRow)),
+      make('h2', {class: 'below'}, 'Alle Buchstaben'),
+      make('p', {class: 'note'}, 'Tippe einen an, um ihn nachzuschlagen.'),
+      board(signs.filter(s => !s.mark)),
+      make('h2', {class: 'below'}, 'Alle Zeichen'),
+      board(signs.filter(s => s.mark)),
+      make('p', {class: 'note below'}, 'Vorgelesen von Mahmud al-Husary, Ton von mp3quran.net. Er braucht Internet, alles andere geht auch offline. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
+    ].filter(Boolean),
+  };
+}
+function lessonRow(lesson, i) {
+  const glyphs = lesson.signs && lesson.signs.map(signById).map(shown).join(' ');
+  const saved = state.reading[lesson.id];
+  const item = row({
+    href: '#schrift/' + lesson.id, mark: make('b', {}, String(i + 1)), name: lesson.name,
+    info: saved ? count(saved.times, 'Mal', 'Mal') + ' geübt' : lesson.sura ? 'Eine ganze Sure auf Arabisch' : lesson.free ? 'Zufällige Wörter aus dem Quran' : '', end: glyphs ? '' : '›',
+  });
+  if (glyphs) item.children[2].replaceWith(make('span', {class: 'arabic lessonGlyphs', lang: 'ar', dir: 'rtl', translate: false}, glyphs));
+  item.append(sealIcon(readingLevel(lesson)));
+  return item;
+}
+const board = list => make('div', {class: 'signBoard', dir: 'rtl'}, ...list.map(sign => {
+  const m = state.signs[sign.id];
+  return make('button', {class: 'sign ' + (m ? m.due - m.last >= 7 ? 'g2' : 'g1' : ''), 'aria-label': nameOf(sign), onclick: () => openWindow(nameOf(sign), signCard(sign))},
+    make('span', {class: 'arabic', lang: 'ar', translate: false}, shown(sign)), make('small', {translate: false}, nameOf(sign)));
+}));

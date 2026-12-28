@@ -9,10 +9,12 @@
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
+//    #schrift, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, Lektion, fällige Buchstaben
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
 import {treasures} from '../daten/besondere.js';
+import {lessons} from '../daten/schrift.js';
 import {methodById} from './aufgaben.js';
 import {courseById, juzParts, juzStarts, pageCount, sectionsOf, suras, wholeSura} from './lernen.js';
 
@@ -33,6 +35,11 @@ export function readAddress(hash) {
   const way = {page, base: '#' + page};
   if (plainPages.includes(page)) return parts.length ? null : way;
   if (page === 'notizen') return {...way, note: parts.join('/')};
+  if (page === 'schrift') {
+    if (!parts.length) return way;
+    way.lesson = parts[0] === 'wiederholen' ? 'wiederholen' : lessons.find(l => l.id === parts[0]);
+    return way.lesson && parts.length === 1 ? way : null;
+  }
   if (page === 'besondere') {
     if (!parts.length) return way;
     way.treasure = treasures.find(t => t.id === parts[0]);
@@ -108,4 +115,4 @@ export const leafPath = page => '#lernen/luecken/buch/seite-' + page;
 export const listenPath = part => '#hoeren/' + part.sura.number + '/' + range(part);
 
 // Übungen füllen den ganzen Bildschirm.
-export const isExercise = way => way.page === 'lektion' || mixedRounds.includes(way.page) || Boolean(way.method && (way.section || way.leaf));
+export const isExercise = way => way.page === 'lektion' || Boolean(way.lesson) || mixedRounds.includes(way.page) || Boolean(way.method && (way.section || way.leaf));

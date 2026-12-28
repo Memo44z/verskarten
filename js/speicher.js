@@ -19,6 +19,8 @@ const emptyState = () => ({
   methods: {}, // luecken: {geraet: [Aufgaben, richtig, Runden]}
   whole: {},   // 114: 20813  Tag, an dem du die ganze Sure zuletzt aufgesagt hast
   sense: {},   // '114:1': 1 oder 2   Bedeutung geübt oder auf Anhieb gewusst, siehe Methode „Bedeutung“
+  signs: {},   // ba: {s, d, last, due, reps, lapses, t}   Buchstaben und Zeichen im Kurs „Arabisch lesen“, siehe schrift.js
+  reading: {}, // b1: {times, right, rightDay, t}   Lektionen dieses Kurses: wie oft geübt, wie oft fehlerfrei und wann zuletzt
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
   profile: {}, // {goal, course, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“
   plan: null,  // der Tagesplan von heute, siehe plan.js
@@ -73,6 +75,14 @@ export function cleanState(source) {
   result.methods = cleanCounters(raw.methods, key => /^[a-z]{1,20}$/.test(key), 3);
   for (const [key, day] of Object.entries(object(raw.whole))) if (suras[key - 1] && isDay(day)) result.whole[key] = day;
   for (const [key, level] of Object.entries(object(raw.sense))) if (isVerse(key) && (level === 1 || level === 2)) result.sense[key] = level;
+  for (const [id, m] of Object.entries(object(raw.signs))) {
+    if (!/^[a-z]{1,12}$/.test(id) || !m || !(m.s > 0 && m.s <= 36500 && m.d >= 1 && m.d <= 10 && isDay(m.last) && isDay(m.due) && m.due >= m.last && isCount(m.reps) && isCount(m.lapses) && isTime(m.t))) continue;
+    result.signs[id] = {s: m.s, d: m.d, last: m.last, due: m.due, reps: m.reps, lapses: m.lapses, t: m.t};
+  }
+  for (const [id, r] of Object.entries(object(raw.reading))) {
+    if (!/^[a-z0-9]{1,12}$/.test(id) || !r || ![r.times, r.right, r.rightDay].every(isCount) || !isTime(r.t)) continue;
+    result.reading[id] = {times: r.times, right: r.rightDay ? Math.min(r.right, 2) : 0, rightDay: r.right ? r.rightDay : 0, t: r.t};
+  }
   for (const [id, note] of Object.entries(object(raw.notes))) {
     if (!/^[a-z0-9]{1,20}$/.test(id) || !note || !isTime(note.time)) continue;
     if (note.gone) { result.notes[id] = {gone: true, time: note.time}; continue; }
@@ -142,6 +152,8 @@ export function merge(a, b) {
     methods: mergeCounters(a.methods, b.methods),
     whole: mergeEach(a.whole, b.whole, (x = 0, y = 0) => Math.max(x, y)),
     sense: mergeEach(a.sense, b.sense, (x = 0, y = 0) => Math.max(x, y)),
+    signs: mergeEach(a.signs, b.signs, (x, y) => later(x, y, m => m.t)),
+    reading: mergeEach(a.reading, b.reading, (x, y) => later(x, y, r => r.t)),
     notes: mergeEach(a.notes, b.notes, (x, y) => later(x, y, n => n.time)),
     profile: later(a.profile.t === undefined ? null : a.profile, b.profile.t === undefined ? null : b.profile, p => p.t) || {},
     plan: mergePlans(a.plan, b.plan),
