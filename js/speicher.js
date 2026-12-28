@@ -13,12 +13,12 @@ const deviceKey = 'verskarten.geraet';
 
 const emptyState = () => ({
   epoch: 0,    // zählt hoch, wenn du alles löschst. Der Stand mit der höheren Zahl gewinnt.
-  verses: {},  // '114:1': {s, d, last, due, free, reps, lapses, marks, t, first}   first = Tag, an dem du ihn gelernt hast
+  verses: {},  // '114:1': {s, d, last, due, free, reps, lapses, marks, t, first, right, rightDay}   first = Tag, an dem du ihn gelernt hast
+               // right = 0, 1 oder 2 Mal fehlerfrei aufgesagt, rightDay = der Tag des letzten Mals, siehe „Der Haken“ in lernen.js
   days: {},    // 20813: {geraet: [Aufgaben, richtig, Runden, Sekunden, gehörte Verse, Tagesplan, Bonus]}
   methods: {}, // luecken: {geraet: [Aufgaben, richtig, Runden]}
   whole: {},   // 114: 20813  Tag, an dem du die ganze Sure zuletzt aufgesagt hast
   sense: {},   // '114:1': 1 oder 2   Bedeutung geübt oder auf Anhieb gewusst, siehe Methode „Bedeutung“
-  ticks: {},   // '114:1-6': {on: 1 oder 0, t}   der Haken „Damit bin ich durch“, den nur du selbst setzt
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
   profile: {}, // {goal, course, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“
   plan: null,  // der Tagesplan von heute, siehe plan.js
@@ -45,10 +45,6 @@ const isVerse = key => {
   const [, number, verse] = /^(\d{1,3}):(\d{1,3})$/.exec(key) || [];
   return Boolean(suras[number - 1] && suras[number - 1].verses[verse - 1]);
 };
-const isPart = key => { // '114:1-6' = Sure 114, Verse 1 bis 6
-  const [, number, from, to] = /^(\d{1,3}):(\d{1,3})-(\d{1,3})$/.exec(key) || [];
-  return Boolean(suras[number - 1]) && from >= 1 && Number(from) <= Number(to) && to <= suras[number - 1].verses.length;
-};
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const isRow = (row, length) => Array.isArray(row) && row.length <= length && row.length > 0 && row.every(isCount);
 function cleanCounters(source, isKey, length) {
@@ -69,15 +65,14 @@ export function cleanState(source) {
   if (isCount(raw.epoch)) result.epoch = raw.epoch;
   for (const [key, row] of Object.entries(object(raw.verses))) {
     if (!isVerse(key) || !Array.isArray(row)) continue;
-    const [s, d, last, due, free, reps, lapses, marks, t, first = 0] = row;
-    if (!(s > 0 && s <= 36500 && d >= 1 && d <= 10 && isDay(last) && isDay(due) && due >= last && [free, reps, lapses, marks, first].every(isCount) && isTime(t))) continue;
-    result.verses[key] = {s, d, last, due, free: free ? 1 : 0, reps, lapses, marks, t, first};
+    const [s, d, last, due, free, reps, lapses, marks, t, first = 0, right = 0, rightDay = 0] = row;
+    if (!(s > 0 && s <= 36500 && d >= 1 && d <= 10 && isDay(last) && isDay(due) && due >= last && [free, reps, lapses, marks, first, right, rightDay].every(isCount) && isTime(t))) continue;
+    result.verses[key] = {s, d, last, due, free: free ? 1 : 0, reps, lapses, marks, t, first, right: rightDay ? Math.min(right, 2) : 0, rightDay: right ? rightDay : 0};
   }
   result.days = cleanCounters(raw.days, key => isDay(Number(key)), 7);
   result.methods = cleanCounters(raw.methods, key => /^[a-z]{1,20}$/.test(key), 3);
   for (const [key, day] of Object.entries(object(raw.whole))) if (suras[key - 1] && isDay(day)) result.whole[key] = day;
   for (const [key, level] of Object.entries(object(raw.sense))) if (isVerse(key) && (level === 1 || level === 2)) result.sense[key] = level;
-  for (const [key, tick] of Object.entries(object(raw.ticks))) if (isPart(key) && tick && isTime(tick.t)) result.ticks[key] = {on: tick.on ? 1 : 0, t: tick.t};
   for (const [id, note] of Object.entries(object(raw.notes))) {
     if (!/^[a-z0-9]{1,20}$/.test(id) || !note || !isTime(note.time)) continue;
     if (note.gone) { result.notes[id] = {gone: true, time: note.time}; continue; }
@@ -107,7 +102,7 @@ export function cleanState(source) {
 const round = (value, digits) => Math.round(value * 10 ** digits) / 10 ** digits;
 export function pack(source = state) {
   const verses = {};
-  for (const [key, m] of Object.entries(source.verses)) verses[key] = [Math.max(0.001, round(m.s, 3)), round(m.d, 3), m.last, m.due, m.free, m.reps, m.lapses, m.marks, m.t, m.first || 0];
+  for (const [key, m] of Object.entries(source.verses)) verses[key] = [Math.max(0.001, round(m.s, 3)), round(m.d, 3), m.last, m.due, m.free, m.reps, m.lapses, m.marks, m.t, m.first || 0, m.right || 0, m.rightDay || 0];
   return {app: 'verskarten', version: 2, ...source, verses};
 }
 
@@ -147,7 +142,6 @@ export function merge(a, b) {
     methods: mergeCounters(a.methods, b.methods),
     whole: mergeEach(a.whole, b.whole, (x = 0, y = 0) => Math.max(x, y)),
     sense: mergeEach(a.sense, b.sense, (x = 0, y = 0) => Math.max(x, y)),
-    ticks: mergeEach(a.ticks, b.ticks, (x, y) => later(x, y, tick => tick.t)),
     notes: mergeEach(a.notes, b.notes, (x, y) => later(x, y, n => n.time)),
     profile: later(a.profile.t === undefined ? null : a.profile, b.profile.t === undefined ? null : b.profile, p => p.t) || {},
     plan: mergePlans(a.plan, b.plan),

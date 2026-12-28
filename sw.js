@@ -4,7 +4,7 @@
 // Version, wird sie im Hintergrund vollständig geladen und dann von selbst eingesetzt. Die offene Seite lädt sich danach neu (app.js).
 // So mischen sich nie alte und neue Dateien, und niemand bleibt auf einer alten Version hängen.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '5.7.0';
+const VERSION = '5.8.0';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [

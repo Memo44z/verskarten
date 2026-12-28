@@ -1,14 +1,13 @@
 // ANHÖREN: Rezitator, Bereich und Einstellungen wählen, Verse mitlesen. Der Player selbst ist die Leiste unten (leiste.js).
 import {listen, onPlayer, play, playing, reciters, setListen, stop} from '../anhoeren.js';
 import {offerToPlay} from '../leiste.js';
-import {specialPlaces, suras} from '../lernen.js';
+import {suras} from '../lernen.js';
 import {follow} from '../mitlaufen.js';
 import {arabicOf, loadTexts, meaningOf} from '../texte.js';
 import {todaysPlan} from '../plan.js';
 import {language} from '../sprache.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {bring, count, element, make, rangeText} from '../werkzeug.js';
-import {partName, tickButton} from './bausteine.js';
 import {listPage} from './lernen.js';
 
 export function listenPage(way) {
@@ -24,9 +23,6 @@ export function listenPage(way) {
     if (!way.section || (first === from && last === to)) [from, to] = [first, last];
     else stop();
   }
-
-  // Der Haken gilt für die Sure. Kommst du von einer besonderen Stelle wie Āyat al-Kursī, gilt er für diese.
-  const special = way.section && specialPlaces.find(p => p.sura === s && p.from === way.section.from && p.to === way.section.to);
 
   const range = () => Array.from({length: to - from + 1}, (_, i) => from + i);
   const start = () => play(s, range());
@@ -102,8 +98,7 @@ export function listenPage(way) {
           setting('repeat', 'Jeden Vers', [1, 2, 3, 5, 10].map(times)), setting('rounds', 'Ganzer Bereich', [...[1, 3, 5].map(times), [0, 'endlos']]),
           setting('gap', 'Nachsprechen', [[0, 'ohne Pause'], [1, 'mit Pause'], [1.5, 'lange Pause']]), setting('speed', 'Tempo', [[0.75, 'langsam'], [1, 'normal'], [1.25, 'schneller']])),
         make('p', {class: 'note'}, 'Die Nachsprechpause ist so lang wie der Vers.')),
-        make('details', {}, make('summary', {}, 'Anzeige'), switchFor('arabic', 'Arabischer Text'), switchFor('meaning', 'Bedeutung auf Deutsch')),
-        tickButton([special || way.part], special ? special.name : partName(way.part), {named: true})),
+        make('details', {}, make('summary', {}, 'Anzeige'), switchFor('arabic', 'Arabischer Text'), switchFor('meaning', 'Bedeutung auf Deutsch'))),
       make('div', {}, make('p', {class: 'note'}, 'Tippe einen Vers an, um dort zu starten.'), basmala, list,
         make('p', {class: 'note'}, 'Der Ton kommt von ', make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), ' und braucht Internet. Erst beim Abspielen verbindet sich dein Gerät dorthin und überträgt wie bei jedem Seitenaufruf deine IP-Adresse. ',
           make('a', {href: 'https://quran.com/' + s.number}, 'Sure auf Quran.com nachlesen')))),

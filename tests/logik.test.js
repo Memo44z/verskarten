@@ -420,38 +420,40 @@ test('Vers oder Hadith am Tag: Verse stimmen wörtlich mit texte/ überein, Hadi
     assert.equal(q.tr, JSON.parse(readFileSync(new URL('../texte/tr/' + String(q.sura).padStart(3, '0') + '.json', import.meta.url), 'utf8')).tr[q.verse - 1]);
   }
 });
-test('Haken: setzt nur du selbst, gilt für Teile mit, und der Kurs überspringt Abgehaktes', () => {
+test('Haken: erst nach zwei fehlerfreien Tagen, Fehler gehen einen Schritt zurück', () => {
   eraseAll();
-  state.profile = {course: 'gebet', t: 1};
-  const whole = n => L.wholeSura(suras[n - 1]);
-  const throne = L.unitPart([2, 255, 255]);
-  // Eine ganze Runde üben setzt keinen Haken, auch keine fehlerfreie.
-  L.recordRun({results: Object.fromEntries([1, 2, 3, 4].map(v => ['112:' + v, [{ok: true, grade: 3, free: true}]]))});
-  assert.ok(L.isLearned(whole(112)) && !L.isTicked(whole(112)));
-  assert.equal(L.nextLesson().sura.number, 1);
-  const before = L.courseProgress(L.courseById('gebet'));
-  P.setTick([whole(1)], true);
-  assert.ok(L.isTicked(whole(1)) && L.isTicked({sura: suras[0], from: 2, to: 3}));
-  assert.equal(L.nextLesson().sura.number, 114, 'Abgehaktes wird übersprungen');
-  assert.equal(L.courseProgress(L.courseById('gebet')).done, before.done + 2);
-  assert.ok(P.todaysPlan().tasks.every(t => t.sura !== 1), 'auch im Tagesplan');
-  // Eine Stelle abhaken macht nicht die ganze Sure fertig. Wer die Stelle wegnimmt, nimmt auch die Sure weg.
-  P.setTick([throne], true);
-  assert.ok(L.isTicked(throne) && !L.isTicked(whole(2)));
-  P.setTick([whole(2)], true);
-  P.setTick([throne], false);
-  assert.ok(!L.isTicked(throne) && !L.isTicked(whole(2)));
-  // Zwei Geräte: Die letzte Änderung gilt, egal in welcher Reihenfolge.
-  const here = cleanState(pack()), there = cleanState(pack());
-  there.ticks['1:1-7'] = {on: 0, t: here.ticks['1:1-7'].t + 5};
-  there.ticks['36:1-83'] = {on: 1, t: 9};
-  assert.deepEqual(merge(here, there).ticks, merge(there, here).ticks);
-  assert.equal(merge(here, there).ticks['1:1-7'].on, 0);
-  assert.equal(merge(here, there).ticks['36:1-83'].on, 1);
-  // Unsinn fällt weg.
-  assert.deepEqual(cleanState({ticks: {'1:1-8': {on: 1, t: 1}, '1:0-2': {on: 1, t: 1}, '115:1-1': {on: 1, t: 1}, '1:5-2': {on: 1, t: 1}, x: 1, '1:1-7': null, '9:1-2': {on: true, t: 3}}}).ticks, {'9:1-2': {on: 1, t: 3}});
+  const day = 20000;
+  const place = L.wholeSura(suras[111]);
+  const round = (today, answer, verses = [1, 2, 3, 4]) => { L.recordRun({results: Object.fromEntries(verses.map(v => ['112:' + v, [].concat(answer)]))}, today); return L.sealOf([place]); };
+  const known = {ok: true, grade: 3, free: true}, unsure = {ok: false, grade: 2, free: true}, forgotten = {ok: false, grade: 1, free: true}, picked = {ok: true, grade: 3}, slip = {ok: false, grade: 1};
+  // Wiedererkennen, Mühe oder ein Fehler unterwegs reichen nicht.
+  for (const answers of [picked, unsure, forgotten, [slip, known], [forgotten, known]]) assert.equal(round(day, answers).once, 0, JSON.stringify(answers));
+  assert.ok(L.isLearned(place), 'geübt ist es trotzdem');
+  // Drei von vier Versen sind noch nicht alles.
+  assert.deepEqual(round(day, known, [1, 2, 3]), {level: 0, once: 3, twice: 0, all: 4});
+  assert.equal(L.sealStep([place], day).from, 1);
+  assert.equal(round(day, [picked, known], [4]).level, 1);
+  // Am selben Tag noch einmal zählt nicht, an einem anderen Tag schon.
+  assert.equal(round(day, known).level, 1);
+  assert.equal(L.sealStep([place], day), undefined, 'heute geht nichts mehr');
+  assert.equal(L.sealStep([place], day + 1).to, 4);
+  assert.equal(round(day + 3, known).level, 2);
+  // Wiedererkennen nimmt den Haken nicht weg. Einen Vers nicht gewusst: einen Schritt zurück, und einmal richtig holt ihn wieder.
+  assert.equal(round(day + 4, slip).level, 2);
+  assert.deepEqual(round(day + 5, forgotten, [2]), {level: 1, once: 4, twice: 3, all: 4});
+  assert.equal(round(day + 5, known, [2]).level, 1);
+  assert.equal(round(day + 6, known, [2]).level, 2);
+  assert.equal(L.sealOf([place, L.wholeSura(suras[112])]).level, 0, 'mehrere Suren: alle müssen sitzen');
+  // Speichern, Laden und Zusammenführen behalten den Zähler. Ein Stand ohne ihn fängt bei null an.
+  const saved = cleanState(JSON.parse(JSON.stringify(pack())));
+  assert.deepEqual([saved.verses['112:2'].right, saved.verses['112:2'].rightDay], [2, day + 6]);
+  assert.deepEqual(merge(saved, cleanState({})).verses['112:2'], merge(cleanState({}), saved).verses['112:2']);
+  const old = pack();
+  old.verses['112:2'] = old.verses['112:2'].slice(0, 10);
+  assert.equal(cleanState(old).verses['112:2'].right, 0);
+  old.verses['112:2'] = [...old.verses['112:2'], 9, 0];
+  assert.equal(cleanState(old).verses['112:2'].right, 0);
   eraseAll();
-  assert.deepEqual(state.ticks, {});
 });
 test('Besondere Verse: Stellen gibt es, jeder Hadith hat Wortlaut, Quelle und eine gute Stufe', async () => {
   const {treasures} = await import('../daten/besondere.js');

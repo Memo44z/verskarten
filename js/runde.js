@@ -5,8 +5,7 @@ import {dropRecording} from './aufnahme.js';
 import {methodById, methodSteps, methods, tasks} from './aufgaben.js';
 import {clearStage, setChain, showStep, star} from './buehne.js';
 import {groupOf, groups} from './gedaechtnis.js';
-import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, isTicked, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
-import {tickButton} from './seiten/bausteine.js';
+import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sealOf, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
 import {describeTask, isDone, mainTasks, nextTask, report, reviewSize, todaysPlan} from './plan.js';
 import {saveState, savingWorks, state} from './speicher.js';
 import {loadTexts} from './texte.js';
@@ -135,7 +134,9 @@ function finish() {
   const firstToday = dayTotals(dayNumber()).rounds === 0;
   const planBefore = todaysPlan();
   const wasComplete = mainTasks(planBefore).every(isDone);
+  const seals = sealPlaces(results).map(place => ({place, before: sealOf([place]).level}));
   const info = recordRun({results, method, time});
+  info.seals = seals.map(seal => ({...seal, after: sealOf([seal.place]).level})).filter(seal => seal.after > seal.before);
   if (complete) state.whole[complete] = dayNumber();
   const finished = [];
   const tell = (id, amount, options) => finished.push(...report(id, amount, options));
@@ -170,6 +171,7 @@ function showResult(info, finished, {firstToday, planComplete}) {
 
   const news = make('ul', {class: 'news'});
   for (const task of finished) news.append(make('li', {}, drawing(task.bonus ? 'stern' : 'haken'), (task.bonus ? 'Bonus: ' : 'Tagesplan: ') + (task.bonus ? describeTask(task).info : describeTask(task).name)));
+  for (const {place, after} of info.seals) news.append(make('li', {}, drawing(after === 2 ? 'haken' : 'stern'), make('span', {}, after === 2 ? 'Haken verdient: ' + place.name : 'Einmal fehlerfrei: ' + place.name, after === 1 && make('small', {}, 'An einem anderen Tag noch einmal, dann kommt der Haken.'))));
   if (firstToday && info.answers) news.append(make('li', {}, drawing('flamme'), days > 1 ? days + ' Tage in Folge' : 'Deine Serie beginnt'));
 
   const card = make('div', {class: 'result'},
@@ -178,7 +180,6 @@ function showResult(info, finished, {firstToday, planComplete}) {
     info.answers > 0 && make('div', {class: 'numbers'}, figure(percent(share), 'richtig'), figure(timeText(info.time), 'Zeit'), figure(String(info.touched), info.touched === 1 ? 'Vers' : 'Verse')),
     news.children.length > 0 && news,
     !savingWorks() && make('p', {class: 'warning'}, 'Achtung: Dein Browser speichert den Fortschritt gerade nicht.'),
-    tickOffer(info),
     make('div', {class: 'stack'}, ...nextButtons()),
     info.verses.length > 0 && verseList(info));
   showStep('', card);
@@ -197,15 +198,10 @@ function showResult(info, finished, {firstToday, planComplete}) {
     return buttons;
   }
 }
-// Ist die ganze Sure oder eine besondere Stelle jetzt geübt? Dann kannst du hier gleich deinen Haken setzen. Die App setzt ihn nie selbst.
-function tickOffer(info) {
-  const keys = new Set(info.verses.map(v => v.key));
-  const [number] = [...keys][0]?.split(':') || [];
-  const s = suras[number - 1];
-  if (!s || ![...keys].every(key => key.startsWith(number + ':'))) return null;
-  const place = [{...wholeSura(s), name: s.name}, ...specialPlaces.filter(p => p.sura === s)]
-    .find(p => versesOf(p).some(verse => keys.has(number + ':' + verse)) && isLearned(p) && !isTicked(p));
-  return place && tickButton([place], place.name, {named: true});
+// Für welche Suren und besonderen Stellen könnte diese Runde den Haken bringen?
+function sealPlaces(results) {
+  const numbers = [...new Set(Object.keys(results).map(key => Number(key.split(':')[0])))];
+  return numbers.flatMap(n => [{...wholeSura(suras[n - 1]), name: suras[n - 1].name}, ...specialPlaces.filter(p => p.sura === suras[n - 1])]);
 }
 function methodButtons(add, hash, method, share) {
   const [, leaf] = /\/seite-(\d+)$/.exec(hash) || [];

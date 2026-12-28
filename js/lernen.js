@@ -78,15 +78,22 @@ export const wholeSura = s => ({sura: s, from: 1, to: s.verses.length});
 export const isLearned = part => countGroups(part)[0] === 0;
 export const isFirm = part => countGroups(part)[3] === part.to - part.from + 1;
 
-// DER HAKEN: „Damit bin ich durch.“ Den setzt nur du selbst, nie die App. Er gilt für eine ganze Sure oder eine Stelle.
-// Ist eine Sure abgehakt, dann auch jede Stelle darin.
-export const tickKey = ({sura: s, from, to}) => s.number + ':' + from + '-' + to;
-export const readPart = key => { const [number, from, to] = key.split(/[:-]/).map(Number); return {sura: suras[number - 1], from, to}; };
-export const ticksOver = ({sura: s, from, to}) => Object.keys(state.ticks).filter(key => {
-  const part = readPart(key);
-  return state.ticks[key].on && part.sura === s && part.from <= from && part.to >= to;
-});
-export const isTicked = part => ticksOver(part).length > 0;
+// DER HAKEN: Er kommt, wenn du jeden Vers zweimal fehlerfrei frei aufgesagt hast, an zwei verschiedenen Tagen.
+// Am selben Tag zählt es nur einmal, denn da hilft noch das Kurzzeitgedächtnis. Weißt du einen Vers nicht, geht es einen Schritt zurück.
+export function countRight(before, {clean, free, grade}, today) {
+  const {right = 0, rightDay = 0} = before || {};
+  if (free && grade === 1) return right === 2 ? {right: 1, rightDay: today} : {right: 0, rightDay: 0};
+  if (clean && free && right < 2 && today > rightDay) return {right: right + 1, rightDay: today};
+  return {right, rightDay};
+}
+// Wie weit sind diese Stellen? level: 0 = noch nicht, 1 = alles einmal fehlerfrei, 2 = Haken
+export function sealOf(parts) {
+  const all = parts.flatMap(part => versesOf(part).map(verse => (memoryOf(part.sura, verse) || {}).right || 0));
+  return {level: Math.min(...all), once: all.filter(Boolean).length, twice: all.filter(right => right === 2).length, all: all.length};
+}
+// Der erste Abschnitt, in dem dich fehlerfreies Aufsagen heute dem Haken näher bringt
+export const sealStep = (parts, today = dayNumber()) => parts.flatMap(part => sectionsOf(part.sura, part.from, part.to))
+  .find(section => versesOf(section).some(verse => { const {right = 0, rightDay = 0} = memoryOf(section.sura, verse) || {}; return right < 2 && rightDay < today; }));
 
 export function nextReview(part) { // der früheste Termin, oder null
   const days = versesOf(part).map(verse => memoryOf(part.sura, verse)).filter(Boolean).map(m => m.due);
@@ -143,8 +150,7 @@ export function defaultCourse() {
 export const currentCourse = () => courseById(state.profile.course) || defaultCourse();
 export function nextLesson(course = currentCourse()) {
   if (course.free) return nextFree();
-  // Was du abgehakt hast, überspringt der Kurs.
-  for (const unit of course.units) if (!isTicked(unitPart(unit))) for (const lesson of lessonsOf(unit)) if (!isLearned(lesson)) return lesson;
+  for (const unit of course.units) for (const lesson of lessonsOf(unit)) if (!isLearned(lesson)) return lesson;
   return null;
 }
 // Freies Lernen: Weiter geht es in der Sure, in der du zuletzt etwas Neues gelernt hast. Ist keine angefangen, suchst du dir eine aus (null).
@@ -153,16 +159,13 @@ function nextFree() {
   for (const [key, m] of Object.entries(state.verses)) {
     const s = suras[key.split(':')[0] - 1];
     const newer = !latest || m.first > latest.first || (m.first === latest.first && m.t > latest.t);
-    if (newer && !isLearned(wholeSura(s)) && !isTicked(wholeSura(s))) latest = {s, first: m.first, t: m.t};
+    if (newer && !isLearned(wholeSura(s))) latest = {s, first: m.first, t: m.t};
   }
   return latest ? sectionsOf(latest.s).find(lesson => !isLearned(lesson)) : null;
 }
 export function courseProgress(course) {
   let done = 0, all = 0;
-  for (const unit of course.units) {
-    const ticked = isTicked(unitPart(unit));
-    for (const lesson of lessonsOf(unit)) { all++; if (ticked || isLearned(lesson)) done++; }
-  }
+  for (const unit of course.units) for (const lesson of lessonsOf(unit)) { all++; if (isLearned(lesson)) done++; }
   return {done, all};
 }
 
@@ -295,7 +298,9 @@ export function recordRun({results, method = null, time = 0}, today = dayNumber(
     after.first = before ? before.first : today;
     if (method && markOrder.includes(method)) after.marks = withMark(after.marks, method, text.every(a => a.ok) ? 2 : 1);
     state.verses[key] = after;
-    verses.push({key, free, grade, before, after, clean: text.every(a => a.ok)});
+    const clean = text.every(a => a.ok);
+    Object.assign(after, countRight(before, {clean, free, grade}, today));
+    verses.push({key, free, grade, before, after, clean});
     if (before && before.due <= today && after.due > today) relieved++;
   }
   addToDay({answers, right, rounds: 1, time}, today);

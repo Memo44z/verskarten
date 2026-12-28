@@ -367,6 +367,7 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .news{margin:0 0 4px;padding:0;list-style:none;font-weight:600}
 .news li{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0;color:var(--soft-ink)}
 .news svg{width:21px;height:21px}
+.news small{display:block;font-weight:400;color:var(--muted)}
 .warning{margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--wrong)}
 .verseList{margin-top:20px;text-align:left;padding-block:8px}
 .verseList ul{margin:0;padding:0;list-style:none}
@@ -428,17 +429,15 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .wide+.list,.wide+input{margin-top:14px}
 .quote{margin:12px 0;font-size:1.25rem}
 
-/* DER HAKEN zum Selbersetzen: ein Kreis in Listen, ein breiter Knopf auf der Seite einer Sure */
-.tickRow{position:relative}
-.tickRow>.row,.tickRow>.unit>summary{padding-right:62px}
-.tick{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:inherit}
-.tickRow>.tick{position:absolute;right:7px;top:9px}
-.tickRow>.row+.tick{top:50%;transform:translateY(-50%)}
-.tickMark{display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--edge);border-radius:50%;color:transparent}
-.tickMark svg{width:18px;height:18px;stroke-width:3}
-.tick.on .tickMark{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-.tick.named{grid-template-columns:auto auto;justify-content:center;gap:12px;width:100%;height:auto;min-height:52px;margin-top:12px;padding:8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font-weight:600}
-.tick.named.on{border-color:var(--accent);background:var(--soft);color:var(--soft-ink)}
+/* DER HAKEN: klein in Listen, ausführlich auf der Seite einer Sure */
+.seal{flex:none;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--accent);border-radius:50%;color:var(--accent);font:600 .95rem/1 system-ui,sans-serif}
+.seal svg{width:18px;height:18px;stroke-width:3}
+.seal.full{background:var(--accent);color:var(--on-accent)}
+.sealBox{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.sealBox.full{border-color:var(--accent);background:var(--soft)}
+.sealBox .thin{margin:10px 0}
+.sealLine{display:flex;align-items:center;gap:10px}
+.sealLine svg{width:24px;height:24px;color:var(--accent);stroke-width:3}
 
 /* BESONDERE VERSE: ein Kasten je Hadith */
 .panel>.action+.note{margin-top:12px}

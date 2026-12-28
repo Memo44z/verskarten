@@ -1,9 +1,9 @@
 // BAUSTEINE: Teile, die mehrere Seiten benutzen.
 import {methodById, colorOf} from '../aufgaben.js';
 import {groups} from '../gedaechtnis.js';
-import {countGroups, dueVerses, isTicked, sectionTitle} from '../lernen.js';
-import {setTick} from '../plan.js';
-import {drawing, icon, make} from '../werkzeug.js';
+import {countGroups, dueVerses, sealOf, sealStep, sectionTitle} from '../lernen.js';
+import {methodPath} from '../wege.js';
+import {count, drawing, icon, make} from '../werkzeug.js';
 
 export const panel = (heading, ...nodes) => make('section', {class: 'panel'}, heading && make('h2', {}, heading), ...nodes);
 export const thin = share => make('i', {class: 'thin', style: '--part:' + share});
@@ -19,24 +19,23 @@ export function strengthBar(counts, order = [3, 2, 1, 0]) {
 export const legend = counts => make('ul', {class: 'legend'}, ...[1, 2, 3].map(i => make('li', {}, make('i', {class: 'g' + i}), groups[i] + ': ' + counts[i])));
 export const partInfo = part => { const [fresh] = countGroups(part); const all = part.to - part.from + 1; return all - fresh + ' von ' + all; };
 export const placeText = part => part.sura.name + ', ' + sectionTitle(part);
-// Der Name einer ganzen Sure oder einer Stelle darin
-export const partName = part => part.to - part.from + 1 === part.sura.verses.length ? part.sura.name : placeText(part);
-
-// DER HAKEN zum Selbersetzen. parts = die Suren oder Stellen, für die er gilt
-// named = breiter Knopf mit Text, sonst nur ein Kreis für Listen. changed läuft nach jedem Tippen.
-export function tickButton(parts, name, {named = false, changed = () => {}} = {}) {
-  const mark = make('i', {class: 'tickMark'}, drawing('haken'));
-  const label = make('span', {});
-  const button = make('button', {class: 'tick' + (named ? ' named' : ''), onclick: () => { setTick(parts, !parts.every(isTicked)); draw(); changed(); }}, mark, named && label);
-  const draw = () => {
-    const on = parts.every(isTicked);
-    button.classList.toggle('on', on);
-    label.textContent = name + (on ? ' abgehakt' : ' abhaken');
-    if (!named) { button.setAttribute('aria-label', name + ' abhaken'); button.setAttribute('aria-pressed', String(on)); }
-  };
-  draw();
-  return button;
+// DER HAKEN als Zeichen am Ende einer Zeile: ✓ = verdient, 1 = einmal geschafft, ein zweites Mal fehlt noch
+export function sealMark(parts) {
+  const {level} = sealOf(parts);
+  if (!level) return '';
+  return make('i', {class: 'seal' + (level === 2 ? ' full' : ''), role: 'img', 'aria-label': level === 2 ? 'Haken verdient' : 'Einmal fehlerfrei'}, level === 2 ? drawing('haken') : '1');
 }
-export const withTick = (node, parts, name, changed) => make('div', {class: 'tickRow'}, node, tickButton(parts, name, {changed}));
+export const sealRule = 'Den Haken bekommst du, wenn du jeden Vers an zwei verschiedenen Tagen fehlerfrei aufsagst.';
+// Und ausführlich auf der Seite einer Sure: Wie weit bist du, und was fehlt noch?
+export function sealBox(parts) {
+  const {level, once, twice, all} = sealOf(parts);
+  const step = sealStep(parts);
+  const of = ' von ' + count(all, 'Vers', 'Versen');
+  return make('div', {class: 'sealBox' + (level === 2 ? ' full' : '')},
+    make('p', {class: 'sealLine'}, level === 2 && drawing('haken'), make('b', {}, level === 2 ? 'Haken verdient' : level === 1 ? 'Das zweite Mal: ' + twice + of : 'Fehlerfrei aufgesagt: ' + once + of)),
+    level < 2 && thin((once + twice) / all / 2),
+    make('p', {class: 'note'}, level === 2 ? 'Du hast jeden Vers an zwei Tagen fehlerfrei aufgesagt.' : level === 1 && !step ? 'Einmal hast du alles geschafft. Ab morgen zählt das zweite Mal.' : sealRule),
+    level < 2 && step && make('a', {class: 'action secondary wide', href: methodPath('aufsagen', step)}, 'Aufsagen: ' + (parts.length > 1 ? placeText(step) : sectionTitle(step))));
+}
 export const anyDue = () => dueVerses().length;
 export const chip = (shape, text, className = '') => make('span', {class: 'chip ' + className}, drawing(shape), text);
