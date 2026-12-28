@@ -4,7 +4,7 @@ export const texts = {
   // RAHMEN
   'Zum Inhalt': 'İçeriğe geç', 'Zurück': 'Geri', 'Weiter': 'Devam', 'Hauptbereiche': 'Ana bölümler', 'Schließen': 'Kapat', 'Später': 'Sonra', 'Fertig': 'Tamam',
   'Heute': 'Bugün', 'Lernen': 'Öğren', 'Anhören': 'Dinle', 'Stand': 'Durum', 'Statistik': 'İstatistik', 'Notizen': 'Notlar', 'Einstellungen': 'Ayarlar',
-  'Eine neue Version ist da.': 'Yeni bir sürüm hazır.', 'Laden': 'Yükle',
+  'Eine neue Version ist da.': 'Yeni bir sürüm hazır.', 'Verskarten ist jetzt auf Version {x}.': 'Verskarten artık {x} sürümünde.', 'Laden': 'Yükle',
 
   // ZÄHLEN UND STELLEN
   'Vers': 'Ayet', 'Verse': 'Ayet', 'Sure': 'Sure', 'Suren': 'Sureler', 'Juz': 'Cüz',

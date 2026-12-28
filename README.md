@@ -102,7 +102,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 ## Etwas ändern
 
 1. Datei ändern und `npm test` ausführen (braucht nur Node, keine Pakete). Die Browsertests in `tests/browser.mjs` brauchen Playwright.
-2. In `sw.js` die `VERSION` hochzählen. Sonst kommt die Änderung nicht auf den Geräten an.
+2. In `sw.js` die `VERSION` und in `js/seiten/mehr.js` die `version` hochzählen, beide gleich. Sonst kommt die Änderung nicht auf den Geräten an. Danach laden sich alle Geräte die neue Version von selbst.
 3. Neue Dateien in `sw.js` bei `FILES` eintragen.
 4. Neue Texte auf Deutsch in den Code schreiben und in `sprachen/tr.js` auf Türkisch ergänzen. Fehlt dort einer, erscheint er auf Deutsch.
 5. Das Format des Lernstands in `js/speicher.js` nur erweitern, damit alte Stände lesbar bleiben.

@@ -343,9 +343,12 @@ const parts = {
     assert.ok(await complete(), 'fehlende Texte werden nachgeladen');
     // offline: starten, lernen, Texte einer nie geöffneten Sure
     site.on = false; await page.goto(site.url + '#lektion/36/1-5'); await page.reload(); await page.waitForSelector('.learnCard .arabic'); assert.match(await text(page, '.learnCard'), /Yā Sīn/); await page.goto(site.url + '#lernen/luecken/buch/50/1-5'); await page.reload(); await page.waitForSelector('.leaf'); assert.ok(await page.locator('.bookPanel .verse').isVisible()); await page.goto(site.url + '?x=1#stand'); await page.waitForFunction(() => window.app && document.querySelector('.cards')); site.on = true;
-    // neue Version: Hinweis erscheint, „Laden“ wechselt vollständig
-    for (const file of ['sw.js']) fs.writeFileSync(path.join(folder, file), fs.readFileSync(path.join(folder, file), 'utf8').replace(/VERSION = '[\d.]+'/, "VERSION = '4.0.99'")); fs.appendFileSync(path.join(folder, 'js/werkzeug.js'), '\nwindow.neueVersion = true;\n');
-    await page.goto(site.url); await page.reload(); await page.waitForSelector('#toast button'); assert.equal(await page.evaluate(() => window.neueVersion), undefined, 'bis zum Tipp bleibt die alte Version vollständig'); await Promise.all([page.waitForNavigation(), page.click('#toast button')]); await page.waitForFunction(() => window.neueVersion === true); assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); assert.deepEqual(errors, []); site.close(); await context.close(); return late ? 'Umstieg von Version 3 erst beim zweiten Öffnen' : '';
+    // neue Version: kommt von selbst, aber nicht mitten in einer Übung. Dort gibt es einen Hinweis, spätestens beim Verlassen ist sie da.
+    const publish = number => { const file = path.join(folder, 'sw.js'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/VERSION = '[\d.]+'/, "VERSION = '" + number + "'")); const tool = path.join(folder, 'js/werkzeug.js'); fs.writeFileSync(tool, fs.readFileSync(tool, 'utf8').replace(/\nwindow\.neueVersion = .*\n/, '') + "\nwindow.neueVersion = '" + number + "';\n"); };
+    const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.goto(site.url); await page.reload(); await page.waitForSelector('.homeMain');
+    publish('9.0.1'); await comeBack(); await page.waitForFunction(() => window.neueVersion === '9.0.1');
+    await open(page, '#lernen/luecken/114/1-5'); publish('9.0.2'); await comeBack(); await page.waitForSelector('#toast button'); assert.equal(await page.evaluate(() => window.neueVersion), '9.0.1', 'die Übung läuft ungestört weiter'); assert.match(await page.evaluate(() => location.hash), /luecken/); await page.evaluate(() => { location.hash = '#stand'; }); await page.waitForFunction(() => window.neueVersion === '9.0.2');
+    assert.equal(await page.evaluate(async () => Object.keys((await app()).state.verses).length), 10); assert.deepEqual(errors, []); site.close(); await context.close(); return late ? 'Umstieg von Version 3 erst beim zweiten Öffnen' : '';
   },
   // Echter Ton von mp3quran.net
   async ton({page, url, context}) {

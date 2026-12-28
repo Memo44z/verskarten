@@ -468,3 +468,8 @@ test('Ziel „lernen und verstehen“: Schritte, Zähler und Zusammenführen', (
   eraseAll();
   assert.deepEqual(state.sense, {});
 });
+
+test('Version: in sw.js und in den Einstellungen steht dieselbe', () => {
+  const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+  assert.equal(/const VERSION = '([\d.]+)'/.exec(read('sw.js'))[1], /export const version = '([\d.]+)'/.exec(read('js/seiten/mehr.js'))[1]);
+});

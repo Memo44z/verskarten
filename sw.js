@@ -1,9 +1,10 @@
 // OFFLINE-HELFER (Service Worker): Er steht zwischen App und Internet und hat die ganze App als Kopie dabei.
 //
 // Die Kopie gehört immer zu einer Version. Beim Öffnen startet die App sofort aus der Kopie. Gibt es eine neue
-// Version, wird sie im Hintergrund vollständig geladen und erst dann eingesetzt. So mischen sich nie alte und neue Dateien.
+// Version, wird sie im Hintergrund vollständig geladen und dann von selbst eingesetzt. Die offene Seite lädt sich danach neu (app.js).
+// So mischen sich nie alte und neue Dateien, und niemand bleibt auf einer alten Version hängen.
 // WICHTIG: Bei jeder Änderung an der App die Version hochzählen, sonst kommt sie nicht auf den Geräten an.
-const VERSION = '5.5.0';
+const VERSION = '5.5.1';
 const APP = 'verskarten-' + VERSION;
 const TEXTS = 'verskarten-texte-2'; // arabischer Text, Bedeutung und die Wörter der Umschrift. Nach einer Änderung daran hier hochzählen.
 const FILES = [
@@ -28,13 +29,11 @@ self.addEventListener('install', event => {
       if (!response.ok) throw new Error(file + ' fehlt');
       await cache.put(file, response);
     }));
-    // Beim Umstieg von den ersten Versionen gibt es noch keinen Knopf „Laden“. Dann gleich übernehmen.
-    const names = await caches.keys();
-    if (names.some(name => /^verskarten-v\d+$/.test(name))) await self.skipWaiting();
+    await self.skipWaiting(); // nicht warten, bis alle Fenster der App geschlossen sind
   })());
 });
 self.addEventListener('message', event => {
-  if (event.data === 'aktualisieren') self.skipWaiting();
+  if (event.data === 'aktualisieren') self.skipWaiting(); // Knopf „Laden“ in den Versionen bis 5.5.0
   // Bei jedem Start meldet die App 'texte' oder mit Sprache 'texte/tr'.
   const [, language = ''] = /^texte(?:\/([a-z]{2}))?$/.exec(event.data) || [];
   if (/^texte/.test(event.data)) event.waitUntil(saveTexts(language));

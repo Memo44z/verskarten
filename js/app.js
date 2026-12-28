@@ -12,7 +12,7 @@ import {listenPage} from './seiten/hoeren.js';
 import {statePage} from './seiten/stand.js';
 import {statisticsPage} from './seiten/statistik.js';
 import {notesPage} from './seiten/notizen.js';
-import {morePage} from './seiten/mehr.js';
+import {morePage, version} from './seiten/mehr.js';
 import {setupPage} from './seiten/einrichten.js';
 import {loadState, state} from './speicher.js';
 import {language, t} from './sprache.js';
@@ -139,21 +139,32 @@ route();
 setupSync(refresh, message => toast(message, 'Anmelden', () => go('#mehr')));
 
 // 3. OFFLINE UND NEUE VERSIONEN: Der Helfer in sw.js speichert die App auf dem Gerät.
+//    Eine neue Version lädt er im Hintergrund und setzt sie ein. Danach lädt sich diese Seite neu, sobald es niemanden stört.
+const versionKey = 'verskarten.version';
+function sayVersion() {
+  let last = null;
+  try { last = localStorage.getItem(versionKey); localStorage.setItem(versionKey, version); } catch {}
+  if (last && last !== version) toast('Verskarten ist jetzt auf Version ' + version + '.');
+}
+function isBusy() { // mitten in einer Übung, beim Anhören, Schreiben oder Einrichten
+  const active = document.activeElement;
+  return stageOpen() || Boolean(playing) || element('window').open || /^#(einrichten|notizen\/)/.test(location.hash) || Boolean(active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName));
+}
 if ('serviceWorker' in navigator) {
-  const offer = worker => toast('Eine neue Version ist da.', 'Laden', () => worker.postMessage('aktualisieren'));
+  sayVersion();
   let hadHelper = Boolean(navigator.serviceWorker.controller);
+  let renewed = false; // Die neue Version ist eingesetzt, nur diese Seite ist noch alt.
+  const renew = () => { if (renewed && !isBusy()) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadHelper) { hadHelper = true; return; } // der allererste Besuch
+    renewed = true;
+    if (isBusy()) toast('Eine neue Version ist da.', 'Laden', () => location.reload());
+    renew();
+  });
+  window.addEventListener('hashchange', renew); // spätestens beim nächsten Seitenwechsel
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(registration => {
-    if (registration.waiting && hadHelper) offer(registration.waiting);
-    registration.addEventListener('updatefound', () => {
-      const worker = registration.installing;
-      worker.addEventListener('statechange', () => { if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker); });
-    });
     // Wer die App lange offen lässt, bekommt neue Versionen beim Zurückkommen.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { renew(); if (!document.hidden) registration.update().catch(() => {}); });
   }).catch(() => {});
   navigator.serviceWorker.ready.then(registration => registration.active.postMessage(language === 'de' ? 'texte' : 'texte/' + language));
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadHelper) location.reload();
-    hadHelper = true;
-  });
 }
