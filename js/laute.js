@@ -8,7 +8,7 @@ import {stop} from './anhoeren.js';
 import {decode, waveFile} from './ton.js';
 
 export const letters = signs.filter(sign => !sign.mark && sign.id !== 'hamza'); // das Alphabet, von Alif bis Yāʾ
-const room = 0.9; // So viele Sekunden Platz hat jeder Buchstabe in der Datei.
+const room = 1.25; // So viele Sekunden Platz hat jeder Buchstabe in der Datei.
 const sounds = new Map(); // ba: Audio-Element
 let loading = null;
 export function loadLetters() {
@@ -25,7 +25,7 @@ async function cutLetters() {
     const part = values.slice(Math.round(i * room * rate), Math.round((i + 1) * room * rate));
     // Die Stille davor und danach kommt weg, sonst klänge der Buchstabe zu spät.
     const isLoud = value => Math.abs(value) > 0.004;
-    const own = part.slice(Math.max(0, part.findIndex(isLoud) - Math.round(rate * 0.003)), part.findLastIndex(isLoud) + Math.round(rate * 0.01));
+    const own = part.slice(Math.max(0, part.findIndex(isLoud) - Math.round(rate * 0.003)), part.findLastIndex(isLoud) + Math.round(rate * 0.05));
     const player = new Audio(URL.createObjectURL(waveFile(own, rate)));
     player.preload = 'auto';
     sounds.set(sign.id, player);

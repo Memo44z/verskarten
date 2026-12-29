@@ -1,12 +1,14 @@
 DIE 28 BUCHSTABEN, EINZELN GESPROCHEN: buchstaben.mp3
 
-Sprecher: Bassem Makni. Die Aufnahmen gehören zu GCompris, einem freien Lernprogramm für Kinder.
-Quelle: https://github.com/gcompris/GCompris-voices, Ordner ar/alphabet, geholt am 29.12.2026
-Lizenz: GPL (GNU General Public License), Text in GPL-3.txt. Sie gilt nur für diese Tondatei, nicht für den Rest der App.
+Original: „حروف الأبجدية العربية Arabic alphabet.ogg“ von Ibraheem alex (arabische Wikipedia), 28. Oktober 2011
+Quelle:   https://commons.wikimedia.org/wiki/File:حروف_الأبجدية_العربية_Arabic_alphabet.ogg (geholt am 29.12.2026)
+Lizenz:   GNU Free Documentation License, Version 1.2 oder jede spätere, ohne unveränderliche Abschnitte und ohne
+          Umschlagtexte. Text in GFDL-1.3.txt. Sie gilt nur für diese Tondatei, auch für diese geänderte Fassung,
+          nicht für den Rest der App.
 
-Geändert am 29.12.2026: Im Original heißt es in der Schulform "bāʾun, tāʾun, jīmun". Die Endung "-un" ist abgeschnitten, so
-bleibt "Bāʾ, Tāʾ, Jīm". Dazu gleiche Lautstärke, beim Fāʾ ist das leise f am Anfang verstärkt. Alle 28 liegen in einer Datei,
-jeder Buchstabe hat 0,9 Sekunden Platz. Die Reihenfolge ist die aus daten/schrift.js, von Alif bis Yāʾ, ohne Hamza.
-
-Geprüft: Zwei Sprachmodelle haben jeden Laut unabhängig bestimmt (eines schreibt Lautschrift, eines vergleicht mit 500
-beschrifteten Aufnahmen anderer Sprecher). Ein Mensch vom Fach hat sie noch nicht abgenommen.
+Verlauf (History)
+2011  Arabic alphabet.ogg, aufgenommen und veröffentlicht von Ibraheem alex
+2026  buchstaben.mp3, geänderte Fassung für Verskarten: Die langen Pausen zwischen den Buchstaben sind gekürzt, jeder hat
+      1,25 Sekunden Platz. Alle sind ähnlich laut, als MP3 gespeichert. Vom Gesprochenen selbst ist nichts
+      abgeschnitten, nur nach dem Ṭāʾ und dem Ẓāʾ ein leises Atmen.
+      Die Reihenfolge ist die aus daten/schrift.js, von Alif bis Yāʾ, ohne Hamza.

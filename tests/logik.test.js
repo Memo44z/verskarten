@@ -390,9 +390,9 @@ test('Laute: Für jeden der 28 Buchstaben gibt es einen Platz in der Tondatei', 
   const {letters} = await import('../js/laute.js');
   assert.equal(letters.map(sign => sign.ar).join(''), 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي');
   const sound = readFileSync(new URL('../laute/buchstaben.mp3', import.meta.url));
-  const seconds = sound.length * 8 / 80000; // 80 kbit/s
-  assert.ok(seconds > 28 * 0.9 && seconds < 28 * 0.9 + 0.3, seconds + ' s');
-  assert.match(readFileSync(new URL('../laute/QUELLE.txt', import.meta.url), 'utf8'), /Bassem Makni[^]*GCompris[^]*GPL/);
+  const seconds = sound.length * 8 / 96000; // 96 kbit/s
+  assert.ok(seconds > 28 * 1.25 && seconds < 28 * 1.25 + 0.3, seconds + ' s');
+  assert.match(readFileSync(new URL('../laute/QUELLE.txt', import.meta.url), 'utf8'), /Ibraheem alex[^]*GNU Free Documentation License/);
 });
 
 test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {

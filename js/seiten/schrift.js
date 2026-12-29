@@ -37,7 +37,7 @@ export function readingOverview(way, go) {
       board(signs.filter(s => (s.mark || s.id === 'hamza') && !inPart2.includes(s.id))),
       make('h2', {class: 'below'}, 'Zeichen und Regeln im Mushaf'),
       board(signs.filter(s => inPart2.includes(s.id))),
-      make('p', {class: 'note below'}, 'Die einzelnen Buchstaben spricht Bassem Makni (aus GCompris), das geht auch offline. Wörter und Verse liest Mahmud al-Husary. Dieser Ton kommt von mp3quran.net und braucht Internet. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
+      make('p', {class: 'note below'}, 'Die einzelnen Buchstaben spricht Ibraheem alex (Wikimedia Commons), das geht auch offline. Wörter und Verse liest Mahmud al-Husary. Dieser Ton kommt von mp3quran.net und braucht Internet. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
     ].filter(Boolean),
   };
 }
