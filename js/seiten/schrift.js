@@ -43,7 +43,7 @@ export function readingOverview(way, go) {
 }
 const inPart2 = lessons.filter(l => l.part === 2).flatMap(l => l.signs || []);
 function lessonRow(lesson) {
-  const glyphs = lesson.signs && !lesson.part && lesson.signs.map(signById).map(shown).join(' ');
+  const glyphs = lesson === lessons[0] ? 'ا ب ت … ي' : lesson.signs && !lesson.part && lesson.signs.map(signById).map(shown).join(' '); // Die erste zeigt das ganze Alphabet.
   const saved = state.reading[lesson.id];
   const item = row({
     href: '#schrift/' + lesson.id, mark: make('b', {}, String(lessons.indexOf(lesson) + 1)), name: lesson.name,

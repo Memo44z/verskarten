@@ -89,7 +89,7 @@ export const signs = [
 // 2. LEKTIONEN: signs = neue Buchstaben oder Zeichen, sura = eine kurze Sure in arabischer Schrift lesen,
 //    page = eine Buchseite, verses = so viele zufällige Verse
 export const lessons = [
-  {id: 'b1', name: 'Alif bis Thāʾ', signs: ['alif', 'ba', 'ta', 'tha'], intro: 'Arabisch liest du von rechts nach links. Die Buchstaben eines Wortes hängen zusammen. Darum sieht jeder Buchstabe am Anfang, in der Mitte und am Ende etwas anders aus. Achte vor allem auf die Punkte.'},
+  {id: 'b1', name: 'Ganzes Alif Ba', signs: ['alif', 'ba', 'ta', 'tha'], intro: 'Arabisch liest du von rechts nach links. Die Buchstaben eines Wortes hängen zusammen. Darum sieht jeder Buchstabe am Anfang, in der Mitte und am Ende etwas anders aus. Achte vor allem auf die Punkte. Zuerst siehst und hörst du alle 28, danach übst du die ersten vier.'},
   {id: 'b2', name: 'Die kurzen Vokale', signs: ['fatha', 'kasra', 'damma'], intro: 'Die Buchstaben selbst sind nur Mitlaute. Welcher Vokal folgt, sagen kleine Zeichen darüber oder darunter. Ab hier kannst du Silben lesen.'},
   {id: 'b3', name: 'Jīm, Ḥāʾ, Khāʾ', signs: ['jim', 'hha', 'kha'], intro: 'Drei Buchstaben, eine Form. Nur der Punkt macht den Unterschied.'},
   {id: 'b4', name: 'Dāl bis Zāy', signs: ['dal', 'dhal', 'ra', 'zay'], intro: 'Diese vier verbinden sich nie mit dem nächsten Buchstaben. Danach entsteht im Wort eine kleine Lücke. Am Ende liest du deine ersten Wörter aus dem Quran.'},
