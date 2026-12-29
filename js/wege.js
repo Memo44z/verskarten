@@ -10,11 +10,13 @@
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
+//    #hadithe, #hadithe/gebet, #hadithe/4560, #hadithe/gemerkt   Hadithe: Übersicht, Thema, ein Hadith, gemerkte
 //    #schrift, #schrift/alphabet, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, alle Buchstaben zum Antippen, Lektion, fällige Buchstaben
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
 import {treasures} from '../daten/besondere.js';
+import {hadiths, topics} from '../daten/hadithe.js';
 import {lessons} from '../daten/schrift.js';
 import {methodById} from './aufgaben.js';
 import {courseById, juzParts, juzStarts, pageCount, sectionsOf, suras, wholeSura} from './lernen.js';
@@ -41,6 +43,13 @@ export function readAddress(hash) {
     if (parts[0] === 'alphabet') return parts.length === 1 ? {...way, alphabet: true} : null;
     way.lesson = parts[0] === 'wiederholen' ? 'wiederholen' : lessons.find(l => l.id === parts[0]);
     return way.lesson && parts.length === 1 ? way : null;
+  }
+  if (page === 'hadithe') {
+    if (!parts.length) return way;
+    if (parts[0] === 'gemerkt') way.marked = true;
+    way.topic = topics.find(t => t.id === parts[0]);
+    way.hadith = hadiths.find(h => String(h.id) === parts[0]);
+    return (way.marked || way.topic || way.hadith) && parts.length === 1 ? way : null;
   }
   if (page === 'besondere') {
     if (!parts.length) return way;

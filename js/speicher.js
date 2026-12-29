@@ -23,7 +23,7 @@ const emptyState = () => ({
   signs: {},   // ba: {s, d, last, due, reps, lapses, t}   Buchstaben und Zeichen im Kurs „Arabisch lesen“, siehe schrift.js
   reading: {}, // b1: {times, right, rightDay, t}   Lektionen dieses Kurses: wie oft geübt, wie oft fehlerfrei und wann zuletzt
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
-  stars: {},   // luecken: {on, t}   Methoden mit Stern. Sie stehen auf der Startseite.
+  stars: {},   // luecken: {on, t}   Methoden mit Stern, sie stehen auf der Startseite. h4560 = gemerkter Hadith
   profile: {}, // {goal, course, last, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“,
                // last = der Kurs, den du beendet hast, um frei zu lernen
   plan: null,  // der Tagesplan von heute, siehe plan.js
@@ -94,7 +94,7 @@ export function cleanState(source) {
     const s = suras[note.sura - 1];
     result.notes[id] = {text: note.text.slice(0, 20000), sura: s ? note.sura : 0, verse: s && s.verses[note.verse - 1] ? note.verse : 0, time: note.time};
   }
-  for (const [id, star] of Object.entries(object(raw.stars))) if (/^[a-z]{1,20}$/.test(id) && star && isTime(star.t)) result.stars[id] = {on: star.on === true, t: star.t};
+  for (const [id, star] of Object.entries(object(raw.stars))) if (/^([a-z]{1,20}|h\d{1,6})$/.test(id) && star && isTime(star.t)) result.stars[id] = {on: star.on === true, t: star.t};
   const p = object(raw.profile);
   if (isTime(p.t)) {
     result.profile = {t: p.t};

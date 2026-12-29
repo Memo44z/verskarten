@@ -203,10 +203,10 @@ dialog p+.note{margin-top:10px}
 .tile .icon{margin-bottom:auto}
 .tile b{font:400 1.22rem/1.2 var(--serif);margin-top:10px}
 .tile small{font-size:.9rem;line-height:1.35;color:var(--muted)}
-.tile:nth-child(-n+3){grid-column:1/-1;flex-direction:row;flex-wrap:wrap;column-gap:14px;min-height:0;align-items:center}
-.tile:nth-child(-n+3) .icon{margin:0}
-.tile:nth-child(-n+3) b{margin:0;flex:1}
-.tile:nth-child(-n+3) small{flex:none}
+.tile:nth-child(-n+4){grid-column:1/-1;flex-direction:row;flex-wrap:wrap;column-gap:14px;min-height:0;align-items:center}
+.tile:nth-child(-n+4) .icon{margin:0}
+.tile:nth-child(-n+4) b{margin:0;flex:1}
+.tile:nth-child(-n+4) small{flex:none}
 
 /* 7. KURS: Lernpfad aus Sternen */
 .courseHead h2{font-size:1.7rem;margin:0}
@@ -544,6 +544,19 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .report details{margin:10px 0 -8px;border-top:1px solid var(--line)}
 .report .arabic{padding-bottom:12px;font-size:1.5rem;line-height:2}
 
+/* HADITHE: Text, Beleg, arabischer Wortlaut */
+.report .hadithText{margin:8px 0 4px;font:1.2rem/1.55 var(--serif);max-width:44em}
+.hadithText p+p{margin-top:8px}
+.hadiths .report>.arabic{margin-top:14px;padding:14px 0 0;border-top:1px solid var(--line);font-size:1.55rem;line-height:2.05}
+.proof{margin:0;padding:0;list-style:none}
+.proof li{display:flex;flex-wrap:wrap;gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.proof small{flex:0 0 9.5em;color:var(--muted);font-size:.92rem;line-height:1.6}
+.proof span{flex:1;min-width:12em}
+.arabic.chain{font-size:1.35rem;line-height:2}
+.hadiths .grid2{margin-top:14px}
+.action[aria-pressed=true] svg{fill:currentColor}
+.hadiths+.resume{margin:14px 0 0}
+#page>.panel+input[type=search],#page>.resume+input[type=search]{margin-top:16px}
 /* 11. STAND UND STATISTIK: g0 bis g3 = neu, angefangen, wird fest, sitzt */
 .g0{background:var(--g0)}.g1{background:var(--g1)}.g2{background:var(--g2)}.g3{background:var(--g3)}
 .bar{display:flex;gap:2px;height:16px;margin-top:10px;border-radius:6px;overflow:hidden}

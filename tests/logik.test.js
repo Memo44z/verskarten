@@ -164,6 +164,21 @@ test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', 
   assert.equal(L.nextLesson(L.courseById('gebet')).sura.number, 1, 'andere Kurse bleiben, wie sie sind');
   reset();
 });
+test('Hadithe: nur mit vollständigem Beleg, Texte in beiden Sprachen, keiner doppelt', async () => {
+  const {hadiths, topics, versions} = await import('../daten/hadithe.js');
+  const read = name => JSON.parse(readFileSync(new URL('../hadithe/' + name + '.json', import.meta.url), 'utf8'));
+  const [ar, de, tr] = ['ar', 'de', 'tr'].map(read);
+  assert.equal(new Set(hadiths.map(h => h.id)).size, hadiths.length);
+  assert.ok(topics.every(topic => topic.list.length >= 5) && Object.values(versions).every(v => /^\d+\.\d+\.\d+$/.test(v)));
+  for (const h of hadiths) {
+    assert.ok(h.bukhari || h.muslim, h.id + ' braucht eine Nummer');
+    assert.ok((!h.bukhari || (h.bukhari >= 1 && h.bukhari <= 7563)) && (!h.muslim || (/^\d+[a-z]?$/.test(h.muslim) && parseInt(h.muslim, 10) <= 3033)), String(h.id));
+    assert.ok(h.de && h.tr && ar[h.id].length === 2 && de[h.id].length === 3 && tr[h.id].length === 3, String(h.id));
+    assert.ok([...ar[h.id], ...de[h.id], ...tr[h.id]].every(text => text.trim().length > 20), String(h.id));
+    assert.match(ar[h.id][1].replace(/[\u064B-\u0652\u0670]/g, ''), /حدثن|أخبرن/, 'eine Überliefererkette: ' + h.id);
+  }
+  assert.deepEqual([ar, de, tr].map(x => Object.keys(x).length), [hadiths.length, hadiths.length, hadiths.length]);
+});
 test('Versnummer: höchstens zehn Fragen, Unbekanntes zuerst, zählt getrennt vom Lernstand', async () => {
   const {merge, pack, cleanState} = await import('../js/speicher.js');
   reset();

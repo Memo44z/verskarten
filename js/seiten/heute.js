@@ -1,4 +1,5 @@
 // HEUTE: Die Startseite mit Serie, Tagesplan, Kurs und allen Bereichen.
+import {hadiths} from '../../daten/hadithe.js';
 import {quotes} from '../../daten/worte.js';
 import {currentCourse, courseProgress, dayTotals, dueVerses, examPlaces, nextLesson, sectionTitle, streak, suras, totals} from '../lernen.js';
 import {bonusTask, describeTask, isDone, mainTasks, nextTask, report, todaysPlan} from '../plan.js';
@@ -188,6 +189,7 @@ function areas(today) {
     tile('#lernen/methoden', 'lernen', 'c1', 'Lernmethoden', methods.length + ' Wege zu üben'),
     tile('#besondere', 'stern', 'c5', 'Besondere Verse', 'Mit Hadithen'),
     tile('#schrift', 'schrift', 'c3', 'Arabisch lesen', letters ? letters + ' wiederholen' : read ? read + ' von ' + lessons.length : 'Ab Alif'),
+    tile('#hadithe', 'hadith', 'c4', 'Hadithe', hadiths.length + ' mit Beleg'),
     tile('#stand', 'stand', 'c3', 'Aktueller Stand', due ? count(due, 'Vers wartet', 'Verse warten') : known ? count(known, 'Vers', 'Verse') + ' gelernt' : 'Wo du gerade stehst'),
     tile('#statistik', 'statistik', 'c2', 'Statistik', d.answers ? 'Heute ' + count(d.answers, 'Aufgabe', 'Aufgaben') : 'Tage, Treffer, Ziele'),
     tile('#notizen', 'notizen', 'c4', 'Notizen', notes ? count(notes, 'Notiz', 'Notizen') : 'Merkhilfen aufschreiben'),

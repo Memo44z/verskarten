@@ -13,6 +13,7 @@ import {statePage} from './seiten/stand.js';
 import {statisticsPage} from './seiten/statistik.js';
 import {notesPage} from './seiten/notizen.js';
 import {morePage, version} from './seiten/mehr.js';
+import {hadithPage} from './seiten/hadithe.js';
 import {specialPage} from './seiten/besondere.js';
 import {readingOverview} from './seiten/schrift.js';
 import {readingPage} from './schrift.js';
@@ -27,7 +28,7 @@ import {dayNumber, drawing, element, make} from './werkzeug.js';
 // {title, sub, nodes, ready}   ready läuft, sobald die Seite zu sehen ist. bare = ohne Kopfzeile
 const pages = {
   heute: todayPage, lernen: learnPage, hoeren: listenPage, stand: statePage, statistik: statisticsPage,
-  notizen: notesPage, besondere: specialPage, schrift: readingOverview, mehr: morePage, einrichten: setupPage,
+  notizen: notesPage, besondere: specialPage, hadithe: hadithPage, schrift: readingOverview, mehr: morePage, einrichten: setupPage,
 };
 const sections = [ // Leiste unten (Handy) oder links (PC). wide = nur am PC, auf dem Handy über die Startseite
   {page: 'heute', hash: '#', name: 'Heute'}, {page: 'lernen', hash: '#lernen', name: 'Lernen'}, {page: 'hoeren', hash: '#hoeren', name: 'Anhören', wide: true},
