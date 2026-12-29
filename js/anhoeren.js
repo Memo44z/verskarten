@@ -156,10 +156,11 @@ function askPermission() {
 
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
 // word = nur dieses Wort des Verses (words = so viele ab dort), voice = ein bestimmter Rezitator statt des eingestellten
-export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, words = 1, voice = listen.reciter} = {}) {
+// title = steht auf dem Sperrbildschirm statt des Surennamens
+export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, words = 1, voice = listen.reciter, title = ''} = {}) {
   stop();
   const reciter = reciters.find(r => r.id === voice);
-  const mine = playing = {range: verses, verses, once, secret, word, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
+  const mine = playing = {range: verses, verses, once, secret, word, title, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
   askPermission();
   changed();
   try {
@@ -470,7 +471,7 @@ function watchTitle() {
   audio.addEventListener('playing', () => {
     if (!playing || !('MediaMetadata' in window)) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: playing.secret ? t('Welcher Vers ist das?') : playing.sura.name, artist: t(playing.reciter.name), album: 'Verskarten',
+      title: playing.secret ? t('Welcher Vers ist das?') : playing.title || playing.sura.name, artist: t(playing.reciter.name), album: 'Verskarten',
     });
   });
 }

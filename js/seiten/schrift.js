@@ -1,12 +1,16 @@
 // ARABISCH LESEN: die Übersicht des Buchstabenkurses mit allen Lektionen und einer Tafel zum Nachschlagen.
 import {openWindow} from '../fenster.js';
-import {dueSigns, lessons, nameOf, nextReading, readingDone, readingLevel, shown, signCard, signs, signById, wasRead} from '../schrift.js';
+import {dueSigns, lessons, letterBoard, nameOf, nextReading, readingDone, readingLevel, shown, signCard, signs, signById, wasRead} from '../schrift.js';
 import {state} from '../speicher.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {count, make} from '../werkzeug.js';
 import {row, sealIcon, thin} from './bausteine.js';
 
+// #schrift/alphabet: alle 28 Buchstaben auf einer Seite. Antippen, und du hörst sie.
+const alphabetPage = () => ({title: 'Das Alphabet', sub: '28 Buchstaben zum Antippen', nodes: letterBoard(sign => openWindow(nameOf(sign), signCard(sign)))});
+
 export function readingOverview(way, go) {
+  if (way.alphabet) return alphabetPage();
   const next = nextReading();
   const done = readingDone();
   const due = dueSigns().length;
@@ -17,6 +21,7 @@ export function readingOverview(way, go) {
         make('p', {}, done ? 'Jede Lektion dauert etwa fünf Minuten.' : 'Hier lernst du die arabische Schrift, Schritt für Schritt. Alle Wörter kommen aus dem Quran, und du kannst sie dir einzeln anhören.'),
         make('div', {class: 'courseBar'}, thin(done / lessons.length), make('b', {}, done + ' von ' + count(lessons.length, 'Lektion', 'Lektionen'))),
         due > 0 && make('a', {class: 'action wide', href: '#schrift/wiederholen'}, 'Wiederholen · ' + count(due, 'Zeichen', 'Zeichen')),
+        make('a', {class: 'alphabetLink', href: '#schrift/alphabet'}, make('span', {class: 'arabic', lang: 'ar', dir: 'rtl', translate: false}, 'ا ب ت ث'), make('span', {}, make('b', {}, 'Das ganze Alphabet'), make('small', {}, 'Antippen und sofort hören')), '›'),
         next && make('a', {class: 'action wide' + (due ? ' secondary' : ''), href: '#schrift/' + next.id}, (done ? 'Weiter: ' : 'Starten: ') + next.name),
         make('p', {class: 'note'}, 'Den Haken bekommst du, wenn du eine Lektion an zwei verschiedenen Tagen fehlerfrei schaffst.')),
       canRead && prefs.script !== 'arabisch' && make('section', {class: 'panel'}, make('h2', {}, 'Du kannst jetzt lesen'),
@@ -27,14 +32,12 @@ export function readingOverview(way, go) {
       make('h2', {class: 'below'}, 'Teil 2: Lesen wie im Mushaf'),
       make('p', {class: 'note'}, 'Alle Zeichen, die im gedruckten Mushaf dazukommen, und die wichtigsten Regeln.'),
       make('div', {class: 'list wideList'}, ...lessons.filter(l => l.part === 2).map(lessonRow)),
-      make('h2', {class: 'below'}, 'Alle Buchstaben'),
-      make('p', {class: 'note'}, 'Tippe einen an, um ihn nachzuschlagen.'),
-      board(signs.filter(s => !s.mark)),
       make('h2', {class: 'below'}, 'Alle Zeichen'),
-      board(signs.filter(s => s.mark && !inPart2.includes(s.id))),
+      make('p', {class: 'note'}, 'Tippe eines an, um es nachzuschlagen.'),
+      board(signs.filter(s => (s.mark || s.id === 'hamza') && !inPart2.includes(s.id))),
       make('h2', {class: 'below'}, 'Zeichen und Regeln im Mushaf'),
       board(signs.filter(s => inPart2.includes(s.id))),
-      make('p', {class: 'note below'}, 'Vorgelesen von Mahmud al-Husary, Ton von mp3quran.net. Er braucht Internet, alles andere geht auch offline. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
+      make('p', {class: 'note below'}, 'Die einzelnen Buchstaben spricht Bassem Makni (aus GCompris), das geht auch offline. Wörter und Verse liest Mahmud al-Husary. Dieser Ton kommt von mp3quran.net und braucht Internet. Manche Laute hörst und übst du am besten bei einer Lehrkraft.'),
     ].filter(Boolean),
   };
 }

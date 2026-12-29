@@ -16,7 +16,7 @@ import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.12.0';
+export const version = '5.13.0';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -73,6 +73,7 @@ export function morePage(way, go) {
       : make('li', {}, make('b', {}, 'Bedeutung auf Deutsch: '), 'Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von ', make('a', {href: 'https://quranenc.com/en/browse/german_bubenheim'}, 'QuranEnc.com'), ', unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.'),
       make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft.'),
       make('li', {}, make('b', {}, 'Rezitationen: '), make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), '.'),
+      make('li', {}, make('b', {}, 'Einzelne Buchstaben: '), 'gesprochen von Bassem Makni, aus ', make('a', {href: 'https://github.com/gcompris/GCompris-voices'}, 'GCompris'), ' (GPL), zugeschnitten.'),
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, für sechs Aufnahmen die Zeiten in Version 3.8 (CC BY 4.0), gekürzt und berichtigt. Für die anderen acht mit demselben Programm selbst berechnet.'),
       make('li', {}, make('b', {}, 'Hadithe auf der Startseite: '), 'Wortlaut und Übersetzung von ', make('a', {href: 'https://hadeethenc.com/de/home'}, 'HadeethEnc.com'), ', unverändert, teils als Auszug.'),
       make('li', {}, make('b', {}, 'Hadithe bei „Besondere Verse“: '), 'Zitate von HadeethEnc.com. Wo „in eigenen Worten“ steht, ist der Inhalt zusammengefasst. Jede Quelle ist verlinkt.'),

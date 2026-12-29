@@ -1,0 +1,12 @@
+DIE 28 BUCHSTABEN, EINZELN GESPROCHEN: buchstaben.mp3
+
+Sprecher: Bassem Makni. Die Aufnahmen gehören zu GCompris, einem freien Lernprogramm für Kinder.
+Quelle: https://github.com/gcompris/GCompris-voices, Ordner ar/alphabet, geholt am 29.12.2026
+Lizenz: GPL (GNU General Public License), Text in GPL-3.txt. Sie gilt nur für diese Tondatei, nicht für den Rest der App.
+
+Geändert am 29.12.2026: Im Original heißt es in der Schulform "bāʾun, tāʾun, jīmun". Die Endung "-un" ist abgeschnitten, so
+bleibt "Bāʾ, Tāʾ, Jīm". Dazu gleiche Lautstärke, beim Fāʾ ist das leise f am Anfang verstärkt. Alle 28 liegen in einer Datei,
+jeder Buchstabe hat 0,9 Sekunden Platz. Die Reihenfolge ist die aus daten/schrift.js, von Alif bis Yāʾ, ohne Hamza.
+
+Geprüft: Zwei Sprachmodelle haben jeden Laut unabhängig bestimmt (eines schreibt Lautschrift, eines vergleicht mit 500
+beschrifteten Aufnahmen anderer Sprecher). Ein Mensch vom Fach hat sie noch nicht abgenommen.

@@ -386,6 +386,15 @@ test('Ton: Die Verzeichnisse der Aufnahmen führen zur richtigen Stelle', async 
   assert.equal(frameLength([73, 68, 51, 3], 0, 44100), 0);
 });
 
+test('Laute: Für jeden der 28 Buchstaben gibt es einen Platz in der Tondatei', async () => {
+  const {letters} = await import('../js/laute.js');
+  assert.equal(letters.map(sign => sign.ar).join(''), 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي');
+  const sound = readFileSync(new URL('../laute/buchstaben.mp3', import.meta.url));
+  const seconds = sound.length * 8 / 80000; // 80 kbit/s
+  assert.ok(seconds > 28 * 0.9 && seconds < 28 * 0.9 + 0.3, seconds + ' s');
+  assert.match(readFileSync(new URL('../laute/QUELLE.txt', import.meta.url), 'utf8'), /Bassem Makni[^]*GCompris[^]*GPL/);
+});
+
 test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {
   // Alle 30 zusammen: jeder Vers genau einmal
   const every = Array.from({length: 30}, (_, i) => i + 1);

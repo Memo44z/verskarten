@@ -149,7 +149,7 @@ async function cutOut(info, from, to) {
   for (let i = 0; i < soft; i++) { values[i] *= i / soft; values[values.length - 1 - i] *= i / soft; }
   return {address: URL.createObjectURL(waveFile(values, rate)), from, to};
 }
-function decode(buffer) {
+export function decode(buffer) {
   const Context = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const context = new Context(1, 1, 44100);
   return new Promise((resolve, reject) => { // ältere iPhones kennen nur diese Schreibweise mit zwei Funktionen
@@ -158,7 +158,7 @@ function decode(buffer) {
   });
 }
 // Eine WAV-Datei: 44 Byte Kopf, dann die Tonwerte. Das spielt jedes Gerät.
-function waveFile(values, rate) {
+export function waveFile(values, rate) {
   const view = new DataView(new ArrayBuffer(44 + values.length * 2));
   const word = (at, text) => [...text].forEach((letter, i) => view.setUint8(at + i, letter.charCodeAt(0)));
   word(0, 'RIFF'); view.setUint32(4, 36 + values.length * 2, true); word(8, 'WAVEfmt '); view.setUint32(16, 16, true);

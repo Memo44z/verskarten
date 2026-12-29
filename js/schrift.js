@@ -6,6 +6,7 @@ import {forgetWatchers, onPlayer, play, playing, prepareWord, stop} from './anho
 import {drawPage} from './buch.js';
 import {choiceKeys, praise, praiseThen, setChain, showStep, stageFrame, star, tell} from './buehne.js';
 import {review} from './gedaechtnis.js';
+import {hushLetter, letters, loadLetters, sayLetter} from './laute.js';
 import {addToDay, pageParts, versesOf} from './lernen.js';
 import {report} from './plan.js';
 import {saveState, state} from './speicher.js';
@@ -102,6 +103,7 @@ const learnedBefore = lesson => lessons.slice(0, lessons.indexOf(lesson)).flatMa
 const plainLetter = sign => !sign.mark && sign.id !== 'alif' && sign.id !== 'hamza'; // damit lassen sich Silben bilden
 export function readingSteps(lesson) {
   const intro = {type: 'intro', text: lesson.intro};
+  const first = lesson === lessons[0] ? [intro, {type: 'alphabet'}] : [intro]; // Ganz am Anfang siehst und hörst du alle Buchstaben.
   if (lesson.free) return [intro, ...pick(allWords, 12).map((word, i) => ({type: i % 3 === 2 ? 'wortFinden' : 'wort', word}))];
   if (lesson.sura) {
     const verses = suras[lesson.sura - 1].verses.map((_, i) => ({type: 'lesen', sura: lesson.sura, verse: i + 1}));
@@ -116,7 +118,7 @@ export function readingSteps(lesson) {
   const fresh = lesson.signs.map(signById);
   const before = learnedBefore(lesson);
   const known = [...before, ...fresh];
-  const steps = [intro];
+  const steps = first;
   // Je zwei Neue zeigen, dann gleich abfragen
   fresh.forEach((sign, i) => {
     steps.push({type: 'zeigen', sign: sign.id});
@@ -137,7 +139,8 @@ export function readingSteps(lesson) {
     for (const mark of soundMarks) mixed.push(...pick(letters, soundMarks.length === 1 ? 5 : 3).map((letter, i) => ({type: i % 3 === 2 ? 'silbeFinden' : 'silbe', letter: letter.id, mark: mark.id})));
     mixed.push(...fresh.filter(s => !vowels[s.id]).map(s => ({type: 'zeichen', sign: s.id})));
   } else {
-    for (const s of fresh) mixed.push({type: 'finden', sign: s.id}, {type: 'form', sign: s.id});
+    const byEar = pick(fresh.filter(s => letters.includes(s)), 2); // zwei erkennst du am Klang, die anderen an der Umschrift
+    for (const s of fresh) mixed.push({type: byEar.includes(s) ? 'gehoert' : 'finden', sign: s.id}, {type: 'form', sign: s.id});
     if (marks.length) mixed.push(...fresh.filter(plainLetter).map((s, i) => ({type: i % 2 ? 'silbeFinden' : 'silbe', letter: s.id, mark: pick(marks, 1)[0].id})));
   }
   // Zwei ältere Buchstaben, am liebsten die wackligen
@@ -151,7 +154,7 @@ export const dueSigns = (today = dayNumber()) => signs.filter(s => state.signs[s
 export function repeatSteps() {
   const learned = signs.filter(s => state.signs[s.id]);
   const letters = learned.filter(plainLetter);
-  const steps = dueSigns().slice(0, 10).flatMap(s => !s.mark ? [{type: Math.random() < 0.5 ? 'laut' : 'finden', sign: s.id}, {type: 'form', sign: s.id}]
+  const steps = dueSigns().slice(0, 10).flatMap(s => !s.mark ? [{type: pick(letters.includes(s) ? ['laut', 'finden', 'gehoert'] : ['laut', 'finden'], 1)[0], sign: s.id}, {type: 'form', sign: s.id}]
     : vowels[s.id] && letters.length ? pick(letters, 2).map((l, i) => ({type: i ? 'silbeFinden' : 'silbe', letter: l.id, mark: s.id})) : [{type: 'zeichen', sign: s.id}]);
   return shuffle(steps);
 }
@@ -161,7 +164,7 @@ const latin = {lang: 'ar-Latn', dir: 'ltr', translate: false};
 const arabic = {lang: 'ar', dir: 'rtl', translate: false};
 const big = (content, className = '') => make('p', {class: 'arabic glyph ' + className, ...arabic}, ...[].concat(content));
 let heard = false; // Hast du schon einmal auf Anhören getippt? Dann kommt der Ton nach einer Antwort von selbst.
-const say = word => { const [sura, verse, at, words = 1] = word.place; play(suras[sura - 1], [verse], {once: true, word: at, words, voice: teacher}); };
+const say = word => { hushLetter(); const [sura, verse, at, words = 1] = word.place; play(suras[sura - 1], [verse], {once: true, word: at, words, voice: teacher, title: word.tr}); };
 export function hearButton(word, label = 'Anhören', kind = 'secondary listen') {
   const button = make('button', {class: 'action ' + kind, data: {key: 'space'}, onclick: () => { heard = true; say(word); }}, drawing('spielen'), label);
   const status = make('p', {class: 'note status', role: 'status'});
@@ -174,30 +177,64 @@ export function hearButton(word, label = 'Anhören', kind = 'secondary listen') 
   if (heard && navigator.onLine !== false) { const [sura, verse, at, words = 1] = word.place; prepareWord(suras[sura - 1], verse, at, words, teacher); }
   return [button, status];
 }
+// BUCHSTABEN ANTIPPEN UND HÖREN: button leuchtet, solange der Laut klingt. status = Platz für eine Meldung
+let tapped = false; // Hast du schon einmal einen Buchstaben angetippt? Dann kommt der Laut auch von selbst.
+function ring(sign, button, status) {
+  if (button) button.classList.add('sounding');
+  if (status) status.textContent = '';
+  sayLetter(sign.id, nameOf(sign), error => {
+    if (button) button.classList.remove('sounding');
+    // Ohne Antippen erlaubt das iPhone manchmal keinen Ton. Das ist kein Fehler.
+    if (error && error.name !== 'NotAllowedError' && error.name !== 'AbortError' && status) status.textContent = 'Der Ton geht gerade nicht.';
+  });
+}
+const ringOnTap = (sign, status) => event => { tapped = true; ring(sign, event.currentTarget, status); };
+// Das ganze Alphabet auf einen Blick, ohne Vokalzeichen. onMore = was „Genauer ansehen“ öffnet
+export function letterBoard(onMore = null) {
+  loadLetters().catch(() => {}); // Sonst wird die Tondatei beim ersten Antippen geholt.
+  const info = make('p', {class: 'letterInfo', 'aria-live': 'polite'}, 'Tippe einen Buchstaben an, dann hörst du ihn.');
+  const status = make('p', {class: 'note status', role: 'status'});
+  const show = sign => info.replaceChildren(make('b', {...latin}, spell(sign.sign)), make('span', {}, make('span', {translate: false}, nameOf(sign) + ': '), make('span', {}, sign.sound), ' ',
+    onMore && make('button', {class: 'link', onclick: () => onMore(sign)}, 'Genauer ansehen')));
+  const grid = make('div', {class: 'letterBoard', dir: 'rtl'}, ...letters.map(sign => {
+    const tap = ringOnTap(sign, status);
+    return make('button', {class: 'letter', 'aria-label': nameOf(sign) + ', ' + spell(sign.sign), onclick: event => { tap(event); show(sign); }},
+      make('span', {class: 'arabic', ...arabic}, sign.ar), make('b', {...latin}, spell(sign.sign)), make('small', {translate: false, dir: 'ltr'}, nameOf(sign)));
+  }));
+  return [info, status, grid];
+}
 // Ein Buchstabe im Überblick: für die Lektion und für das Fenster in der Übersicht
 export function signCard(sign) {
   const word = exampleOf(sign);
   const forms = formsOf(sign);
   const [hear, status] = word ? hearButton(word, '', 'secondary listen small') : [];
   if (hear) hear.setAttribute('aria-label', 'Wort anhören');
+  const spoken = letters.includes(sign);
+  if (spoken) loadLetters().catch(() => {});
+  const trouble = make('p', {class: 'note status', role: 'status'});
   return make('div', {class: 'learnCard signCard'},
-    big(shown(sign), shown(sign).length > 7 ? 'wordGlyph' : ''),
+    spoken ? make('button', {class: 'glyphTap', data: {key: 'space'}, 'aria-label': nameOf(sign) + ' anhören', onclick: ringOnTap(sign, trouble)}, make('span', {class: 'arabic glyph', ...arabic}, sign.ar), drawing('ton'))
+      : big(shown(sign), shown(sign).length > 7 ? 'wordGlyph' : ''),
+    spoken && trouble,
     make('p', {class: 'signName'}, make('b', {translate: false}, nameOf(sign)), language === 'de' && make('span', {class: 'note'}, 'türkisch: ' + sign.tr)),
     make('p', {class: 'sound' + (sign.mark ? ' alone' : '')}, !sign.mark && make('b', {...latin}, spell(sign.sign)), make('span', {}, sign.sound)),
     make('p', {class: 'note'}, sign.look + (sign.alone && sign.id !== 'hamza' ? '. Verbindet sich nie mit dem nächsten.' : '')),
     forms.length > 0 && make('div', {class: 'forms'}, ...forms.map(([label, ar]) => make('div', {}, make('span', {class: 'arabic', ...arabic}, ar), make('small', {}, label)))),
+    word && make('p', {class: 'note exampleName'}, 'Beispielwort aus dem Quran'),
     word && make('div', {class: 'example'}, make('span', {class: 'arabic', ...arabic}, ...markIn(word.ar, sign)), make('span', {class: 'verse', ...latin}, word.tr), hear), status);
 }
 // Vier Antworten, eine stimmt. sound = Wort, das nach der Antwort zu hören ist
 // reveal = Umschrift, die erst nach der Antwort erscheint, damit sie nichts verrät
-function choose(task, question, options, done, {result, sound, right, reveal}) {
+// letter = Buchstabe, dessen Laut nach der Antwort klingt
+function choose(task, question, options, done, {result, sound, right, reveal, letter}) {
   const buttons = options.map((option, i) => make('button', {class: 'card', data: {choice: choiceKeys[i]}, onclick: event => answer(option, event.currentTarget)},
     make('b', {}, choiceKeys[i].toUpperCase()), make('span', option.lang || {}, ...[].concat(option.content))));
   const answer = (option, button) => {
     options.forEach((other, i) => { buttons[i].disabled = true; if (other.ok) buttons[i].classList.add('right'); });
     const ok = Boolean(option.ok);
     if (!ok) button.classList.add('wrong');
-    const finish = () => { stop(); done({ok, ...result, again: !ok}); };
+    const finish = () => { stop(); hushLetter(); done({ok, ...result, again: !ok}); };
+    if (letter && tapped && letters.includes(letter)) ring(letter);
     if (sound) {
       question.append(make('div', {class: 'after'}, reveal && make('p', {class: 'verse', ...latin}, reveal), ...hearButton(sound, 'So klingt es')));
       if (heard && navigator.onLine !== false) say(sound);
@@ -249,18 +286,30 @@ const tasks = {
   intro(step, done) {
     showStep('Darum geht es', make('div', {class: 'question'}, make('p', {}, step.text)), make('div', {class: 'stack'}, make('button', {class: 'action', data: {key: 'enter'}, onclick: () => done({})}, 'Los geht’s')));
   },
+  alphabet(step, done) {
+    showStep('Das ganze Alphabet', ...letterBoard(), make('div', {class: 'stack'}, make('button', {class: 'action', data: {key: 'enter'}, onclick: () => { hushLetter(); done({}); }}, 'Weiter')));
+  },
   zeigen(step, done) {
     const sign = signById(step.sign);
-    showStep(sign.mark ? 'Neues Zeichen' : 'Neuer Buchstabe', signCard(sign), make('div', {class: 'stack'}, make('button', {class: 'action', data: {key: 'enter'}, onclick: () => { stop(); done({}); }}, 'Weiter')));
+    const card = signCard(sign);
+    showStep(sign.mark ? 'Neues Zeichen' : 'Neuer Buchstabe', card, make('div', {class: 'stack'}, make('button', {class: 'action', data: {key: 'enter'}, onclick: () => { stop(); hushLetter(); done({}); }}, 'Weiter')));
+    if (tapped && letters.includes(sign)) ring(sign, card.querySelector('.glyphTap'));
+  },
+  gehoert(step, done) {
+    const sign = signById(step.sign);
+    const status = make('p', {class: 'note status', role: 'status'});
+    const hear = make('button', {class: 'action secondary listen', data: {key: 'space'}, onclick: ringOnTap(sign, status)}, drawing('ton'), 'Buchstaben anhören');
+    choose('Welchen Buchstaben hörst du?', box(hear, status), shuffle([sign, ...otherLetters(sign, step)]).map(glyphOption(sign)), done, {result: {sign: sign.id}, right: sign.ar + ' (' + nameOf(sign) + ')'});
+    if (tapped) ring(sign, hear);
   },
   laut(step, done) {
     const sign = signById(step.sign);
-    choose('Wie klingt dieser Buchstabe?', box(big(sign.ar)), shuffle([sign, ...otherLetters(sign, step)]).map(letterOption(sign)), done, {result: {sign: sign.id}, right: letterText(sign)});
+    choose('Wie klingt dieser Buchstabe?', box(big(sign.ar)), shuffle([sign, ...otherLetters(sign, step)]).map(letterOption(sign)), done, {result: {sign: sign.id}, right: letterText(sign), letter: sign});
   },
   finden(step, done) {
     const sign = signById(step.sign);
     choose('Welcher Buchstabe ist das?', box(make('p', {class: 'signName'}, make('b', {...latin}, spell(sign.sign)), make('span', {translate: false}, nameOf(sign))), make('p', {class: 'note'}, sign.sound)),
-      shuffle([sign, ...otherLetters(sign, step)]).map(glyphOption(sign)), done, {result: {sign: sign.id}, right: sign.ar});
+      shuffle([sign, ...otherLetters(sign, step)]).map(glyphOption(sign)), done, {result: {sign: sign.id}, right: sign.ar, letter: sign});
   },
   form(step, done) {
     const sign = signById(step.sign);
@@ -344,6 +393,7 @@ async function begin(lesson, go) {
   const known = lesson && lesson.signs ? [...learnedBefore(lesson).map(s => s.id), ...lesson.signs] : lesson ? signs.map(s => s.id) : signs.filter(s => state.signs[s.id]).map(s => s.id);
   const mine = run = {lesson, go, steps: steps.map(step => ({...step, known})), index: 0, total: steps.length, done: 0, results: {}, answers: 0, right: 0, chain: 0, time: 0};
   element('place').textContent = lesson ? 'Arabisch lesen · ' + lesson.name : 'Arabisch lesen · Wiederholen';
+  if (steps.some(step => step.sign && letters.includes(signById(step.sign)))) loadLetters().catch(() => {}); // damit der erste Laut sofort kommt
   if (!steps.length) return showStep('Nichts zu tun', make('p', {}, 'Hier ist gerade alles erledigt.'), make('div', {class: 'stack'}, make('button', {class: 'action', onclick: () => go('#schrift', true)}, 'Zur Übersicht')));
   const needed = [...new Set(steps.filter(step => step.sura).map(step => suras[step.sura - 1]))]; // Für ganze Verse braucht es den arabischen Text.
   if (needed.length) await Promise.race([Promise.all([loadTexts(suras[0], ...needed), loadStarts(suras[0], ...needed)]), new Promise(resolve => setTimeout(resolve, 4000))]);

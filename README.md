@@ -100,6 +100,7 @@ Reines HTML, CSS und JavaScript, ohne Framework und ohne Bauschritt.
 | `js/speicher.js`, `js/abgleich.js` | speichern, zusammenführen, abgleichen |
 | `js/konto.js`, `js/github.js`, `js/netz.js` | die zwei Orte für den Abgleich: Konto bei Firebase oder GitHub |
 | `daten/konto.js`, `firestore.rules` | Adresse des Firebase-Projekts und die Regeln, wer was lesen darf |
+| `js/laute.js`, `laute/` | die 28 Buchstaben, einzeln gesprochen, mit Quelle und Lizenz |
 | `js/ton.js` | holt genau die Bytes eines Wortes oder Verses und schneidet sie zu |
 | `js/anhoeren.js`, `js/leiste.js`, `js/mitlaufen.js` | Rezitationen abspielen, Player unten, Wörter markieren |
 | `js/aufnahme.js` | eigene Aufnahme |
@@ -140,5 +141,6 @@ Testen ohne eigenes Projekt: `npx firebase emulators:start --only auth,firestore
 - **Pausenzeichen:** Bedeutung nach [Tanzil](https://tanzil.net/docs/pause_marks), das sich auf das Glossar des King-Fahd-Komplexes in Medina stützt.
 - **Arabische Schrift:** [Amiri Quran](https://github.com/aliftype/amiri) (SIL Open Font License), auf die nötigen Zeichen gekürzt. Das Sukūn (U+0652) zeigt hier die Form aus dem Medina-Mushaf, die in der Schrift unter U+06E1 liegt. Der Text selbst ist unverändert.
 - **Rezitationen:** [mp3quran.net](https://www.mp3quran.net/eng/api). Die Verszeiten der Schnittstelle v4 dienten als Kontrolle für die Zeiten der Wörter.
+- **Einzelne Buchstaben:** gesprochen von Bassem Makni, aus [GCompris](https://github.com/gcompris/GCompris-voices), GPL, zugeschnitten. Einzelheiten und Lizenz in `laute/`. Die GPL gilt nur für diese Tondatei.
 - **Zeitmarken der Wörter:** [quran-word-align](https://github.com/voltarostudio/quran-word-align) von Voltaro Studio, Version 3.8, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), auf Aufnahmen von mp3quran.net, für sechs der 14 Aufnahmen gekürzt und berichtigt. Für die anderen acht wurden sie mit demselben Programm und dem Sprachmodell [quran-asr-tiny](https://huggingface.co/Abdou/quran-asr-tiny) (beide MIT) selbst berechnet, siehe `zeiten/QUELLE.txt`.
 - **Schriften:** Gentium Book Plus und Amiri Quran, SIL Open Font License (Texte in `schrift/`).

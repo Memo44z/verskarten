@@ -9,7 +9,7 @@
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
-//    #schrift, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, Lektion, fällige Buchstaben
+//    #schrift, #schrift/alphabet, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, alle Buchstaben zum Antippen, Lektion, fällige Buchstaben
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
@@ -37,6 +37,7 @@ export function readAddress(hash) {
   if (page === 'notizen') return {...way, note: parts.join('/')};
   if (page === 'schrift') {
     if (!parts.length) return way;
+    if (parts[0] === 'alphabet') return parts.length === 1 ? {...way, alphabet: true} : null;
     way.lesson = parts[0] === 'wiederholen' ? 'wiederholen' : lessons.find(l => l.id === parts[0]);
     return way.lesson && parts.length === 1 ? way : null;
   }
