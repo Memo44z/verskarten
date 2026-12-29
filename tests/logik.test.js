@@ -174,7 +174,7 @@ test('Allahs Namen: jede Quranstelle stimmt, faire Antworten, Wiederholen, Abgle
   const json = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
   assert.equal(N.names.length, 99);
   for (const key of ['ar', 'name', 'tr', 'de', 'mean']) assert.equal(new Set(N.names.map(n => n[key])).size, 99, key);
-  assert.ok(N.names.every((n, i) => n.id === i + 1 && ['name', 'tat', 'wort', 'hadith', 'liste'].includes(n.proof) && Boolean(n.place) === ['name', 'tat', 'wort'].includes(n.proof) && Boolean(n.bukhari) === (n.proof === 'hadith')));
+  assert.ok(N.names.every((n, i) => n.id === i + 1 && ['name', 'tat', 'wort', 'hadith', 'hadithtat', 'liste'].includes(n.proof) && (!['name', 'tat', 'wort'].includes(n.proof) || n.place) && (!n.proof.startsWith('hadith') || /^(bukhari|muslim|abudawud):\d+[a-z]?$/.test(n.hadith)) && (n.proof !== 'liste' || !n.place && !n.hadith)));
   for (const n of N.names.filter(x => x.place)) {
     const [sura, verse, at, length = 1] = n.place;
     const words = json('texte/' + String(sura).padStart(3, '0') + '.json').ar[verse - 1].replace(/ (?=[\u06D6-\u06ED]+(?: |$))/g, '\u00A0').replace(/^\u06DE /, '').split(' ');

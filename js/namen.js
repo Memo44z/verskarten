@@ -54,14 +54,16 @@ export function otherNames(n, fresh = []) {
 const teacher = 283; // al-Ḥuṣarī liest langsam und deutlich
 const proofText = {
   name: 'Steht im Quran als Name oder Eigenschaft Allahs', tat: 'Im Quran steht die Tat dazu', wort: 'Im Quran steht ein verwandtes Wort',
-  hadith: 'Steht in einem authentischen Hadith', liste: 'Hier nur aus der bekannten Liste belegt',
+  hadith: 'Steht als Name in einem authentischen Hadith', hadithtat: 'Ein authentischer Hadith beschreibt es', liste: 'Hier nur aus der bekannten Liste belegt',
 };
+const collections = {bukhari: 'al-Bukhārī', muslim: 'Muslim', abudawud: 'Abū Dāwūd'};
 export function nameCard(n) {
-  const {place, bukhari} = n;
+  const {place, hadith} = n;
+  const [collection, number] = (hadith || '').split(':');
   const box = make('div', {class: 'learnCard nameCard'}, make('p', {class: 'arabic glyph' + (n.ar.length > 18 ? ' long' : ''), ...arabic}, n.ar),
     make('p', {class: 'signName'}, make('b', {...latin}, nameText(n)), make('span', {class: 'note'}, 'Nr. ' + n.id)), make('p', {class: 'nameMeaning', ...own}, nameMeaning(n)));
-  const proof = make('div', {class: 'nameProof'}, make('p', {class: 'note'}, make('b', {}, proofText[n.proof]),
-    bukhari && ': ', bukhari && make('a', {href: 'https://sunnah.com/bukhari:' + bukhari, target: '_blank', rel: 'noopener'}, 'al-Bukhārī ' + bukhari)));
+  const proof = make('div', {class: 'nameProof'}, make('p', {class: 'note'}, make('b', {}, proofText[n.proof])),
+    hadith && make('p', {class: 'note'}, make('span', {}, place && n.proof !== 'hadith' ? 'Auch im Hadith:' : 'Hadith:'), ' ', make('a', {href: 'https://sunnah.com/' + hadith, target: '_blank', rel: 'noopener'}, collections[collection] + ' ' + parseInt(number, 10))));
   box.append(proof);
   if (!place) return box;
   const [sura, verse, at, length = 1] = place;

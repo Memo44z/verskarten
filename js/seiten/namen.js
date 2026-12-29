@@ -25,7 +25,7 @@ export function namesOverview() {
     names.forEach((n, i) => { tiles[i].hidden = Boolean(query) && String(n.id) !== query && !plain(nameText(n) + ' ' + nameMeaning(n)).includes(query); });
     empty.hidden = tiles.some(tile => !tile.hidden);
   }});
-  const how = {name: 0, tat: 0, wort: 0, hadith: 0, liste: 0};
+  const how = {name: 0, tat: 0, wort: 0, hadith: 0, hadithtat: 0, liste: 0};
   for (const n of names) how[n.proof]++;
   return {title: 'Allahs 99 Namen', sub: 'Mit Bedeutung, Beleg und Übungen', nodes: [
     make('section', {class: 'panel report'},
@@ -44,8 +44,10 @@ export function namesOverview() {
         make('li', {}, make('b', {}, String(how.name)), ' ', make('span', {}, 'stehen als Name oder Eigenschaft Allahs im Quran')),
         make('li', {}, make('b', {}, String(how.tat)), ' ', make('span', {}, 'beschreiben eine Tat Allahs aus dem Quran')),
         make('li', {}, make('b', {}, String(how.wort)), ' ', make('span', {}, 'haben im Quran ein verwandtes Wort')),
-        make('li', {}, make('b', {}, String(how.hadith)), ' ', make('span', {}, 'stehen in einem Hadith bei al-Bukhārī')),
-        make('li', {}, make('b', {}, String(how.liste)), ' ', make('span', {}, 'sind hier nur aus der Liste belegt'))),
+        make('li', {}, make('b', {}, String(how.hadith)), ' ', make('span', {}, 'stehen als Name in einem authentischen Hadith')),
+        make('li', {}, make('b', {}, String(how.hadithtat)), ' ', make('span', {}, 'beschreibt ein authentischer Hadith, ohne den Namen selbst zu nennen')),
+        make('li', {}, make('b', {}, String(how.liste)), ' ', make('span', {}, how.liste === 1 ? 'ist hier nur aus der Liste belegt (Ar-Raschīd)' : 'sind hier nur aus der Liste belegt'))),
+      make('p', {}, 'Geprüft wurden die Quranstellen mit sechs Übersetzungen, schwierige Namen zusätzlich mit den Tafsir-Werken von Ibn Kathīr und al-Muyassar und mit Auszügen der ', link('https://islamansiklopedisi.org.tr/esma-i-husna', 'TDV İslâm Ansiklopedisi'), '.'),
       make('p', {class: 'note'}, 'Die kurzen Bedeutungen sind in eigenen Worten geschrieben. Kein Wort einer anderen Sprache gibt einen Namen Allahs ganz wieder.')),
     make('h2', {class: 'below'}, 'Lektionen'),
     make('p', {class: 'note'}, 'Fünf Namen je Lektion, etwa vier Minuten.'),
