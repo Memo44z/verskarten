@@ -1,11 +1,11 @@
 // HEUTE: Die Startseite mit Serie, Tagesplan, Kurs und allen Bereichen.
 import {quotes} from '../../daten/worte.js';
-import {currentCourse, courseProgress, dayTotals, dueVerses, nextLesson, sectionTitle, streak, suras, totals} from '../lernen.js';
+import {currentCourse, courseProgress, dayTotals, dueVerses, examPlaces, nextLesson, sectionTitle, streak, suras, totals} from '../lernen.js';
 import {bonusTask, describeTask, isDone, mainTasks, nextTask, report, todaysPlan} from '../plan.js';
 import {unfinishedRun} from '../runde.js';
-import {methods} from '../aufgaben.js';
+import {methodById, methods} from '../aufgaben.js';
 import {reciters} from '../anhoeren.js';
-import {saveState, state} from '../speicher.js';
+import {saveState, starred, state} from '../speicher.js';
 import {language} from '../sprache.js';
 import {hideHint, isHidden, prefs} from '../vorlieben.js';
 import {listenPath} from '../wege.js';
@@ -13,7 +13,8 @@ import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
 import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, shortDay, sum} from '../werkzeug.js';
 import {dueSigns, lessons, readingDone} from '../schrift.js';
 import {noteList} from './notizen.js';
-import {row, thin} from './bausteine.js';
+import {methodIcon, row, thin} from './bausteine.js';
+import {methodHome} from './lernen.js';
 
 export function todayPage(way, go) {
   const today = dayNumber();
@@ -25,7 +26,7 @@ export function todayPage(way, go) {
     nodes: [
       hero(today),
       make('div', {class: 'home'},
-        make('div', {class: 'homeMain'}, setupHint(go), resumeCard(), planCard(plan), deviceHint(go), courseCard()),
+        make('div', {class: 'homeMain'}, setupHint(go), resumeCard(), starCard(), planCard(plan), deviceHint(go), courseCard()),
         areas(today, plan)),
     ],
   };
@@ -100,6 +101,20 @@ function resumeCard() {
   return run && row({href: run.hash, mark: icon('weiter', 'c1'), name: 'Weitermachen', info: run.title + ' · ' + run.done + ' von ' + run.total, className: 'resume'});
 }
 
+// DEINE METHODEN: alles, was du unter „Methoden“ mit einem Stern markiert hast
+function starCard() {
+  const chosen = starred().filter(id => methodById(id) || id === 'pruefung');
+  const heading = make('h2', {}, drawing('favorit'), make('span', {}, 'Deine Methoden'));
+  if (!chosen.length) {
+    return currentCourse().free && make('section', {class: 'panel stars'}, heading, make('p', {class: 'note'}, 'Gib deinen liebsten Methoden einen Stern, dann stehen sie hier.'),
+      make('a', {class: 'action secondary wide', href: '#lernen/methoden'}, 'Methoden aussuchen'));
+  }
+  return make('section', {class: 'panel stars'}, make('div', {class: 'planHead'}, heading, make('a', {href: '#lernen/methoden'}, 'Ändern')),
+    make('div', {class: 'starGrid'}, ...chosen.map(id => id === 'pruefung'
+      ? make('a', {class: 'starLink', href: examPlaces().length ? '#pruefung' : '#lernen'}, icon('pruefung', 'c1'), make('b', {}, 'Prüfung'))
+      : make('a', {class: 'starLink', href: methodHome(id)}, methodIcon(id), make('b', {}, methodById(id).name)))));
+}
+
 // 3. TAGESPLAN
 function planCard(plan) {
   const tasks = mainTasks(plan);
@@ -123,7 +138,7 @@ function planCard(plan) {
     make('ol', {class: 'tasks'}, ...tasks.map(line)),
     next ? make('a', {class: 'action wide', href: describeTask(next).hash}, (done ? 'Weiter: ' : 'Los geht’s: ') + describeTask(next).name + ' · ' + minutesText(left))
       : make('p', {class: 'success'}, make('span', {class: 'star full'}), 'Alles geschafft für heute. Möge Allah es dir leicht machen!'),
-    !next && (nextLesson() || currentCourse().free) && make('a', {class: 'action secondary wide', href: describeTask({id: 'neu', goal: 1, have: 0}).hash}, 'Noch eine Lektion'),
+    !next && !currentCourse().free && nextLesson() && make('a', {class: 'action secondary wide', href: describeTask({id: 'neu', goal: 1, have: 0}).hash}, 'Noch eine Lektion'),
     bonus && make('ol', {class: 'tasks bonus'}, line(bonus)));
 }
 
@@ -133,7 +148,7 @@ function courseCard() {
   const {done, all} = courseProgress(course);
   const lesson = nextLesson(course);
   return make('a', {class: 'panel course', href: '#lernen'}, icon('lernen', 'c1'),
-    make('span', {}, make('small', {}, 'Dein Kurs'), make('b', {}, course.name), make('small', {}, lesson ? 'Als Nächstes: ' + lesson.sura.name + ', ' + sectionTitle(lesson) : course.free ? 'Such dir eine Sure aus' : 'Kurs geschafft!'), !course.free && thin(done / all)),
+    make('span', {}, make('small', {}, course.free ? 'Ohne Kurs' : 'Dein Kurs'), make('b', {}, course.name), make('small', {}, lesson ? 'Als Nächstes: ' + lesson.sura.name + ', ' + sectionTitle(lesson) : course.free ? 'Such dir eine Sure aus' : 'Kurs geschafft!'), !course.free && thin(done / all)),
     make('em', {}, course.free ? '›' : done + '/' + all));
 }
 

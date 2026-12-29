@@ -440,6 +440,7 @@ export function recordReading({lesson, results, answers, right, time}, today = d
   if (lesson) state.reading[lesson.id] = {times: old.times + 1, right: old.right + (step ? 1 : 0), rightDay: step ? today : old.rightDay, t: Math.max(Date.now(), old.t + 1)};
   addToDay({answers, right, rounds: 1, time}, today);
   report('extra', answers);
+  if (answers) report('frei');
   if (clean && answers >= 3) report('fehlerfrei');
   saveState();
   return {clean, level: lesson && step ? old.right + 1 : 0};

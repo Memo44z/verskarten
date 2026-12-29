@@ -22,7 +22,9 @@ const emptyState = () => ({
   signs: {},   // ba: {s, d, last, due, reps, lapses, t}   Buchstaben und Zeichen im Kurs „Arabisch lesen“, siehe schrift.js
   reading: {}, // b1: {times, right, rightDay, t}   Lektionen dieses Kurses: wie oft geübt, wie oft fehlerfrei und wann zuletzt
   notes: {},   // id: {text, sura, verse, time} oder {gone: true, time}, wenn gelöscht
-  profile: {}, // {goal, course, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“
+  stars: {},   // luecken: {on, t}   Methoden mit Stern. Sie stehen auf der Startseite.
+  profile: {}, // {goal, course, last, juz, minutes, anchor, target, t}   goal = auswendig oder verstehen, juz = [30, 29] beim Kurs „juz“,
+               // last = der Kurs, den du beendet hast, um frei zu lernen
   plan: null,  // der Tagesplan von heute, siehe plan.js
 });
 export const state = emptyState();
@@ -90,11 +92,13 @@ export function cleanState(source) {
     const s = suras[note.sura - 1];
     result.notes[id] = {text: note.text.slice(0, 20000), sura: s ? note.sura : 0, verse: s && s.verses[note.verse - 1] ? note.verse : 0, time: note.time};
   }
+  for (const [id, star] of Object.entries(object(raw.stars))) if (/^[a-z]{1,20}$/.test(id) && star && isTime(star.t)) result.stars[id] = {on: star.on === true, t: star.t};
   const p = object(raw.profile);
   if (isTime(p.t)) {
     result.profile = {t: p.t};
     if (['auswendig', 'verstehen'].includes(p.goal)) result.profile.goal = p.goal;
     if (/^[a-z]{1,20}$/.test(p.course)) result.profile.course = p.course;
+    if (/^[a-z]{1,20}$/.test(p.last)) result.profile.last = p.last;
     if (Array.isArray(p.juz) && p.juz.length <= 30 && new Set(p.juz).size === p.juz.length && p.juz.every(n => isCount(n) && n >= 1 && n <= 30)) result.profile.juz = [...p.juz];
     if ([5, 10, 15, 20, 30].includes(p.minutes)) result.profile.minutes = p.minutes;
     if (/^[a-z]{1,20}$/.test(p.anchor)) result.profile.anchor = p.anchor;
@@ -103,7 +107,7 @@ export function cleanState(source) {
   const plan = object(raw.plan);
   if (isDay(plan.day) && Array.isArray(plan.tasks) && isTime(plan.t)) {
     const tasks = plan.tasks.filter(task => task && /^[a-z]{1,20}$/.test(task.id) && isCount(task.goal) && isCount(task.have));
-    result.plan = {day: plan.day, t: plan.t, tasks: tasks.map(task => ({...task}))};
+    result.plan = {day: plan.day, t: plan.t, since: isTime(plan.since) ? plan.since : 0, tasks: tasks.map(task => ({...task}))};
   }
   return result;
 }
@@ -133,8 +137,10 @@ const mergeCounters = (a, b) => mergeEach(a, b, (x = {}, y = {}) => mergeEach(x,
 function mergePlans(a, b) {
   if (!a || !b) return a || b;
   if (a.day !== b.day) return a.day > b.day ? a : b;
-  // Beide Geräte haben für heute einen Plan. Der ältere gilt, geschafft ist geschafft.
-  const [first, second] = a.t < b.t || (a.t === b.t && JSON.stringify(a.tasks.map(t => t.id)) <= JSON.stringify(b.tasks.map(t => t.id))) ? [a, b] : [b, a];
+  // Beide Geräte haben für heute einen Plan. Hast du zwischendurch den Kurs gewechselt, gilt der Plan danach, sonst der ältere.
+  // Geschafft ist geschafft.
+  const [x, y] = [a.since || 0, b.since || 0];
+  const [first, second] = x !== y ? (x > y ? [a, b] : [b, a]) : a.t < b.t || (a.t === b.t && JSON.stringify(a.tasks.map(t => t.id)) <= JSON.stringify(b.tasks.map(t => t.id))) ? [a, b] : [b, a];
   return {...first, tasks: first.tasks.map(task => {
     const twin = second.tasks.find(t => t.id === task.id);
     return twin ? {...task, have: Math.max(task.have, Math.min(twin.have, task.goal))} : task;
@@ -154,6 +160,7 @@ export function merge(a, b) {
     sense: mergeEach(a.sense, b.sense, (x = 0, y = 0) => Math.max(x, y)),
     signs: mergeEach(a.signs, b.signs, (x, y) => later(x, y, m => m.t)),
     reading: mergeEach(a.reading, b.reading, (x, y) => later(x, y, r => r.t)),
+    stars: mergeEach(a.stars, b.stars, (x, y) => later(x, y, star => star.t)),
     notes: mergeEach(a.notes, b.notes, (x, y) => later(x, y, n => n.time)),
     profile: later(a.profile.t === undefined ? null : a.profile, b.profile.t === undefined ? null : b.profile, p => p.t) || {},
     plan: mergePlans(a.plan, b.plan),
@@ -169,6 +176,14 @@ export function withMark(marks, method, value) {
   return (marks || 0) + Math.max(0, value - old) * 4 ** markOrder.indexOf(method);
 }
 function joinMarks(a, b) { return markOrder.reduce((all, method) => withMark(all, method, markOf(b, method)), a); }
+
+// STERNE: Welche Methoden magst du? In der Reihenfolge, in der du sie angetippt hast.
+export const hasStar = id => Boolean(state.stars[id] && state.stars[id].on);
+export const starred = () => Object.keys(state.stars).filter(hasStar).sort((a, b) => state.stars[a].t - state.stars[b].t);
+export function setStar(id, on) {
+  state.stars[id] = {on, t: Math.max(Date.now(), state.stars[id] ? state.stars[id].t + 1 : 0)};
+  saveState();
+}
 
 // 6. ÄLTERE VERSIONEN: Früher wurde pro Abschnitt gespeichert, jetzt pro Vers.
 //    read = Funktion, die zu einem Schlüssel den alten Eintrag liefert.

@@ -2,7 +2,7 @@
 //
 // Vorbild ist die klassische Hifz-Schule: jeden Tag Altes wiederholen (Sabqi, Manzil), Neues lernen (Sabaq)
 // und es festigen. Warten zu viele Wiederholungen, gibt es an dem Tag nichts Neues.
-import {addToDay, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, lessonSteps, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
+import {addToDay, courseById, currentCourse, dayTotals, dueVerses, examPlaces, hardVerses, isLearned, lessonSteps, nextLesson, sectionTitle, sectionsOf, suras, versesOf, wantsMeaning, wholeCandidates} from './lernen.js';
 import {saveState, seconds, state} from './speicher.js';
 import {count, dayNumber, sum} from './werkzeug.js';
 
@@ -25,6 +25,10 @@ export const reviewSize = 20; // So viele Verse hat eine Wiederholungsrunde höc
 export function makePlan(today = dayNumber()) {
   const room = minutesPerDay() * 60;
   const due = dueVerses(today).length;
+  // since = seit wann dein Lernplan so eingestellt ist. Daran erkennt der Abgleich, welcher Plan nach einem Kurswechsel gilt.
+  const since = state.profile.t || 0;
+  // Frei lernen: Nur die Wiederholungen sind vorgegeben, dazu eine Runde deiner Wahl.
+  if (currentCourse().free) return {day: today, t: seconds(), since, tasks: [due && {id: 'wiederholen', goal: due, have: 0}, {id: 'frei', goal: 1, have: 0}, bonusFor(today)].filter(Boolean)};
   const lesson = nextLesson();
   const tasks = [];
   const place = l => ({sura: l.sura.number, from: l.from, to: l.to});
@@ -33,7 +37,7 @@ export function makePlan(today = dayNumber()) {
 
   // Bremse für Neues: Erst wenn neben den Wiederholungen noch Zeit bleibt, kommt eine neue Lektion.
   const tooMuch = reviewTime(due) > room * 0.7;
-  if ((lesson || currentCourse().free) && !tooMuch) tasks.push({id: 'neu', goal: minutesPerDay() >= 30 ? 3 : minutesPerDay() >= 20 ? 2 : 1, have: 0});
+  if (lesson && !tooMuch) tasks.push({id: 'neu', goal: minutesPerDay() >= 30 ? 3 : minutesPerDay() >= 20 ? 2 : 1, have: 0});
 
   const [whole] = wholeCandidates(today);
   const hard = hardVerses().length;
@@ -50,7 +54,7 @@ export function makePlan(today = dayNumber()) {
   // Kein Kurs mehr offen oder Bremse: Der Plan bleibt trotzdem abwechslungsreich.
   if (tasks.length < 3 && hard && !tasks.some(t => t.id === 'schwer')) tasks.push({id: 'schwer', goal: 1, have: 0});
   tasks.push(bonusFor(today));
-  return {day: today, t: seconds(), tasks};
+  return {day: today, t: seconds(), since, tasks};
 }
 // Der zuletzt gelernte Abschnitt mit mehr als einem Vers
 function recentSection(today) {
@@ -78,7 +82,7 @@ const bonusFor = today => { const {id, goal} = bonuses[today % bonuses.length]; 
 // 4. PLAN VON HEUTE HOLEN. Er wird einmal am Tag erstellt und bleibt dann gleich.
 const isPlace = task => suras[task.sura - 1] && task.from >= 1 && task.to >= task.from && task.to <= suras[task.sura - 1].verses.length;
 const known = {
-  wiederholen: () => true, neu: () => true, schwer: () => true, pruefung: () => true,
+  wiederholen: () => true, neu: () => true, frei: () => true, schwer: () => true, pruefung: () => true,
   zuhoeren: isPlace, sortieren: isPlace, sinn: isPlace, ganze: task => Boolean(suras[task.sura - 1]),
 };
 const isTask = task => task.goal > 0 && (task.bonus ? bonuses.some(b => b.id === task.id) : Boolean(known[task.id]) && known[task.id](task));
@@ -103,6 +107,9 @@ export function setProfile(changes) {
   renewPlan();
   saveState();
 }
+// KURS BEENDEN: Ab jetzt suchst du alles selbst aus. Der Kurs wird gemerkt, damit du ihn später fortsetzen kannst.
+export const endCourse = () => setProfile({course: 'frei', last: currentCourse().id});
+export const endedCourse = () => currentCourse().free && courseById(state.profile.last) || null;
 export const isDone = task => task.have >= task.goal;
 export const mainTasks = plan => plan.tasks.filter(task => !task.bonus);
 export const bonusTask = plan => plan.tasks.find(task => task.bonus);
@@ -137,9 +144,12 @@ export function describeTask(task) {
   const place = part && task.from ? s.name + ', ' + sectionTitle(part) : '';
   const left = Math.max(0, task.goal - task.have);
   if (task.id === 'wiederholen') return {name: 'Wiederholen', info: count(left || task.goal, 'Vers', 'Verse'), hash: '#wiederholen', icon: 'wiederholen', color: 'c3', time: reviewTime(left)};
+  if (task.id === 'frei') {
+    const begun = Object.keys(state.verses).length > 0;
+    return {name: 'Frei üben', info: begun ? 'Eine Runde deiner Wahl' : 'Such dir eine Sure aus', hash: begun ? '#lernen/methoden' : '#lernen', icon: 'lernen', color: 'c1', time: 180};
+  }
   if (task.id === 'neu') {
     const lesson = nextLesson();
-    if (!lesson && currentCourse().free) return {name: 'Neu lernen', info: 'Such dir eine Sure aus', hash: '#lernen', icon: 'neu', color: 'c1', time: 180 * (left || 1)};
     return {
       name: 'Neu lernen', info: isDone(task) || !lesson ? count(task.goal, 'Lektion', 'Lektionen') : lesson.sura.name + ', ' + sectionTitle(lesson) + (task.goal > 1 ? ' (' + (task.have + 1) + ' von ' + task.goal + ')' : ''),
       hash: lesson ? '#lektion/' + lesson.sura.number + '/' + lesson.from + '-' + lesson.to : '#lernen', icon: 'neu', color: 'c1', time: lesson ? lessonTime(lesson) * (left || 1) : 0,

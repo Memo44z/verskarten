@@ -152,8 +152,9 @@ test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', 
   reset();
   P.setProfile({course: 'frei'});
   assert.equal(L.nextLesson(), null, 'noch nichts ausgesucht');
-  assert.deepEqual(P.mainTasks(P.todaysPlan()).map(t => t.id), ['neu']);
-  assert.deepEqual([P.describeTask({id: 'neu', goal: 1, have: 0}).info, P.describeTask({id: 'neu', goal: 1, have: 0}).hash], ['Such dir eine Sure aus', '#lernen']);
+  assert.deepEqual(P.mainTasks(P.todaysPlan()).map(t => t.id), ['frei']);
+  const free = P.describeTask({id: 'frei', goal: 1, have: 0});
+  assert.deepEqual([free.info, free.hash], ['Such dir eine Sure aus', '#lernen']);
   const know = (number, verses, first, t) => { for (const v of verses) state.verses[number + ':' + v] = {s: 5, d: 5, last: today, due: today + 5, free: 1, reps: 1, lapses: 0, marks: 0, t, first}; };
   know(67, [1, 2, 3, 4], today - 3, 900); // vor drei Tagen angefangen, heute nur wiederholt
   know(36, [1, 2, 3, 4, 5, 6, 7], today, 500); // heute neu
@@ -161,6 +162,30 @@ test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', 
   assert.equal(L.nextLesson().sura.number, 36, 'die Sure, in der zuletzt Neues dazukam');
   assert.ok(!L.isLearned(L.nextLesson()));
   assert.equal(L.nextLesson(L.courseById('gebet')).sura.number, 1, 'andere Kurse bleiben, wie sie sind');
+  reset();
+});
+test('Kurs beenden: frei lernen, Stand bleibt, später fortsetzen, auch über zwei Geräte', async () => {
+  const {merge, pack, cleanState, setStar, starred} = await import('../js/speicher.js');
+  const copy = () => cleanState(JSON.parse(JSON.stringify(pack())));
+  reset();
+  P.setProfile({course: 'amma'});
+  learn(suras[113], 1, {due: today});
+  assert.equal(P.endedCourse(), null);
+  P.renewPlan();
+  const other = copy(); // das andere Gerät ist noch im Kurs
+  other.profile.t -= 60; other.plan.since -= 60; other.plan.t -= 60;
+  P.endCourse();
+  assert.deepEqual([L.currentCourse().id, P.endedCourse().id, Object.keys(state.verses).length], ['frei', 'amma', 1]);
+  assert.deepEqual(P.mainTasks(P.todaysPlan()).map(t => t.id), ['wiederholen', 'frei'], 'Wiederholungen bleiben');
+  for (const both of [merge(copy(), other), merge(other, copy())]) assert.deepEqual([both.profile.course, both.profile.last, both.plan.tasks.some(t => t.id === 'frei')], ['frei', 'amma', true], 'der alte Plan kommt nicht zurück');
+  P.setProfile({course: P.endedCourse().id});
+  assert.deepEqual([L.currentCourse().id, P.endedCourse()], ['amma', null]);
+  // Sterne: Reihenfolge wie angetippt, die letzte Änderung gewinnt
+  setStar('paare', true); setStar('bauen', true); const before = copy(); setStar('paare', false); setStar('luecken', true);
+  assert.deepEqual(starred(), ['bauen', 'luecken']);
+  assert.deepEqual(merge(before, copy()).stars, copy().stars);
+  assert.deepEqual(merge(copy(), before).stars, copy().stars);
+  assert.deepEqual(cleanState({stars: {paare: 1, 'X!': {on: true, t: 1}, bauen: {on: 'ja', t: 5}, ganze: {on: true, t: 'x'}}}).stars, {bauen: {on: false, t: 5}});
   reset();
 });
 test('Tagesplan: bei zu vielen Wiederholungen nichts Neues', () => {

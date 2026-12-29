@@ -136,6 +136,7 @@ function finish() {
   if (info.relieved) tell('wiederholen', info.relieved);
   if (!dueVerses().length) tell('wiederholen', Infinity);
   if (kind === 'lektion' && fresh) tell('neu');
+  if (info.answers && kind !== 'wiederholen') tell('frei');
   if (kind === 'schwer') tell('schwer');
   if (kind === 'pruefung') tell('pruefung');
   if (complete) tell('ganze');

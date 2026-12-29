@@ -9,12 +9,12 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Heute:** dein Tagesplan aus Wiederholen, Zuhören und einer neuen Lektion, passend zu deiner Zeit (5 bis 30 Minuten). Dazu deine Tage in Folge mit Schutztagen.
 - **Vers oder Hadith am Tag:** auf der Startseite, arabisch und deutsch, mit Quelle.
 - **Lektionen:** höchstens fünf Verse, vom Kennenlernen über Üben bis zum freien Aufsagen.
-- **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran, frei gewählte Juz oder freies Lernen mit jeder Sure.
+- **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran, frei gewählte Juz oder freies Lernen mit jeder Sure. Einen Kurs kannst du jederzeit beenden und später fortsetzen.
 - **Besondere Verse:** Verse und Suren, über die authentische Hadithe berichten, mit Quelle, einzeln oder als Kurs.
 - **Arabisch lesen:** ein Kurs in 29 Lektionen. Teil 1 führt vom Alif bis zu fünf ganzen Suren, Teil 2 zu allen Zeichen und den wichtigsten Regeln des gedruckten Mushaf. Alle rund 420 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.
 - **Haken, die etwas bedeuten:** Eine Sure oder besondere Stelle bekommt ihn erst, wenn du jeden Vers an zwei verschiedenen Tagen fehlerfrei frei aufgesagt hast.
 - **Zwei Ziele:** auswendig lernen oder lernen und verstehen. Beim zweiten fragen die Lektionen auch die Bedeutung ab.
-- **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung.
+- **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung. Mit einem Stern stehen deine liebsten auf der Startseite.
 - **Aktueller Stand, Statistik, Notizen.**
 - **Anhören:** 14 Aufnahmen mit freiem Versbereich, Wiederholungen, Pause zum Nachsprechen und Tempo. Der Player steht unten und läuft weiter, wenn du die Seite wechselst.
 - **Mitlesen:** Bei allen Aufnahmen ist der laufende Vers hervorgehoben und darin das gerade rezitierte Wort, arabisch und in der Umschrift. Liest der Rezitator eine Stelle noch einmal, geht die Markierung mit zurück.

@@ -12,11 +12,12 @@ import {prefs, setPref} from '../vorlieben.js';
 import {drawing, icon, make} from '../werkzeug.js';
 import {panel} from './bausteine.js';
 import {anchors} from './einrichten.js';
+import {askToEndCourse} from './lernen.js';
 import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.13.3';
+export const version = '5.14.0';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -33,7 +34,7 @@ export function morePage(way, go) {
       select('Zeit am Tag', minutesPerDay(), [5, 10, 15, 20, 30].map(n => [n, n + ' Minuten']), value => setProfile({minutes: Number(value)})),
       select('Wann?', state.profile.anchor || 'offen', anchors, value => setProfile({anchor: value})),
       select('Wie sicher soll es sitzen?', state.profile.target || usualTarget, [[0.9, 'locker (weniger Wiederholungen)'], [0.95, 'sicher (empfohlen)'], [0.97, 'sehr sicher (mehr Wiederholungen)']], value => setProfile({target: Number(value)}))),
-      make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => askForJuz(() => go('#lernen'))}, 'Juz auswählen'), make('a', {href: '#einrichten'}, 'Plan neu einrichten'))),
+      make('p', {class: 'links'}, !currentCourse().free && make('button', {class: 'quiet', onclick: () => askToEndCourse(go)}, 'Kurs beenden'), make('button', {class: 'quiet', onclick: () => askForJuz(() => go('#lernen'))}, 'Juz auswählen'), make('a', {href: '#einrichten'}, 'Plan neu einrichten'))),
     panel('Sprache und Aussehen', make('div', {class: 'fields roomy'},
       select('Sprache / Dil', language, Object.entries(languages), value => { setPref('language', value); location.reload(); }),
       pref('theme', 'Farben', [['auto', 'wie das Gerät'], ['hell', 'Grün'], ['sand', 'Sand'], ['nacht', 'Nacht']]),

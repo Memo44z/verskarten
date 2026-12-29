@@ -1,13 +1,13 @@
 // LERNEN: Der Kurs als Lernpfad, alle Methoden, Listen der Suren und Juz, Abschnitte einer Sure.
 import {methods, stages} from '../aufgaben.js';
-import {closeWindow, openWindow} from '../fenster.js';
+import {closeWindow, openWindow, toast} from '../fenster.js';
 import {groupOf} from '../gedaechtnis.js';
 import {
   allCourses, countGroups, courseProgress, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark,
   leavesOf, nextLesson, nextReview, pageParts, sealOf, sectionTitle, sectionsOf, suras, unitPart, versesOf, wholeSura,
 } from '../lernen.js';
-import {lessonTime, setProfile} from '../plan.js';
-import {state} from '../speicher.js';
+import {endCourse, endedCourse, lessonTime, setProfile} from '../plan.js';
+import {hasStar, setStar, state} from '../speicher.js';
 import {verseStart} from '../texte.js';
 import {prefs, setPref} from '../vorlieben.js';
 import {leafPath, lessonPath, listenPath, methodPath} from '../wege.js';
@@ -32,25 +32,37 @@ function coursePage(course, go) {
   const current = nextLesson(course);
   const intro = courseHead(course, mine, go);
   const units = course.units.map((unit, i) => unitBlock(unit, i, current, course));
-  if (course.free) return {title: 'Lernen', sub: mine ? 'Dein Kurs: ' + course.name : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, freePath(units))]};
+  if (course.free) return {title: 'Lernen', sub: mine ? 'Du lernst frei' : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, freePath(units))]};
   // Stationen, die am Anfang schon hinter dir liegen, werden eingeklappt, damit die aktuelle gleich zu sehen ist.
   const first = course.units.findIndex(unit => !lessonsOf(unit).every(isLearned));
   const ready = first < 0 ? units.length : first;
   const path = ready > 2 ? [make('details', {class: 'finished', open: first < 0}, make('summary', {}, make('span', {class: 'star full'}), count(ready, 'frühere Station', 'frühere Stationen')), ...units.slice(0, ready)), ...units.slice(ready)] : units;
   return {title: 'Lernen', sub: mine ? 'Dein Kurs: ' + course.name : 'Kurs: ' + course.name, nodes: [tabs('kurs'), make('div', {class: 'courseGrid'}, intro, make('div', {class: 'path'}, ...path))]};
 }
+// Kurs beenden, aber erst nach einer Rückfrage
+export function askToEndCourse(go) {
+  openWindow('Kurs beenden?',
+    make('p', {}, 'Danach lernst du frei: Du suchst dir Suren und Methoden selbst aus, und der Tagesplan schreibt dir nichts Neues mehr vor.'),
+    make('p', {class: 'note'}, 'Dein Fortschritt bleibt, und die Wiederholungen kommen weiter, damit du nichts vergisst. Den Kurs kannst du jederzeit fortsetzen.'),
+    make('div', {class: 'stack'},
+      make('button', {class: 'action', onclick: () => { endCourse(); closeWindow(); go('#'); toast('Du lernst jetzt frei.'); }}, 'Kurs beenden'),
+      make('button', {class: 'action secondary', onclick: closeWindow}, 'Im Kurs bleiben')));
+}
 function courseHead(course, mine, go) {
   const {done, all} = courseProgress(course);
   const current = nextLesson(course);
   const choose = () => { setProfile({course: course.id}); go('#lernen'); };
+  const ended = mine && endedCourse(); // Du lernst frei und hattest vorher einen Kurs.
   return make('section', {class: 'panel courseHead'},
     make('h2', {}, course.name), make('p', {}, course.info),
     course.free ? done > 0 && make('p', {class: 'note'}, count(done, 'Lektion', 'Lektionen') + ' gelernt')
       : make('div', {class: 'courseBar'}, thin(done / all), make('b', {}, done + ' von ' + count(all, 'Lektion', 'Lektionen'))),
     mine ? current && make('a', {class: 'action wide', href: lessonPath(current)}, (done ? 'Weiter: ' : 'Starten: ') + current.sura.name + ', ' + sectionTitle(current))
       : make('button', {class: 'action wide', onclick: choose}, 'Diesen Kurs lernen'),
+    ended && make('button', {class: 'action secondary wide', onclick: () => { setProfile({course: ended.id}); go('#lernen'); }}, 'Kurs fortsetzen: ' + ended.name),
     make('p', {class: 'note'}, sealRule),
     course.id === 'besondere' && make('p', {class: 'links'}, make('a', {href: '#besondere'}, 'Was die Hadithe berichten')),
+    mine && !course.free && make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: () => askToEndCourse(go)}, 'Kurs beenden und frei lernen')),
     make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...allCourses().filter(c => c !== course).map(c => {
       const p = courseProgress(c);
       return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});
@@ -133,14 +145,27 @@ function gapSwitch(way, rest = '') {
 }
 
 // 2. METHODEN: jede einzeln, von leicht nach schwer
+// Lückentext öffnet gleich den Modus, den du zuletzt benutzt hast.
+export const methodHome = id => '#lernen/' + id + (id === 'luecken' && prefs.gaps === 'buch' ? '/buch' : '');
+// Eine Zeile mit Stern daneben. Alles mit Stern steht auf der Startseite.
+function withStar(id, name, line) {
+  const button = make('button', {class: 'starButton', 'aria-label': name + ' auf der Startseite zeigen', onclick: () => {
+    setStar(id, !hasStar(id));
+    show();
+    toast(hasStar(id) ? name + ' steht jetzt auf der Startseite.' : name + ' steht nicht mehr auf der Startseite.');
+  }}, drawing('favorit'));
+  const show = () => button.setAttribute('aria-pressed', String(hasStar(id)));
+  show();
+  return make('div', {class: 'starRow'}, line, button);
+}
 function methodsPage() {
   const learnedWith = id => suras.reduce((sum, s) => sum + sectionsOf(s).filter(section => methodMark(section, id)).length, 0);
   return {
-    title: 'Lernen', sub: 'Alle Methoden einzeln', nodes: [tabs('methoden'), make('div', {class: 'stages'}, ...stages.map((stage, i) =>
+    title: 'Lernen', sub: 'Alle Methoden einzeln', nodes: [tabs('methoden'), make('p', {class: 'note starHint'}, drawing('favorit'), 'Tippe auf einen Stern, dann steht die Methode auf deiner Startseite.'), make('div', {class: 'stages'}, ...stages.map((stage, i) =>
       make('section', {}, make('h2', {}, stage.name), make('p', {class: 'note'}, stage.info), make('div', {class: 'list'}, ...methods.filter(m => m.stage === i).map(m => {
         const n = Object.keys(state.verses).length ? learnedWith(m.id) : 0;
-        return row({href: '#lernen/' + m.id + (m.id === 'luecken' && prefs.gaps === 'buch' ? '/buch' : ''), mark: methodIcon(m.id), name: m.name, info: m.info, end: n ? n + ' geübt' : '›'});
-      }), i === 2 && examRow()))))],
+        return withStar(m.id, m.name, row({href: methodHome(m.id), mark: methodIcon(m.id), name: m.name, info: m.info, end: n ? n + ' geübt' : '›'}));
+      }), i === 2 && withStar('pruefung', 'Prüfung', examRow())))))],
   };
 }
 
