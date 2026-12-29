@@ -96,13 +96,20 @@ export async function read(link) {
   if (link.last) { pass = null; await passFor(link); }
   return null;
 }
+// Nur nachsehen, ob sich etwas geändert hat: Das Feld „neu“ gibt es nicht, darum kommt bloß die Uhrzeit und nicht der ganze Stand.
+export async function peek(link) {
+  const response = await askDatabase(link, entryOf(link) + '?mask.fieldPaths=neu');
+  return response.ok ? (await response.json()).updateTime : null;
+}
 export async function write(link, text, {version, leaving}) {
   if (new Blob([text]).size > 990000) throw new SyncError('fehler', 'Dein Stand ist zu groß für das Konto. Kürze lange Notizen.');
-  await askDatabase(link, ':commit', {
+  const response = await askDatabase(link, ':commit', {
     method: 'POST', keepalive: leaving && text.length < 50000,
     body: {writes: [{
       update: {name: documents + entryOf(link), fields: {stand: {stringValue: text}}},
       currentDocument: version ? {updateTime: version} : {exists: false}, // nur, wenn dort noch das liegt, was wir eben geholt haben
     }]},
   });
+  const {writeResults, commitTime} = await response.json();
+  return writeResults && writeResults[0].updateTime || commitTime; // die neue Uhrzeit
 }

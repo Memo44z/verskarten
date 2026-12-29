@@ -32,7 +32,7 @@ Für mehrere Geräte gibt es drei Wege, alle unter „Einstellungen“:
 1. kopieren und einfügen,
 2. als Datei speichern und laden,
 3. automatisch über einen geheimen Gist in deinem eigenen GitHub-Konto,
-4. automatisch über ein Konto mit E-Mail und Passwort, sobald in `daten/konto.js` ein Firebase-Projekt eingetragen ist, siehe [Konto einrichten](#konto-einrichten).
+4. automatisch über ein Konto mit E-Mail und Passwort, sobald in `daten/konto.js` ein Firebase-Projekt eingetragen ist, siehe [Konto einrichten](#konto-einrichten). Offene Geräte sehen alle 8 Sekunden nach, ob es Neues gibt.
 
 Zwei Stände werden immer zusammengeführt, nicht überschrieben.
 

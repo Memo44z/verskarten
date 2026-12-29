@@ -6,7 +6,10 @@ import {unfinishedRun} from '../runde.js';
 import {methodById, methods} from '../aufgaben.js';
 import {reciters} from '../anhoeren.js';
 import {saveState, starred, state} from '../speicher.js';
-import {language} from '../sprache.js';
+import {language, locale} from '../sprache.js';
+import {isLinked, lastSync, sync, syncNow, watchSync} from '../abgleich.js';
+import {openWindow, toast} from '../fenster.js';
+import {hasAccounts} from '../konto.js';
 import {hideHint, isHidden, prefs} from '../vorlieben.js';
 import {listenPath} from '../wege.js';
 import {canInstall, install, isAppleMobile, isInstalled} from '../geraet.js';
@@ -14,6 +17,7 @@ import {count, dayName, dayNumber, drawing, hijriDate, icon, make, minutesText, 
 import {dueSigns, lessons, readingDone} from '../schrift.js';
 import {noteList} from './notizen.js';
 import {methodIcon, row, thin} from './bausteine.js';
+import {accountForm} from './konto.js';
 import {methodHome} from './lernen.js';
 
 export function todayPage(way, go) {
@@ -26,7 +30,7 @@ export function todayPage(way, go) {
     nodes: [
       hero(today),
       make('div', {class: 'home'},
-        make('div', {class: 'homeMain'}, setupHint(go), resumeCard(), starCard(), planCard(plan), deviceHint(go), courseCard()),
+        make('div', {class: 'homeMain'}, setupHint(go) || accountHint(go) || deviceHint(go), resumeCard(), starCard(), planCard(plan), courseCard()),
         areas(today, plan)),
     ],
   };
@@ -43,7 +47,8 @@ function hero(today) {
     return make('li', {class: day === today ? 'today' : ''}, make('span', {class: 'star ' + kind, role: 'img', 'aria-label': label}), make('small', {'aria-hidden': 'true'}, shortDay(day)));
   });
   const hijri = prefs.hijri !== 'aus' && hijriDate(today, Number(prefs.hijri));
-  return make('header', {class: 'hero'},
+  return make('header', {class: 'hero' + (isLinked() ? ' linked' : '')},
+    isLinked() && cloud(),
     make('a', {class: 'gear', href: '#mehr', 'aria-label': 'Einstellungen und Hilfe'}, drawing('mehr')),
     make('p', {class: 'date'}, make('span', {}, dayName(today, {weekday: 'long', day: 'numeric', month: 'long'})), ' ', hijri && make('span', {class: 'hijri'}, hijri)),
     make('h1', {}, 'As-salāmu ʿalaikum'),
@@ -52,6 +57,21 @@ function hero(today) {
         make('span', {}, shields ? count(shields, 'Schutztag', 'Schutztage') + ' in Reserve' : 'Eine Runde am Tag genügt'))),
     prefs.quote === 'an' && quoteBox(today),
     make('ul', {class: 'week', 'aria-label': 'Diese Woche'}, ...week));
+}
+// Die Wolke oben: Ist alles in deinem Konto? Ein Tipp gleicht sofort ab.
+function cloud() {
+  const button = make('button', {class: 'gear cloud', onclick: async () => {
+    await syncNow();
+    toast(sync.status === 'bereit' ? 'Alles abgeglichen.' : sync.message || 'Der Abgleich hat nicht geklappt.');
+  }}, drawing('wolke'), make('i', {}));
+  const show = () => {
+    button.dataset.status = sync.status;
+    button.setAttribute('aria-label', 'Jetzt abgleichen');
+    button.title = lastSync() ? new Date(lastSync()).toLocaleString(locale) : '';
+  };
+  watchSync(show);
+  show();
+  return button;
 }
 // Jeden Tag um 0:00 Uhr kommt der nächste. Mit dem Pfeil oder durch Wischen blätterst du selbst.
 function quoteBox(today) {
@@ -91,6 +111,9 @@ function hint(id, shape, heading, text, label, action) {
 }
 const setupHint = go => state.profile.t === undefined && hint('einrichten', 'lernen', 'Dein Plan in einer Minute',
   'Wähle deinen Kurs und deine Lernzeit. Suren, die du schon kannst, überspringst du.', 'Einrichten', () => go('#einrichten'));
+const accountHint = go => hasAccounts && !isLinked() && state.profile.t !== undefined && hint('konto', 'wolke', 'Überall derselbe Stand',
+  'Melde dich auf Handy und PC mit demselben Konto an. Dann gleicht sich dein Stand von selbst ab, in der App und im Browser.', 'Anmelden',
+  () => openWindow('Dein Konto', accountForm(() => go('#'))));
 function deviceHint(go) {
   if (!Object.keys(state.verses).length) return null; // Es gibt noch nichts zu sichern.
   if (isAppleMobile() && !isInstalled()) return hint('ablegen', 'geraet', 'Sichere deinen Stand', 'Safari löscht Daten von Seiten, die du länger nicht besuchst. Als App auf dem Home-Bildschirm bleibt dein Stand erhalten.', 'So geht es', () => go('#mehr'));

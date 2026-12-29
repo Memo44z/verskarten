@@ -89,6 +89,11 @@ function linkedView() {
     make('div', {class: 'grid2'},
       make('button', {class: 'action secondary', onclick: () => syncNow()}, 'Jetzt abgleichen'),
       make('button', {class: 'action secondary', onclick: mail ? askToLeave : () => { disconnect(); toast('Verbindung getrennt. Dein Stand bleibt auf diesem Gerät.'); }}, mail ? 'Abmelden' : 'Trennen')),
+    mail && make('details', {}, make('summary', {}, 'Weiteres Gerät verbinden'), make('ol', {},
+      make('li', {}, 'Öffne dort diese Adresse: ', make('b', {class: 'mail', translate: false}, location.host + location.pathname.replace(/\/$/, ''))),
+      make('li', {}, 'Melde dich mit derselben E-Mail an.'),
+      make('li', {}, 'Fertig. Was du auf einem Gerät lernst, ist nach wenigen Sekunden auch auf dem anderen.')),
+      make('p', {class: 'note'}, 'Auf dem iPhone haben die App auf dem Home-Bildschirm und Safari getrennte Speicher. Melde dich deshalb in beiden einmal an.')),
     mail && make('p', {class: 'links'}, make('button', {class: 'quiet', onclick: askToRemove}, 'Konto löschen')),
   ].filter(Boolean);
 }

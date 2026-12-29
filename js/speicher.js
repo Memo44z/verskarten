@@ -245,9 +245,11 @@ function replaceState(next) {
   Object.assign(state, emptyState(), copy);
 }
 
+let known = null; // So lag der Stand zuletzt im Speicher. Steht dort etwas anderes, war ein zweites Fenster da.
 export function loadState() {
   let raw = null;
   try { raw = localStorage.getItem(stateKey); } catch {}
+  known = raw;
   if (raw) {
     try { return replaceState(cleanState(JSON.parse(raw))); } catch {}
     return replaceState(cleanState(readStore(copyKey)));
@@ -255,6 +257,7 @@ export function loadState() {
   replaceState(fromOldVersion(readStore));
 }
 export function saveState({quiet = false} = {}) {
+  joinOtherWindow();
   const text = JSON.stringify(pack());
   try {
     const old = localStorage.getItem(stateKey);
@@ -267,8 +270,28 @@ export function saveState({quiet = false} = {}) {
     try { localStorage.removeItem(copyKey); } catch {}
     broken = !writeStore(stateKey, text);
   }
+  if (!broken) known = text;
   if (!quiet) for (const listener of listeners) listener();
   return !broken;
+}
+// ZWEI FENSTER: App und Browser am selben PC teilen sich einen Speicher. Hat das andere Fenster inzwischen etwas gelernt,
+// kommt es dazu, statt überschrieben zu werden.
+function joinOtherWindow() {
+  try {
+    const stored = localStorage.getItem(stateKey);
+    if (!stored || stored === known) return;
+    known = stored;
+    replaceState(merge(state, cleanState(JSON.parse(stored))));
+  } catch {} // unlesbar: wird gleich ersetzt
+}
+// Der Browser meldet jedem Fenster, was die anderen speichern. changed läuft, wenn dadurch etwas Neues da ist.
+export function watchOtherWindows(changed) {
+  window.addEventListener('storage', event => {
+    if (event.key !== stateKey) return;
+    if (event.newValue === null) { replaceState(emptyState()); known = null; } // dort abgemeldet und alles entfernt
+    else joinOtherWindow();
+    changed();
+  });
 }
 // Einen anderen Stand dazunehmen. Antwort: Hat sich hier etwas geändert?
 // always = auch dann, wenn du inzwischen alles gelöscht hast. So lässt sich eine Sicherung zurückholen.

@@ -1,5 +1,5 @@
 // APP: Startet alles und zeigt zur Adresse die passende Seite.
-import {setupSync} from './abgleich.js';
+import {loadLink, setupSync} from './abgleich.js';
 import {forgetWatchers, playing, setupPlayer, stop} from './anhoeren.js';
 import {handleKey, stageOpen} from './buehne.js';
 import {closeWindow, toast} from './fenster.js';
@@ -17,7 +17,7 @@ import {specialPage} from './seiten/besondere.js';
 import {readingOverview} from './seiten/schrift.js';
 import {readingPage} from './schrift.js';
 import {setupPage} from './seiten/einrichten.js';
-import {loadState, state} from './speicher.js';
+import {loadState, state, watchOtherWindows} from './speicher.js';
 import {language, t} from './sprache.js';
 import {loadPrefs} from './vorlieben.js';
 import {isExercise, pageAbove, readAddress, translateOld} from './wege.js';
@@ -107,6 +107,7 @@ function refresh() {
 // 2. START
 loadPrefs();
 loadState();
+loadLink();
 setupPlayer();
 setupBar();
 setNavigation(go);
@@ -139,7 +140,8 @@ function waitForMidnight() {
 document.addEventListener('visibilitychange', checkDay);
 waitForMidnight();
 route();
-setupSync(refresh, message => toast(message, 'Anmelden', () => go('#mehr')));
+watchOtherWindows(refresh);
+setupSync(() => { refresh(); if (!stageOpen()) toast('Neues von deinem anderen Gerät ist da.'); }, message => toast(message, 'Anmelden', () => go('#mehr')));
 
 // 3. OFFLINE UND NEUE VERSIONEN: Der Helfer in sw.js speichert die App auf dem Gerät.
 //    Eine neue Version lädt er im Hintergrund und setzt sie ein. Danach lädt sich diese Seite neu, sobald es niemanden stört.

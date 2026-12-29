@@ -10,7 +10,7 @@ import {readStore, writeStore} from './werkzeug.js';
 
 const places = {github, konto};
 const linkKey = 'verskarten.abgleich';
-let link = {}; // {place, last, …}   place = github oder konto, last = Uhrzeit des letzten Abgleichs, dazu der Zugang
+let link = {}; // {place, last, version, …}   place = github oder konto, last = Uhrzeit des letzten Abgleichs, version = welcher Stand dort lag, dazu der Zugang
 export const sync = {status: 'aus', message: ''}; // status: aus, bereit, läuft, wartet, fehler
 let watcher = () => {};
 let arrived = () => {}; // Es kam etwas Neues vom anderen Gerät.
@@ -73,6 +73,7 @@ export function syncNow(options = {}) {
   return running;
 }
 async function exchange({leaving = false}) {
+  tried = Date.now();
   const mine = link; // Meldest du dich währenddessen ab, gehört das Ergebnis nicht mehr hierher.
   const place = places[mine.place];
   show('läuft');
@@ -82,10 +83,12 @@ async function exchange({leaving = false}) {
     const remote = there && parse(there.text);
     if (remote && takeIn(remote, {quiet: true})) arrived();
     const all = pack();
-    if (!remote || canonical(all) !== canonical(pack(remote))) await place.write(mine, JSON.stringify(all), {version: there && there.version, leaving});
+    let version = there && there.version;
+    if (!remote || canonical(all) !== canonical(pack(remote))) version = await place.write(mine, JSON.stringify(all), {version: there && there.version, leaving});
     if (link !== mine) return;
     tooLate = 0;
     mine.last = Date.now();
+    mine.version = version;
     writeStore(linkKey, mine);
     show('bereit');
   } catch (error) {
@@ -101,24 +104,58 @@ async function exchange({leaving = false}) {
   }
 }
 
-// 3. VON SELBST: beim Öffnen, kurz nach jeder Änderung, beim Zurückkommen und sobald wieder Internet da ist
+// 3. VON SELBST: beim Öffnen, kurz nach jeder Änderung, beim Zurückkommen, sobald wieder Internet da ist,
+//    und solange die App zu sehen ist alle paar Sekunden: Lernst du am Handy, zieht der offene PC von selbst nach.
+const lookEvery = 8000;
+const slowly = 60000; // bei GitHub und nach einem Fehler
+async function look() {
+  if (!isLinked() || running || document.hidden || navigator.onLine === false) return;
+  const mine = link;
+  const {peek} = places[mine.place];
+  if (!peek || sync.status !== 'bereit') {
+    if (Date.now() - tried >= slowly) syncNow();
+    return;
+  }
+  try {
+    const version = await peek(mine);
+    if (link !== mine || running) return;
+    if (version !== mine.version) syncNow();
+    else mine.last = Date.now();
+  } catch { if (link === mine) syncNow(); } // Der Abgleich sagt, was los ist.
+}
+let tried = 0;
+const comeBack = () => { if (!document.hidden && isLinked() && Date.now() - tried > 2000) syncNow(); };
 let timer;
-export function setupSync(whenArrived, whenLost) {
-  arrived = whenArrived;
-  lost = whenLost;
+// Zuerst laufen lassen, damit schon die erste Seite weiß, ob du angemeldet bist.
+export function loadLink() {
   const saved = readStore(linkKey);
   if (saved.token && saved.gist && !saved.place) saved.place = 'github'; // so gespeichert bis Version 5.2
   if (places[saved.place]) { link = saved; sync.status = 'bereit'; }
+}
+export function setupSync(whenArrived, whenLost) {
+  arrived = whenArrived;
+  lost = whenLost;
   whenSaved(() => {
     if (!isLinked()) return;
     clearTimeout(timer);
-    timer = setTimeout(syncNow, 4000);
+    timer = setTimeout(syncNow, 1500);
   });
   window.addEventListener('online', () => syncNow());
   document.addEventListener('visibilitychange', () => {
     if (!isLinked()) return;
     if (document.hidden) { clearTimeout(timer); syncNow({leaving: true}); }
-    else if (Date.now() - lastSync() > 30000) syncNow();
+    else comeBack();
+  });
+  window.addEventListener('focus', comeBack);
+  setInterval(look, lookEvery);
+  // Im anderen Fenster an- oder abgemeldet: Das gilt auch hier.
+  window.addEventListener('storage', event => {
+    if (event.key !== linkKey) return;
+    const other = readStore(linkKey);
+    if (!places[other.place]) { link = {}; konto.forgetPass(); return show('aus'); }
+    if (link.place === other.place && link.person === other.person && link.gist === other.gist) return Object.assign(link, other);
+    link = other;
+    show('bereit');
   });
   if (isLinked()) setTimeout(syncNow, 800);
 }
