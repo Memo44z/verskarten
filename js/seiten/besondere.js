@@ -77,7 +77,7 @@ function reportBox(report) {
   const href = typeof link === 'number' ? 'https://hadeethenc.com/' + language + '/browse/hadith/' + link : 'https://sunnah.com/' + link;
   return make('figure', {class: 'panel report'}, make('h3', {}, report.when),
     make('blockquote', {lang: language, translate: false}, !quoted ? text : language === 'tr' ? '“' + text + '”' : '„' + text + '“'),
-    make('figcaption', {}, make('a', {href}, report.source), ' (' + report.grade + ')', !quoted && ' · in eigenen Worten'),
+    make('figcaption', {}, make('a', {href}, report.source), ' (' + report.grade + ')', !quoted && ' · ', !quoted && make('span', {}, 'in eigenen Worten')),
     make('details', {}, make('summary', {}, 'Arabischer Wortlaut'), make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, report.ar)));
 }
 function lessonRow(lesson) {

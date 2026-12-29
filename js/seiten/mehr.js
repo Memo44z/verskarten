@@ -16,7 +16,7 @@ import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.11.0';
+export const version = '5.12.0';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -76,7 +76,7 @@ export function morePage(way, go) {
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, für sechs Aufnahmen die Zeiten in Version 3.8 (CC BY 4.0), gekürzt und berichtigt. Für die anderen acht mit demselben Programm selbst berechnet.'),
       make('li', {}, make('b', {}, 'Hadithe auf der Startseite: '), 'Wortlaut und Übersetzung von ', make('a', {href: 'https://hadeethenc.com/de/home'}, 'HadeethEnc.com'), ', unverändert, teils als Auszug.'),
       make('li', {}, make('b', {}, 'Hadithe bei „Besondere Verse“: '), 'Zitate von HadeethEnc.com. Wo „in eigenen Worten“ steht, ist der Inhalt zusammengefasst. Jede Quelle ist verlinkt.'),
-      make('li', {}, make('b', {}, 'Buchseiten: '), 'Seiteneinteilung und arabische Surennamen aus den ', make('a', {href: 'https://tanzil.net/docs/quran_metadata'}, 'Tanzil-Metadaten'), ' 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Rahmen und Gestaltung sind eigene Arbeit.'),
+      make('li', {}, make('b', {}, 'Buchseiten: '), 'Seiteneinteilung und arabische Surennamen aus den ', make('a', {href: 'https://tanzil.net/docs/quran_metadata'}, 'Tanzil-Metadaten'), ' 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Vier Surennamen sind in der Schreibweise berichtigt. Rahmen und Gestaltung sind eigene Arbeit.'),
       make('li', {}, make('b', {}, 'Schriften: '), 'Gentium Book Plus und Amiri Quran (SIL Open Font License).'))),
     fold('Alles löschen', make('p', {}, 'Löscht deinen Lernstand und alle Notizen auf diesem Gerät, und beim nächsten Abgleich auch auf den verbundenen. Speichere vorher eine Sicherung.'),
       make('button', {class: 'action danger', onclick: () => {

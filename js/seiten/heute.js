@@ -62,7 +62,7 @@ function quoteBox(today) {
     const s = suras[q.sura - 1];
     text.replaceChildren(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, q.ar), make('p', {lang: language, translate: false}, q.hadith ? (language === 'tr' ? '“' + q.tr + '”' : '„' + q.de + '“') : q[language]));
     source.replaceChildren(...(q.hadith
-      ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/de/browse/hadith/' + q.hadith}, q.source), ' (' + q.grade + ')' + (q.excerpt ? ', Auszug' : '')]
+      ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/' + language + '/browse/hadith/' + q.hadith}, q.source), ' (' + q.grade + ')' + (q.excerpt ? ', Auszug' : '')]
       : ['Quran, ', make('a', {href: listenPath({sura: s, from: q.verse, to: q.verse})}, s.name + ' ' + q.sura + ':' + q.verse)]));
   };
   show();

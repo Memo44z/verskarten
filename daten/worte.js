@@ -2,7 +2,8 @@
 //
 // Verse: wörtlich aus texte/ (Tanzil und QuranEnc.com, siehe texte/QUELLE.txt). Ein Test prüft, dass beides gleich ist.
 // Hadithe: Wortlaut und Übersetzungen (de, tr) von HadeethEnc.com, geholt am 28.12.2026, hadith = Nummer dort.
-//   Die Nummern der Sammlungen und der arabische Wortlaut sind mit einer zweiten Quelle verglichen.
+//   source = die Stelle, an der genau dieser arabische Wortlaut steht. Wort für Wort mit den Sammlungen verglichen am 29.12.2026.
+//   Viele Hadithe stehen mit leicht anderen Worten noch an weiteren Stellen, zum Beispiel 5907 auch in al-Bukhārī 5033.
 //   excerpt = nur ein Teil des Hadith. grade = Stufe der Überlieferung laut HadeethEnc.com: ṣaḥīḥ (authentisch), ḥasan (gut).
 // WICHTIG: Den Wortlaut nicht verändern. Neue Einträge nur aus einer geprüften Quelle übernehmen.
 export const quotes = [
@@ -18,7 +19,7 @@ export const quotes = [
     ar: 'وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ',
     de: 'Diejenigen aber, die sich um Unsertwillen abmühen, werden Wir ganz gewiß Unsere Wege leiten. Und Allah ist wahrlich mit den Gutes Tuenden.',
     tr: 'Ama bizim uğrumuzda cihad edenleri elbette kendi yollarımıza eriştireceğiz. Hiç şüphe yok ki Allah iyi davrananlarla beraberdir.'},
-  {hadith: 5907, source: 'al-Bukhārī 5033', grade: 'ṣaḥīḥ',
+  {hadith: 5907, source: 'Muslim 791', grade: 'ṣaḥīḥ',
     ar: 'تَعَاهَدُوا هَذَا الْقُرْآنَ، فَوَالَّذِي نَفْسُ مُحَمَّدٍ بِيَدِهِ لَهُوَ أَشَدُّ تَفَلُّتًا مِنَ الْإِبِلِ فِي عُقُلِهَا',
     de: 'Macht euch diesen Quran zur Angewohnheit, denn bei Dem, in Dessen Hand die Seele Muhammeds liegt, er (der Quran) entflieht einem schneller als Kamele in ihren Fußfesseln.',
     tr: 'Şu Kur’an’ı hafızanızda korumaya özen gösteriniz. Muhammed\'in canını elinde tutan Allah’a yemin ederim ki, Kur’an’ın hafızadan çıkıp kaçması, bağlı devenin ipinden boşanıp kaçmasından daha hızlıdır.'},
@@ -74,7 +75,7 @@ export const quotes = [
     ar: 'فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۗ وَلَا تَعْجَلْ بِٱلْقُرْءَانِ مِن قَبْلِ أَن يُقْضَىٰٓ إِلَيْكَ وَحْيُهُۥ ۖ وَقُل رَّبِّ زِدْنِى عِلْمًا',
     de: 'Erhaben ist Allah, der König, der Wahre! Und übereile dich nicht mit dem Qur’an, bevor dir seine Offenbarung vollständig eingegeben worden ist. Und sag: Mein Herr, lasse mich an Wissen zunehmen.',
     tr: 'Gerçek hükümdar olan Allah, yücedir. Sana O\'nun vahyi tamamlanmazdan önce Kur\'an\'ı (okumakta) acele etme ve «Rabbim, benim ilmimi artır» de.'},
-  {hadith: 6258, source: 'al-Bukhārī 5020', grade: 'ṣaḥīḥ', excerpt: true,
+  {hadith: 6258, source: 'al-Bukhārī 5427', grade: 'ṣaḥīḥ', excerpt: true,
     ar: 'مَثَلُ الْمُؤْمِنِ الَّذِي يَقْرَأُ الْقُرْآنَ كَمَثَلِ الْأُتْرُجَّةِ، رِيحُهَا طَيِّبٌ وَطَعْمُهَا طَيِّبٌ',
     de: 'Das Gleichnis des Gläubigen, der den Quran liest, ist das einer Zitrusfrucht; sie riecht und schmeckt gut.',
     tr: 'Kur\'an okuyan Mümin turunçgiller gibidir; kokusu hoş, tadı güzeldir.'},

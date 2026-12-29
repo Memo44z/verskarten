@@ -54,7 +54,7 @@ function courseHead(course, mine, go) {
     make('details', {}, make('summary', {}, 'Anderer Kurs'), make('div', {class: 'list'}, ...allCourses().filter(c => c !== course).map(c => {
       const p = courseProgress(c);
       return row({href: '#lernen/kurs/' + c.id, mark: icon('lernen', 'c1'), name: c.name, info: c.info, end: p.done ? p.done + '/' + p.all : '›'});
-    }), row({onclick: () => askForJuz(() => go('#lernen')), mark: icon('lernen', 'c2'), name: 'Juz auswählen', info: 'Lerne einen oder mehrere der 30 Teile des Qurans.'}))));
+    }), row({onclick: () => askForJuz(() => go('#lernen')), mark: icon('lernen', 'c2'), name: 'Juz auswählen', info: 'Lerne einen oder mehrere der 30 Teile des Quran.'}))));
 }
 // Freies Lernen: alle 114 Suren zum Aussuchen. Angefangene stehen oben, dazu gibt es eine Suche.
 function freePath(units) {

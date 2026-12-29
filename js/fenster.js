@@ -13,7 +13,7 @@ export function closeWindow() { if (element('window').open) element('window').cl
 let timer;
 export function toast(text, label = '', action = null) {
   const box = element('toast');
-  box.replaceChildren(make('span', {}, text), action && make('button', {onclick: () => { box.hidden = true; action(); }}, label));
+  box.replaceChildren(make('span', {}, text), ...(action ? [make('button', {onclick: () => { box.hidden = true; action(); }}, label)] : []));
   box.hidden = false;
   clearTimeout(timer);
   if (!action) timer = setTimeout(() => { box.hidden = true; }, 3500);

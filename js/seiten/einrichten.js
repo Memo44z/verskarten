@@ -34,7 +34,7 @@ export function setupPage(way, go) {
       option(answers.goal === id, () => { answers.goal = id; draw(); }, name, info, icon(shape, 'c1'))))],
     () => ['Womit möchtest du anfangen?', 'Du kannst den Kurs jederzeit wechseln.', make('div', {class: 'list'}, ...courses.map(c =>
       option(answers.course === c.id, () => { answers.course = c.id; draw(); }, c.name, c.free ? c.info : c.info + ' ' + count(courseProgress(c).all, 'Lektion', 'Lektionen') + '.', icon('lernen', c.free ? 'c3' : 'c1'))),
-      option(answers.course === 'juz', () => { answers.course = 'juz'; draw(); box.querySelector('.juzChoice').scrollIntoView({block: 'center'}); }, 'Bestimmte Juz', 'Such dir einen oder mehrere der 30 Teile des Qurans aus.', icon('lernen', 'c2')),
+      option(answers.course === 'juz', () => { answers.course = 'juz'; draw(); box.querySelector('.juzChoice').scrollIntoView({block: 'center'}); }, 'Bestimmte Juz', 'Such dir einen oder mehrere der 30 Teile des Quran aus.', icon('lernen', 'c2')),
       answers.course === 'juz' && juzPicker(answers.juz, () => { box.querySelector('.setupButtons .action:last-child').disabled = !answers.juz.length; }))],
     () => ['Wie viel Zeit hast du am Tag?', 'Lieber wenig und jeden Tag als viel und selten.', make('div', {class: 'list'}, ...[[5, 'Kurz und knapp'], [10, 'Guter Rhythmus für den Anfang'], [15, 'Zügig'], [20, 'Ehrgeizig, bis zu zwei Lektionen am Tag'], [30, 'Intensiv, bis zu drei Lektionen am Tag']].map(([n, info]) =>
       option(answers.minutes === n, () => { answers.minutes = n; draw(); }, n + ' Minuten', info, icon('uhr', 'c2'))))],
