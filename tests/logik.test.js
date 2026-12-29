@@ -164,6 +164,24 @@ test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', 
   assert.equal(L.nextLesson(L.courseById('gebet')).sura.number, 1, 'andere Kurse bleiben, wie sie sind');
   reset();
 });
+test('Versnummer: höchstens zehn Fragen, Unbekanntes zuerst, zählt getrennt vom Lernstand', async () => {
+  const {merge, pack, cleanState} = await import('../js/speicher.js');
+  reset();
+  assert.deepEqual(L.numberSteps(L.wholeSura(suras[113])).map(x => x.verse).sort(), [1, 2, 3, 4, 5, 6]);
+  for (let verse = 1; verse <= 30; verse++) state.place['78:' + verse] = 2;
+  const steps = L.numberSteps(L.wholeSura(suras[77])).map(x => x.verse);
+  assert.deepEqual(steps.sort((a, b) => a - b), [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
+  learn(suras[113], 1, {due: today});
+  const before = JSON.stringify(state.verses);
+  const info = L.recordRun({results: {'114:1': [{ok: false, grade: 1, number: true}, {ok: true, grade: 3, number: true}], '114:2': [{ok: true, grade: 3, number: true}]}, method: 'reihenfolge'}, today);
+  assert.equal(JSON.stringify(state.verses), before);
+  assert.deepEqual([info.answers, info.right, info.verses.length, state.place['114:1'], state.place['114:2']], [3, 2, 0, 1, 2]);
+  const saved = cleanState(JSON.parse(JSON.stringify(pack())));
+  assert.deepEqual(saved.place, state.place);
+  assert.equal(merge(saved, cleanState({place: {'114:1': 2, '114:2': 1, '999:1': 2, '114:3': 7}})).place['114:1'], 2);
+  assert.deepEqual(cleanState({place: {'999:1': 2, '114:3': 7}}).place, {});
+  reset();
+});
 test('Kurs beenden: frei lernen, Stand bleibt, später fortsetzen, auch über zwei Geräte', async () => {
   const {merge, pack, cleanState, setStar, starred} = await import('../js/speicher.js');
   const copy = () => cleanState(JSON.parse(JSON.stringify(pack())));

@@ -17,7 +17,7 @@ import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.15.0';
+export const version = '5.16.0';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));

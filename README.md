@@ -40,7 +40,7 @@ Zwei Stände werden immer zusammengeführt, nicht überschrieben.
 
 | Bereich | Methode | Was du tust |
 |---|---|---|
-| Erkennen | Reihenfolge | gemischte Karten der Reihe nach antippen |
+| Erkennen | Reihenfolge | gemischte Karten der Reihe nach antippen oder gefragt werden: „Welches ist Vers 5?“ |
 | | Paare | Versanfang und Versende verbinden |
 | | Hören | einen vorgetragenen Vers erkennen |
 | | Bedeutung | Vers und Übersetzung einander zuordnen |

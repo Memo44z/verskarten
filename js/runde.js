@@ -5,13 +5,13 @@ import {dropRecording} from './aufnahme.js';
 import {methodById, methodSteps, methods, tasks} from './aufgaben.js';
 import {clearStage, setChain, showStep, stageFrame, star} from './buehne.js';
 import {groupOf, groups} from './gedaechtnis.js';
-import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, pageCount, pageParts, recordRun, reviewSteps, sealOf, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
+import {bookSteps, dayTotals, dueVerses, examSteps, hardVerses, isLearned, leavesOf, lessonSteps, numberSteps, pageCount, pageParts, recordRun, reviewSteps, sealOf, sectionTitle, sectionsOf, specialPlaces, streak, suras, versesOf, wholeSura} from './lernen.js';
 import {describeTask, isDone, mainTasks, nextTask, report, reviewSize, todaysPlan} from './plan.js';
 import {saveState, savingWorks, state} from './speicher.js';
 import {loadTexts} from './texte.js';
 import {prefs, setPref} from './vorlieben.js';
 import {dayNumber, drawing, element, isCount, make, percent, readStore, timeText, whenText, writeStore} from './werkzeug.js';
-import {bookPath, leafPath, listenPath, methodPath} from './wege.js';
+import {bookPath, leafPath, listenPath, methodPath, numberPath} from './wege.js';
 
 const runKey = 'verskarten.runde'; // die angefangene Runde, falls du mittendrin unterbrochen wirst
 let run = null; // {hash, kind, method, title, steps, index, total, done, results, time, chain, best …}
@@ -33,6 +33,7 @@ function planRun(way) {
   if (way.page === 'pruefung') return {kind: 'pruefung', title: 'Prüfung', steps: examSteps()};
   if (way.leaf) return {kind: 'methode', method: way.method.id, title: 'Seite ' + way.leaf, steps: bookSteps(pageParts(way.leaf))};
   if (way.book) return {kind: 'methode', method: way.method.id, title: way.section.sura.name + ' · ' + sectionTitle(way.section), steps: bookSteps([way.section])};
+  if (way.numbers) return {kind: 'methode', method: way.method.id, numbers: true, title: 'Versnummer · ' + way.section.sura.name + ' · ' + sectionTitle(way.section), steps: numberSteps(way.section)};
   const {method, section} = way;
   return {kind: 'methode', method: method.id, title: method.name + ' · ' + section.sura.name + ' · ' + (method.id === 'ganze' && section.from === 1 ? 'von Anfang an' : sectionTitle(section)), steps: methodSteps(method.id, section.sura, versesOf(section))};
 }
@@ -101,9 +102,9 @@ function next() {
     if (run !== mine || answered) return;
     answered = true;
     takeTime();
-    for (const {verse, ok, grade, free = false, sense = false} of answers) {
+    for (const {verse, ok, grade, free = false, sense = false, number = false} of answers) {
       const key = step.sura + ':' + verse;
-      (run.results[key] = run.results[key] || []).push({ok, grade, free, ...(sense && {sense})});
+      (run.results[key] = run.results[key] || []).push({ok, grade, free, ...(sense && {sense}), ...(number && {number})});
     }
     if (outcome.right) run.chain++;
     else if (answers.length) run.chain = 0;
@@ -140,7 +141,7 @@ function finish() {
   if (kind === 'schwer') tell('schwer');
   if (kind === 'pruefung') tell('pruefung');
   if (complete) tell('ganze');
-  if (method === 'reihenfolge') tell('sortieren');
+  if (method === 'reihenfolge' && !run.numbers) tell('sortieren');
   if (method === 'bauen' || method === 'paare') tell(method);
   if (method === 'bedeutung') tell('sinn');
   if (info.answers >= 3 && info.answers === info.right) tell('fehlerfrei');
@@ -206,10 +207,11 @@ function methodButtons(add, hash, method, share) {
   const book = /\/buch\//.test(hash);
   const sections = book ? leavesOf(s) : sectionsOf(s);
   const at = sections.findIndex(x => x.from === Number(from) && x.to === Number(to));
+  const numbers = /\/nummer\//.test(hash);
   const following = method !== 'ganze' && sections[at + 1];
-  if (following && share >= 0.6) add('Weiter: ' + sectionTitle(following), book ? bookPath(following) : methodPath(method, following));
+  if (following && share >= 0.6) add('Weiter: ' + sectionTitle(following), book ? bookPath(following) : numbers ? numberPath(following) : methodPath(method, following));
   const harder = methods[methods.indexOf(methodById(method)) + 1];
-  if (harder && at >= 0 && share >= 0.6 && !book) add('Danach: ' + harder.name, methodPath(harder.id, harder.id === 'ganze' ? {sura: s, from: Number(from), to: s.verses.length} : sections[at]));
+  if (harder && at >= 0 && share >= 0.6 && !book && !numbers) add('Danach: ' + harder.name, methodPath(harder.id, harder.id === 'ganze' ? {sura: s, from: Number(from), to: s.verses.length} : sections[at]));
 }
 // Ein Link, der die fertige Übung ersetzt. So startet „Zurück“ sie nicht noch einmal.
 const leaveLink = (href, label) => make('a', {href, onclick: event => { event.preventDefault(); go(href, true); }}, label);

@@ -6,6 +6,7 @@
 //    #lernen/luecken               Methode: alle Suren (…/juz = alle Juz, …/juz-30 = ein Juz)
 //    #lernen/luecken/114           Methode und Sure: alle Abschnitte
 //    #lernen/luecken/114/1-5       Übung mit den Versen 1 bis 5
+//    #lernen/reihenfolge/nummer    „Welches ist Vers 5?“, dahinter alles wie oben
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
@@ -57,6 +58,11 @@ export function readAddress(hash) {
     way.method = methodById(next);
     if (!way.method) return null;
     way.base += '/' + way.method.id;
+    if (next === 'reihenfolge' && parts[0] === 'nummer') {
+      parts.shift();
+      way.numbers = true;
+      way.base += '/nummer';
+    }
     if (next === 'luecken' && parts[0] === 'buch') {
       parts.shift();
       way.book = true;
@@ -95,7 +101,7 @@ export function pageAbove(hash) {
   if (parts[1] === 'kurs') return '#lernen';
   const last = parts.pop();
   if (/^juz-/.test(last)) parts.push('juz');
-  if (last === 'buch') parts.pop();
+  if (last === 'buch' || last === 'nummer') parts.pop();
   if (parts.length === 1 && parts[0] === 'lernen' && last !== 'methoden') return '#lernen/methoden';
   return '#' + parts.join('/');
 }
@@ -112,6 +118,7 @@ const range = ({from, to}) => from + '-' + to;
 export const lessonPath = part => '#lektion/' + part.sura.number + '/' + range(part);
 export const methodPath = (method, part) => '#lernen/' + method + '/' + part.sura.number + '/' + range(part);
 export const bookPath = part => '#lernen/luecken/buch/' + part.sura.number + '/' + range(part);
+export const numberPath = part => '#lernen/reihenfolge/nummer/' + part.sura.number + '/' + range(part);
 export const leafPath = page => '#lernen/luecken/buch/seite-' + page;
 export const listenPath = part => '#hoeren/' + part.sura.number + '/' + range(part);
 

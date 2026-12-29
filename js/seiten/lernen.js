@@ -3,7 +3,7 @@ import {methods, stages} from '../aufgaben.js';
 import {closeWindow, openWindow, toast} from '../fenster.js';
 import {groupOf} from '../gedaechtnis.js';
 import {
-  allCourses, countGroups, courseProgress, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark,
+  allCourses, countGroups, courseProgress, currentCourse, examPlaces, isFirm, isLearned, juzParts, juzStarts, lessonsOf, memoryOf, methodMark, mostNumbers,
   leavesOf, nextLesson, nextReview, pageParts, sealOf, sectionTitle, sectionsOf, suras, unitPart, versesOf, wholeSura,
 } from '../lernen.js';
 import {endCourse, endedCourse, lessonTime, setProfile} from '../plan.js';
@@ -134,19 +134,33 @@ function showLesson(lesson) {
     make('p', {class: 'chips'}, ...methods.map(m => make('a', {class: 'chip', href: methodPath(m.id, m.id === 'ganze' ? {sura: s, from: lesson.from, to: s.verses.length} : lesson), onclick: closeWindow}, m.name))));
 }
 
-// LÜCKENTEXT hat zwei Modi. rest = was in der Adresse danach kommt, zum Beispiel /114
-function gapSwitch(way, rest = '') {
-  if (!way.method || way.method.id !== 'luecken') return null;
-  setPref('gaps', way.book ? 'buch' : 'einfach');
+// ZWEI MODI: Lückentext und Reihenfolge haben oben einen Schalter. part = Stück in der Adresse für den zweiten Modus
+const modes = {
+  luecken: {pref: 'gaps', part: 'buch', first: 'einfach', on: way => way.book, names: ['Einfach', 'Realistisch'], notes: [
+    'Ein Vers mit einem fehlenden Wort, dazu vier Antworten.',
+    'Eine leere Buchseite wie im Mushaf. Vers für Vers erscheint der Text, du füllst die Lücken.']},
+  reihenfolge: {pref: 'order', part: 'nummer', first: 'karten', on: way => way.numbers, names: ['Karten sortieren', 'Versnummer'], notes: [
+    'Die Verse liegen durcheinander, du tippst sie der Reihe nach an.',
+    '„Welches ist Vers 5?“ Du suchst den richtigen Vers der Sure aus. Fehler verschlechtern deinen Lernstand nicht.']},
+};
+// rest = was in der Adresse danach kommt, zum Beispiel /114
+function modeSwitch(way, rest = '') {
+  const mode = way.method && modes[way.method.id];
+  if (!mode) return null;
+  const second = Boolean(mode.on(way));
+  setPref(mode.pref, second ? mode.part : mode.first);
+  const base = '#lernen/' + way.method.id;
   return make('div', {class: 'mode'}, make('nav', {class: 'switch', 'aria-label': 'Modus'},
-    make('a', {href: '#lernen/luecken' + rest, 'aria-current': String(!way.book)}, 'Einfach'),
-    make('a', {href: '#lernen/luecken/buch' + rest, 'aria-current': String(Boolean(way.book))}, 'Realistisch')),
-  make('p', {class: 'note'}, way.book ? 'Eine leere Buchseite wie im Mushaf. Vers für Vers erscheint der Text, du füllst die Lücken.' : 'Ein Vers mit einem fehlenden Wort, dazu vier Antworten.'));
+    make('a', {href: base + rest, 'aria-current': String(!second)}, mode.names[0]),
+    make('a', {href: base + '/' + mode.part + rest, 'aria-current': String(second)}, mode.names[1])),
+  make('p', {class: 'note'}, mode.notes[second ? 1 : 0]));
 }
+// Unter welchem Namen steht im Lernstand, was hier schon geübt ist?
+const markName = way => way.numbers ? 'nummer' : way.method.id;
 
 // 2. METHODEN: jede einzeln, von leicht nach schwer
-// Lückentext öffnet gleich den Modus, den du zuletzt benutzt hast.
-export const methodHome = id => '#lernen/' + id + (id === 'luecken' && prefs.gaps === 'buch' ? '/buch' : '');
+// Lückentext und Reihenfolge öffnen gleich den Modus, den du zuletzt benutzt hast.
+export const methodHome = id => '#lernen/' + id + (modes[id] && prefs[modes[id].pref] === modes[id].part ? '/' + modes[id].part : '');
 // Eine Zeile mit Stern daneben. Alles mit Stern steht auf der Startseite.
 function withStar(id, name, line) {
   const button = make('button', {class: 'starButton', 'aria-label': name + ' auf der Startseite zeigen', onclick: () => {
@@ -184,7 +198,7 @@ export function listPage(way) {
   const line = (href, number, label, info, parts) => {
     const mark = make('b', {}, String(number));
     if (!method) return row({href, mark, name: label, info});
-    const marks = parts.flatMap(part => sectionsOf(part.sura).filter(x => x.to >= part.from && x.from <= part.to).map(x => methodMark(x, method.id)));
+    const marks = parts.flatMap(part => sectionsOf(part.sura).filter(x => x.to >= part.from && x.from <= part.to).map(x => methodMark(x, markName(way))));
     const done = marks.filter(Boolean).length;
     const item = row({href, mark, name: label, info, end: !done ? '›' : done + '/' + marks.length + (marks.every(m => m === 2) ? ' ★' : '')});
     if (done) item.append(thin(done / marks.length));
@@ -194,18 +208,18 @@ export function listPage(way) {
   const list = make('div', {class: 'list wideList'});
   if (way.juz) {
     list.append(...juzParts(way.juz).map(part => suraLine(part, 'Verse ' + part.from + '–' + part.to, way.base + '/juz-' + way.juz)));
-    return {title: juzName(way.juz), sub: name, nodes: [gapSwitch(way, '/juz-' + way.juz), list].filter(Boolean)};
+    return {title: juzName(way.juz), sub: name, nodes: [modeSwitch(way, '/juz-' + way.juz), list].filter(Boolean)};
   }
   const switcher = make('nav', {class: 'switch', 'aria-label': 'Suren oder Juz'},
     make('a', {href: way.base, 'aria-current': String(!way.juzTab)}, 'Suren'), make('a', {href: way.base + '/juz', 'aria-current': String(Boolean(way.juzTab))}, 'Juz'));
   const page = {title: name, sub: method ? method.info : 'Wähle eine Sure oder ein Juz'};
-  const modes = gapSwitch(way, way.juzTab ? '/juz' : '');
+  const switched = modeSwitch(way, way.juzTab ? '/juz' : '');
   if (way.juzTab) {
     list.append(...juzStarts.map((_, i) => {
       const parts = juzParts(i + 1);
       return line(way.base + '/juz-' + (i + 1), i + 1, juzName(i + 1), count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
     }));
-    return {...page, nodes: [modes, switcher, list].filter(Boolean)};
+    return {...page, nodes: [switched, switcher, list].filter(Boolean)};
   }
   const empty = make('p', {class: 'note'}, 'Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.');
   const show = () => {
@@ -217,7 +231,7 @@ export function listPage(way) {
   };
   const search = make('input', {type: 'search', value: lastSearch[way.base] || '', 'aria-label': 'Sure suchen', placeholder: 'Suchen, z. B. Nas oder 114', autocomplete: 'off', oninput: () => show()});
   show();
-  return {...page, nodes: [modes, switcher, search, list, empty].filter(Boolean)};
+  return {...page, nodes: [switched, switcher, search, list, empty].filter(Boolean)};
 }
 
 // 4. ABSCHNITTE einer Sure, wie die Lektionen in einem Lernheft
@@ -229,23 +243,24 @@ function sectionsPage(way) {
   const sections = way.book ? leavesOf(s, part.from, part.to) : sectionsOf(s).filter(x => x.to >= part.from && x.from <= part.to);
   const title = x => way.book ? 'Seite ' + x.page : sectionTitle(x);
   const shared = way.book ? sections.filter(x => pageParts(x.page).length > 1) : []; // Seiten, auf denen noch andere Suren stehen
-  const open = sections.find(x => !methodMark(x, method.id));
-  const next = whole ? {sura: s, from: part.from, to: s.verses.length} : open || sections[0];
-  const done = sections.filter(x => methodMark(x, method.id)).length;
+  const all = way.numbers && {sura: s, from: part.from, to: part.to}; // „Versnummer“ fragt am liebsten durch die ganze Sure.
+  const open = sections.find(x => !methodMark(x, markName(way)));
+  const next = all || (whole ? {sura: s, from: part.from, to: s.verses.length} : open || sections[0]);
+  const done = sections.filter(x => methodMark(x, markName(way))).length;
   const notes = noteList().filter(note => note.sura === s.number).length;
   const range = x => '/' + x.from + '-' + (whole ? s.verses.length : x.to);
   return {
     title: s.name, sub: method.name + ' · ' + (part.from > 1 || part.to < s.verses.length ? 'Verse ' + part.from + '–' + part.to : count(s.verses.length, 'Vers', 'Verse')),
     nodes: [
-      gapSwitch(way, suraPath.slice(way.base.length)),
-      make('section', {class: 'panel'}, make('div', {class: 'lead'}, methodIcon(method.id), make('p', {}, method.info + '.', make('br'), make('b', {}, done + ' von ' + (way.book ? count(sections.length, 'Seite', 'Seiten') : count(sections.length, 'Abschnitt', 'Abschnitten')) + ' geübt'))),
+      modeSwitch(way, suraPath.slice(way.base.length)),
+      make('section', {class: 'panel'}, make('div', {class: 'lead'}, methodIcon(method.id), make('p', {}, (way.numbers ? 'Wissen, welcher Vers welche Nummer hat' : method.info) + '.', make('br'), make('b', {}, done + ' von ' + (way.book ? count(sections.length, 'Seite', 'Seiten') : count(sections.length, 'Abschnitt', 'Abschnitten')) + ' geübt'))),
         thin(done / sections.length),
-        make('a', {class: 'action wide', href: suraPath + range(next)}, whole ? (next.from === 1 ? 'Von Anfang an aufsagen' : 'Ab Vers ' + next.from + ' aufsagen') : (done && open ? 'Weiter: ' : 'Starten: ') + title(next)),
+        make('a', {class: 'action wide', href: suraPath + range(next)}, all ? 'Starten: ' + (all.to - all.from >= mostNumbers ? mostNumbers + ' zufällige Verse' : part.to - part.from + 1 < s.verses.length ? sectionTitle(all) : 'Ganze Sure') : whole ? (next.from === 1 ? 'Von Anfang an aufsagen' : 'Ab Vers ' + next.from + ' aufsagen') : (done && open ? 'Weiter: ' : 'Starten: ') + title(next)),
         make('p', {class: 'links'}, make('a', {href: '#hoeren/' + s.number}, 'Vorher anhören'), make('a', {href: '#notizen/sure-' + s.number}, notes ? 'Notizen (' + notes + ')' : 'Notizen')),
         sealBox([part])),
       whole && make('p', {class: 'note'}, 'Du sagst alles bis zum Ende der Sure am Stück auf. Wähle, wo du anfängst. Aufhören kannst du jederzeit.'),
       make('div', {class: 'list wideList'}, ...sections.map(x => {
-        const mark = methodMark(x, method.id);
+        const mark = methodMark(x, markName(way));
         const due = nextReview(x);
         const item = row({
           href: suraPath + range(x), mark: make('b', {'aria-label': ['offen', 'geübt', 'fehlerfrei'][mark], role: 'img'}, ['·', '●', '★'][mark]), className: 'step' + (mark ? ' done' : ''),

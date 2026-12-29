@@ -6,7 +6,7 @@ import {treasures} from '../daten/besondere.js';
 import {pageStarts} from '../daten/seiten.js';
 import {chance, groupOf, longestPause, review, usualTarget} from './gedaechtnis.js';
 import {device, markOf, markOrder, seconds, state, withMark} from './speicher.js';
-import {dayNumber, sum} from './werkzeug.js';
+import {dayNumber, shuffle, sum} from './werkzeug.js';
 
 export {suras, juzStarts, courses};
 
@@ -102,6 +102,7 @@ export function nextReview(part) { // der früheste Termin, oder null
 // Wie weit ist ein Abschnitt mit einer bestimmten Methode? 0 = offen, 1 = geübt, 2 = fehlerfrei
 export function methodMark(part, method) {
   if (method === 'bedeutung') return Math.min(...versesOf(part).map(verse => state.sense[part.sura.number + ':' + verse] || 0));
+  if (method === 'nummer') return Math.min(...versesOf(part).map(verse => state.place[part.sura.number + ':' + verse] || 0));
   // Verse mit nur einem Wort haben keinen Anfang und kein Ende. Bei „Paare“ zählen sie deshalb nicht mit.
   const verses = versesOf(part).filter(verse => method !== 'paare' || part.sura.verses[verse - 1].includes(' '));
   return verses.length ? Math.min(...verses.map(verse => {
@@ -216,6 +217,13 @@ export function bookSteps(parts) {
   const places = parts.flatMap(part => versesOf(part).map(verse => [part.sura.number, verse]));
   return places.map(([sura, verse]) => ({type: 'buch', sura, verse, first: places[0], last: places[places.length - 1]}));
 }
+// Welches ist Vers 5? Höchstens zehn Fragen, durcheinander. Nummern, die du noch nicht auf Anhieb wusstest, kommen zuerst dran.
+export const mostNumbers = 10;
+export function numberSteps(part) {
+  const known = verse => state.place[part.sura.number + ':' + verse] === 2 ? 1 : 0;
+  const chosen = shuffle(versesOf(part)).sort((a, b) => known(a) - known(b)).slice(0, mostNumbers);
+  return shuffle(chosen).map(verse => ({type: 'nummer', sura: part.sura.number, verse}));
+}
 // Für jeden fälligen Vers eine passende Aufgabe: Junge Verse abwechselnd, ältere nur noch aus dem Kopf.
 export function reviewSteps(list) {
   const steps = [];
@@ -289,7 +297,10 @@ export function recordRun({results, method = null, time = 0}, today = dayNumber(
     // Die Bedeutung zählt für sich. Wer sie nicht weiß, hat den Vers ja nicht vergessen.
     const sense = list.filter(a => a.sense);
     if (sense.length) state.sense[key] = Math.max(state.sense[key] || 0, sense.every(a => a.ok) ? 2 : 1);
-    const text = list.filter(a => !a.sense);
+    // Genauso die Versnummer.
+    const numbers = list.filter(a => a.number);
+    if (numbers.length) state.place[key] = Math.max(state.place[key] || 0, numbers.every(a => a.ok) ? 2 : 1);
+    const text = list.filter(a => !a.sense && !a.number);
     if (!text.length) continue;
     const {free, grade} = gradeOf(text);
     const before = state.verses[key];

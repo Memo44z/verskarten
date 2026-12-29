@@ -13,7 +13,7 @@ import {partsOf, wantsMeaning} from './lernen.js';
 import {arabicOf, inArabic, meaningOf, verseLang, verseText} from './texte.js';
 import {language} from './sprache.js';
 import {prefs, setPref} from './vorlieben.js';
-import {drawing, endOf, make, plain, shuffle, startOf} from './werkzeug.js';
+import {count, drawing, endOf, make, plain, shuffle, startOf} from './werkzeug.js';
 
 // 1. LISTE DER METHODEN, von leicht nach schwer
 export const stages = [
@@ -164,6 +164,12 @@ export const questions = { // {lead, text, options, answer}
     const answer = startOf(verseText(s, verse), 8);
     return {answer, options: optionsFor(answer, nearbyTexts(s, verse).map(t => startOf(t, 8))), textLang: meaningLang, lead: s.name, text: startOf(meaningOf(s, verse), 24), task: 'Welcher Vers bedeutet das?'};
   },
+  // Die Antworten kommen alle aus dieser Sure, am liebsten aus der Nähe. Eine Sure mit drei Versen hat nur drei Antworten.
+  nummer(s, verse) {
+    const start = v => startOf(verseText(s, v), 8);
+    const others = s.verses.map((_, i) => i + 1).filter(v => v !== verse).sort((a, b) => Math.abs(a - verse) - Math.abs(b - verse));
+    return {answer: start(verse), options: optionsFor(start(verse), others.map(start)), lead: s.name + ', Vers ' + verse, text: '', note: count(s.verses.length, 'Vers', 'Verse'), task: 'Welches ist Vers ' + verse + '?'};
+  },
   hoeren(s, verse) {
     const answer = startOf(verseText(s, verse), 8);
     return {answer, options: optionsFor(answer, nearbyTexts(s, verse).map(t => startOf(t, 8))), lead: s.name, text: '', task: 'Welchen Vers hörst du?', sound: true};
@@ -175,7 +181,7 @@ function quiz(step, done) {
   const {verse} = step;
   const sense = step.type === 'bedeutung' && Boolean(meaningOf(s, verse)); // Ohne die Übersetzung geht es mit dem nächsten Vers weiter.
   const question = sense ? questions.bedeutung(s, verse, verse + (step.tries || 0)) : questions[step.type === 'bedeutung' ? 'naechster' : step.type](s, verse);
-  const box = make('div', {class: 'question'}, make('h2', {}, question.lead), question.arabic && make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, question.arabic),
+  const box = make('div', {class: 'question'}, make('h2', {}, question.lead), question.note && make('p', {class: 'note'}, question.note), question.arabic && make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, question.arabic),
     question.text && make('p', {class: question.textLang ? 'sense' : 'verse', ...(question.textLang || verseLang(s))}, question.text));
   if (question.sound) {
     const hear = listenButton(s, verse, 'Vers abspielen', {secret: true});
@@ -190,7 +196,7 @@ function quiz(step, done) {
       if (question.options[i] === question.answer) other.classList.add('right');
     });
     stop();
-    const finish = () => done([{verse, ok, grade: ok ? 3 : 1, sense}], {again: !ok, right: ok ? 1 : 0});
+    const finish = () => done([{verse, ok, grade: ok ? 3 : 1, sense, number: step.type === 'nummer'}], {again: !ok, right: ok ? 1 : 0});
     if (ok) return praiseThen(finish);
     button.classList.add('wrong');
     tell('Noch nicht. Die richtige Antwort hat ein ✓. Die Frage kommt am Ende noch einmal.', 'bad', finish);
@@ -428,6 +434,6 @@ function whole(step, done) {
 }
 
 export const tasks = {
-  kennen: meet, bedeutung: quiz, luecken: quiz, naechster: quiz, hoeren: quiz, bauen: build,
+  kennen: meet, bedeutung: quiz, luecken: quiz, naechster: quiz, hoeren: quiz, nummer: quiz, bauen: build,
   buch: fillPage, reihenfolge: sort, paare: pairs, aufsagen: recite, ganze: whole, weiter: whole,
 };
