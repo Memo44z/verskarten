@@ -10,7 +10,7 @@ export const topics = [
   {id: 'glaube', name: 'Glaube und Absicht', icon: 'festigen', list: [
     {id: 4560, de: 'Die Taten sind nach den Absichten', tr: 'Ameller niyetlere göredir', bukhari: 6689, muslim: '1907a'},
     {id: 65000, de: 'Die fünf Säulen des Islam', tr: 'İslam’ın beş esası', bukhari: 8, muslim: '16c'},
-    {id: 4563, de: 'Der Hadith von Dschibrīl: Islam, Īmān, Iḥsān', tr: 'Cibril hadisi: İslam, iman, ihsan', muslim: '8a'},
+    {id: 4563, de: 'Der Hadith von Jibrīl: Islam, Īmān, Iḥsān', tr: 'Cibril hadisi: İslam, iman, ihsan', muslim: '8a'},
     {id: 6468, de: 'Die Zweige des Glaubens', tr: 'İmanın şubeleri', bukhari: 9, muslim: '35b'},
     {id: 4717, de: 'Für den anderen wünschen, was man sich selbst wünscht', tr: 'Kendin için istediğini kardeşin için de istemek', bukhari: 13, muslim: '45a'},
     {id: 4555, de: 'Allah schaut auf die Herzen und Taten', tr: 'Allah kalplere ve amellere bakar', muslim: '2564c'},

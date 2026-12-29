@@ -10,6 +10,7 @@
 //    #lernen/luecken/buch          Lückentext als Buchseite, dahinter alles wie oben oder seite-604 für eine ganze Seite
 //    #lektion/114/1-5              Lektion             #wiederholen, #schwer, #pruefung   gemischte Runden
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
+//    #namen, #namen/1, #namen/wiederholen   Allahs 99 Namen: Übersicht, Lektion, fällige Namen
 //    #hadithe, #hadithe/gebet, #hadithe/4560, #hadithe/gemerkt   Hadithe: Übersicht, Thema, ein Hadith, gemerkte
 //    #schrift, #schrift/alphabet, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, alle Buchstaben zum Antippen, Lektion, fällige Buchstaben
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
@@ -18,6 +19,7 @@
 import {treasures} from '../daten/besondere.js';
 import {hadiths, topics} from '../daten/hadithe.js';
 import {lessons} from '../daten/schrift.js';
+import {nameLessons} from './namen.js';
 import {methodById} from './aufgaben.js';
 import {courseById, juzParts, juzStarts, pageCount, sectionsOf, suras, wholeSura} from './lernen.js';
 
@@ -50,6 +52,11 @@ export function readAddress(hash) {
     way.topic = topics.find(t => t.id === parts[0]);
     way.hadith = hadiths.find(h => String(h.id) === parts[0]);
     return (way.marked || way.topic || way.hadith) && parts.length === 1 ? way : null;
+  }
+  if (page === 'namen') {
+    if (!parts.length) return way;
+    way.names = parts[0] === 'wiederholen' ? 'wiederholen' : /^\d+$/.test(parts[0]) && nameLessons[parts[0] - 1];
+    return way.names && parts.length === 1 ? way : null;
   }
   if (page === 'besondere') {
     if (!parts.length) return way;
@@ -132,4 +139,4 @@ export const leafPath = page => '#lernen/luecken/buch/seite-' + page;
 export const listenPath = part => '#hoeren/' + part.sura.number + '/' + range(part);
 
 // Übungen füllen den ganzen Bildschirm.
-export const isExercise = way => way.page === 'lektion' || Boolean(way.lesson) || mixedRounds.includes(way.page) || Boolean(way.method && (way.section || way.leaf));
+export const isExercise = way => way.page === 'lektion' || Boolean(way.lesson) || Boolean(way.names) || mixedRounds.includes(way.page) || Boolean(way.method && (way.section || way.leaf));

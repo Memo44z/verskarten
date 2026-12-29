@@ -157,7 +157,7 @@ function askPermission() {
 // from = bei diesem Vers einsteigen, once = ohne Wiederholungen und Pausen, secret = nicht verraten, welcher Vers es ist
 // word = nur dieses Wort des Verses (words = so viele ab dort), voice = ein bestimmter Rezitator statt des eingestellten
 // title = steht auf dem Sperrbildschirm statt des Surennamens
-export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, words = 1, voice = listen.reciter, title = ''} = {}) {
+export async function play(s, verses, {from = verses[0], once = false, secret = false, word = 0, words = 1, seconds = 0, voice = listen.reciter, title = ''} = {}) {
   stop();
   const reciter = reciters.find(r => r.id === voice);
   const mine = playing = {range: verses, verses, once, secret, word, title, index: verses.indexOf(from), repeat: 1, round: 1, status: 'loading', sura: s, reciter};
@@ -169,7 +169,7 @@ export async function play(s, verses, {from = verses[0], once = false, secret = 
     if (!info) throw new Error('Das Verzeichnis der Aufnahme fehlt.');
     // Eine Sure beginnt mit der Basmala, wenn sie auf der Aufnahme zu hören ist.
     const basmala = verses[0] === 1 && verses.length > 1 && parts.some(part => part.verse === 0);
-    mine.parts = word ? [wordPart(parts, verses[0], word, words)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
+    mine.parts = word ? [wordPart(parts, verses[0], word, words, seconds)] : routeOf(parts, basmala ? [0, ...verses] : verses, listen.repeat > 1 || listen.gap > 0);
     mine.verses = mine.parts.map(part => part.verse);
     mine.index = from === verses[0] ? 0 : mine.parts.findIndex(part => part.main && part.verse === from);
     mine.info = info;
@@ -309,11 +309,12 @@ function prepareNext(mine) {
   if (!isLoaded(info, from - 0.2, Math.min(end, from + longestSlice(info)))) fetchPiece(info, Math.max(0, from - 0.2), end).catch(() => {});
 }
 // Ein einzelnes Wort als eigener kleiner Teil, mit etwas Luft davor und danach
-export function wordPart(parts, verse, word, words = 1) {
+// seconds = höchstens so lange, falls nach dem Wort eine Pause zum Nachsprechen kommt
+export function wordPart(parts, verse, word, words = 1, seconds = 0) {
   const part = parts.find(p => p.main && p.verse === verse);
   const first = part.words.find(w => w.word === word);
   const last = part.words.findLast(w => w.word === word + words - 1);
-  return first && last ? {...part, words: [first, last], start: Math.max(0, first.start - 0.05), end: last.end + 0.04} : part;
+  return first && last ? {...part, words: [first, last], start: Math.max(0, first.start - 0.05), end: seconds ? Math.min(last.end + 0.04, first.start - 0.05 + seconds) : last.end + 0.04} : part;
 }
 // Prüft, ob der Vers zu Ende ist, und stellt sich sonst einen Wecker für das Ende.
 function watch() {

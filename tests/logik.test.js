@@ -164,6 +164,43 @@ test('Freies Lernen: selbst aussuchen, danach in der angefangenen Sure weiter', 
   assert.equal(L.nextLesson(L.courseById('gebet')).sura.number, 1, 'andere Kurse bleiben, wie sie sind');
   reset();
 });
+test('Allahs Namen: jede Quranstelle stimmt, faire Antworten, Wiederholen, Abgleich', async () => {
+  const N = await import('../js/namen.js');
+  const {alike} = await import('../daten/namen.js');
+  const {readParts, wordPart} = await import('../js/anhoeren.js');
+  const {cleanState, merge, pack} = await import('../js/speicher.js');
+  reset();
+  const bare = text => text.normalize('NFD').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ص/g, 'س'); // 2:245 steht mit Ṣād und kleinem Sīn darüber
+  const json = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+  assert.equal(N.names.length, 99);
+  for (const key of ['ar', 'name', 'tr', 'de', 'mean']) assert.equal(new Set(N.names.map(n => n[key])).size, 99, key);
+  assert.ok(N.names.every((n, i) => n.id === i + 1 && ['name', 'tat', 'wort', 'hadith', 'liste'].includes(n.proof) && Boolean(n.place) === ['name', 'tat', 'wort'].includes(n.proof) && Boolean(n.bukhari) === (n.proof === 'hadith')));
+  for (const n of N.names.filter(x => x.place)) {
+    const [sura, verse, at, length = 1] = n.place;
+    const words = json('texte/' + String(sura).padStart(3, '0') + '.json').ar[verse - 1].replace(/ (?=[\u06D6-\u06ED]+(?: |$))/g, '\u00A0').replace(/^\u06DE /, '').split(' ');
+    const found = bare(words.slice(at - 1, at - 1 + length).join(' '));
+    const clip = wordPart(readParts(json('zeiten/283/' + String(sura).padStart(3, '0') + '.json')), verse, at, length, n.seconds);
+    assert.ok(clip && clip.words && clip.end - clip.start > 0.3 && clip.end - clip.start < 3.8, n.name + ' Ton');
+    // Alle Wurzelbuchstaben des Namens kommen in derselben Reihenfolge vor.
+    const root = [...bare(n.ar).replace(/^ال/, '').replace(/[اويءئؤ ]/g, '').replace(/^م(?=.{2})/, '')];
+    let from = 0;
+    for (const letter of root) { const next = found.indexOf(letter, from); if (next >= 0) from = next + 1; else assert.fail(n.name + ' ' + n.place + ' ' + found); }
+  }
+  for (let round = 0; round < 20; round++) for (const n of N.names) {
+    const others = N.otherNames(n, [1, 2, 3, 4, 5]);
+    assert.equal(others.length, 3);
+    assert.ok([n, ...others].every((a, i, all) => all.every((b, k) => i === k || !alike.some(g => g.includes(a.id) && g.includes(b.id)))), n.name);
+  }
+  assert.deepEqual(N.nameLessons.map(l => l.names.length), [...Array(19).fill(5), 4]);
+  for (const lesson of N.nameLessons) assert.equal(N.nameSteps(lesson).length, 4 * lesson.names.length);
+  N.recordNames({results: {1: [true], 2: [false, true]}, answers: 3, right: 2, time: 30}, today);
+  assert.deepEqual([N.knownNames().length, N.dueNames(today).length, state.names[2].due], [2, 0, today + 1]);
+  const saved = cleanState(JSON.parse(JSON.stringify(pack())));
+  assert.deepEqual(saved.names, state.names);
+  assert.deepEqual(merge(saved, cleanState({names: {100: saved.names[1], x: saved.names[1], 3: saved.names[1]}})).names[3], saved.names[1]);
+  assert.deepEqual(Object.keys(cleanState({names: {100: saved.names[1], x: saved.names[1]}}).names), []);
+  reset();
+});
 test('Hadithe: nur mit vollständigem Beleg, Texte in beiden Sprachen, keiner doppelt', async () => {
   const {hadiths, topics, versions} = await import('../daten/hadithe.js');
   const read = name => JSON.parse(readFileSync(new URL('../hadithe/' + name + '.json', import.meta.url), 'utf8'));

@@ -36,7 +36,7 @@ function serve(folder) {
 const copyApp = folder => { fs.rmSync(folder, {recursive: true, force: true}); fs.cpSync(root, folder, {recursive: true, filter: f => !/\/(\.git|tests)$/.test(f)}); };
 
 // Helfer in der Seite: die Module der App, wie sie gerade laufen
-const inPage = `window.app = async () => { const names = ['speicher','lernen','sprache','buch','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis','schrift']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
+const inPage = `window.app = async () => { const names = ['speicher','lernen','sprache','buch','plan','runde','aufgaben','anhoeren','mitlaufen','abgleich','vorlieben','texte','werkzeug','gedaechtnis','schrift','namen']; const m = {}; for (const n of names) Object.assign(m, await import('./js/' + n + '.js')); return m; };
 // Löst einen Schritt im Kurs „Arabisch lesen“
 window.solveLetter = async right => {
   const a = await app(); const run = a.currentReading(); if (!run) return 'fertig'; const step = run.steps[run.index]; const body = document.getElementById('stageBody');
@@ -51,6 +51,14 @@ window.solveLetter = async right => {
     silbe: c => said(c) === a.spell(letter.sign + vowel[box.textContent.slice(letter.ar.length)]), silbeFinden: c => said(c).startsWith(letter.ar) && a.spell(letter.sign + vowel[said(c).slice(letter.ar.length)]) === box.textContent}[step.type];
   if (cards.length !== 4 || new Set(cards.map(said)).size !== 4 || cards.filter(fits).length !== 1) throw new Error('Aufgabe unklar: ' + step.type + ' ' + cards.map(said).join('|') + ' | ' + box.textContent);
   (right ? cards.find(fits) : cards.find(c => !fits(c))).click(); press('Enter'); return step.type;
+};
+window.solveName = async right => {
+  const a = await app(); const run = a.currentNames(); if (!run) return 'fertig'; const step = run.steps[run.index]; const body = document.getElementById('stageBody');
+  const sheetNext = document.getElementById('sheetNext'); if (!document.getElementById('sheet').hidden && !sheetNext.hidden) { sheetNext.click(); return 'weiter'; }
+  if (step.type === 'zeigen') { body.querySelector('.stack .action').click(); return step.type; }
+  const n = a.nameById(step.id); const want = step.type === 'bedeutung' ? a.nameMeaning(n) : a.nameText(n); const cards = [...body.querySelectorAll('.options .card')]; const said = c => c.lastElementChild.textContent;
+  if (cards.length !== 4 || new Set(cards.map(said)).size !== 4 || cards.filter(c => said(c) === want).length !== 1) throw new Error('Aufgabe unklar ' + JSON.stringify(step) + cards.map(said));
+  cards.find(c => (said(c) === want) === right).click(); press('Enter'); return step.type;
 };
 window.press = key => document.body.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
 // Löst den aktuellen Schritt. right = richtig oder (beim ersten Mal) falsch
@@ -179,7 +187,7 @@ const parts = {
   // Alle Adressen, Zurück, Listen, Kurse
   async wege({page, url}) {
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);
-    assert.deepEqual(await page.locator('.tile b').allInnerTexts(), ['Lernmethoden', 'Besondere Verse', 'Arabisch lesen', 'Hadithe', 'Aktueller Stand', 'Statistik', 'Notizen', 'Anhören']);
+    assert.deepEqual(await page.locator('.tile b').allInnerTexts(), ['Lernmethoden', 'Besondere Verse', 'Arabisch lesen', 'Hadithe', 'Allahs 99 Namen', 'Aktueller Stand', 'Statistik', 'Notizen', 'Anhören']);
     // Vers oder Hadith am Tag: steht über den Wochentagen, der Pfeil blättert durch alle, abschalten geht
     const day = () => page.locator('.quote-day').innerText(); const first = await day(); const all = new Set([first]); assert.ok(await page.evaluate(() => document.querySelector('.quote-day').getBoundingClientRect().bottom <= document.querySelector('.week').getBoundingClientRect().top)); for (let i = 0; i < 23; i++) { await page.click('.quote-day button'); all.add(await day()); } assert.equal(all.size, 24); await page.click('.quote-day button'); assert.equal(await day(), first);
     while (!/^Quran, /m.test(await day())) await page.click('.quote-day button'); await page.click('.quote-day a'); await page.waitForTimeout(80); assert.match(await page.evaluate(() => location.hash), /^#hoeren\/\d+\/(\d+)-\1$/); await page.evaluate(async () => (await app()).setPref('quote', 'aus')); await open(page, '#'); assert.equal(await page.locator('.quote-day').count(), 0); await page.evaluate(async () => (await app()).setPref('quote', 'an')); await open(page, '#mehr'); await open(page, '#');
@@ -296,6 +304,16 @@ const parts = {
     assert.equal(await text(page, '#heading'), 'Die drei Quls'); assert.match(await text(page, '.panel .action'), /Weiter: Al-Falaq/); assert.equal(await page.locator('.row.done').count(), 1); await page.click('#back'); await page.waitForTimeout(100); assert.match(await text(page, 'a[href="#besondere/quls"]'), /1\/\d/);
     await page.click('text=Als Kurs lernen'); await page.waitForTimeout(100); assert.match(await text(page, '.course'), /Besondere Verse/); await open(page, '#lernen'); await page.click('text=Was die Hadithe berichten'); await page.waitForTimeout(80); assert.match(await text(page, '.panel .action'), /^Weiter: Al-Fātiḥa/); assert.match(await text(page, '.panel .note'), /Das ist dein Kurs/);
     assert.deepEqual(errors, []);
+  },
+  // Allahs Namen: Übersicht mit Belegen, Suche, Karte mit Vers, alle Lektionen, Fehler, Wiederholen
+  async namen({page, url}) {
+    const errors = []; page.on('pageerror', e => errors.push(e.message)); const names = async (wrongAt = []) => { const seen = []; for (let i = 0; i < 80; i++) { const type = await page.evaluate(right => window.solveName(right), !wrongAt.includes(seen.length)); if (type === 'fertig') return seen; if (type !== 'weiter') seen.push(type); await page.waitForTimeout(6); } throw new Error('wird nicht fertig'); };
+    await page.setViewportSize({width: 320, height: 640}); await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await page.click('text=Allahs 99 Namen'); await page.waitForTimeout(80); assert.equal(await page.locator('.nameTile').count(), 99); assert.equal(await page.locator('.wideList .row').count(), 20); assert.match(await text(page, '.panel.report'), /al-Bukhārī 7392 · Muslim 2677.*0 von 99 Namen.*Starten: Lektion 1/); const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= 320); assert.ok(await wide());
+    await page.click('text=Woher kommt die Liste?'); assert.match(await text(page, '.fold'), /at-Tirmidhī 3507.*gharīb.*ḍaʿīf.*74 stehen als Name/); await page.fill('input[type=search]', 'rahman'); assert.equal(await page.locator('.nameTile:visible').count(), 1); await page.click('.nameTile:visible'); await page.waitForSelector('dialog .lit'); assert.match(await text(page, 'dialog'), /Ar-Raḥmān Nr\. 2 Der Allerbarmer.*Steht im Quran als Name.*Al-Fātiḥa 1:3/); await page.keyboard.press('Escape');
+    await page.fill('input[type=search]', ''); for (const at of [22, 70, 84]) { await page.locator('.nameTile').nth(at).click(); await page.waitForTimeout(60); assert.ok(await wide(), 'Karte ' + at); await page.keyboard.press('Escape'); }
+    await page.click('text=Starten: Lektion 1'); await page.waitForSelector('.nameCard'); const first = await names([2]); assert.equal(first.length, 21, 'eine Frage kam noch einmal'); assert.match(await text(page, '.result'), /Lektion geschafft! 9\d %.*5 von 99 Namen.*Weiter: Lektion 2/);
+    for (let i = 2; i <= 20; i++) { await open(page, '#namen/' + i); await page.waitForSelector('.nameCard'); await names(); assert.match(await text(page, '.result h2'), /Fehlerfrei/); assert.ok(await wide()); } await open(page, '#namen'); assert.match(await text(page, '.panel.report'), /99 von 99 Namen.*alle 99 Namen gelernt/); await open(page, '#namen/wiederholen'); assert.match(await text(page, '#stage'), /Nichts zu tun/);
+    await page.evaluate(async () => { const a = await app(); for (const m of Object.values(a.state.names)) { m.last -= 9; m.due -= 9; } a.saveState(); }); await open(page, '#'); assert.match(await text(page, 'a[href="#namen"]'), /99 wiederholen/); await open(page, '#namen/wiederholen'); await page.waitForSelector('.options'); assert.equal((await names()).length, 12); await page.click('text=Weiter wiederholen (87)'); await page.waitForTimeout(60); assert.ok(await page.locator('.options').isVisible()); assert.deepEqual(errors, []);
   },
   // Hadithe: Übersicht, jeder Hadith mit Beleg, Suche, merken, offline
   async hadithe({page, url}) {
@@ -590,7 +608,7 @@ const parts = {
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80); await open(page, '#mehr'); await Promise.all([page.waitForNavigation(), page.locator('select', {hasText: 'Türkçe'}).selectOption('tr')]); await page.waitForSelector('.about');
     assert.equal(await text(page, '#heading'), 'Ayarlar'); assert.equal(await page.evaluate(() => document.documentElement.lang + document.title), 'trAyarlar · Verskarten'); assert.equal((await page.locator('#tabs a:visible').allInnerTexts()).join(), 'Bugün,Öğren,Durum,İstatistik,Notlar');
     await page.evaluate(async () => { const a = await app(); a.addKnown([1, 108, 109, 110, 111]); a.state.notes.n1 = {text: 'Heute', sura: 109, verse: 4, time: Date.now()}; a.saveState(); });
-    for (const hash of ['#', '#lernen', '#lernen/methoden', '#lernen/luecken', '#lernen/luecken/buch/112', '#lernen/reihenfolge/nummer', '#lernen/reihenfolge/nummer/78', '#lernen/reihenfolge/nummer/112', '#lernen/reihenfolge/nummer/112/1-4', '#lernen/reihenfolge/juz', '#lernen/ganze/78', '#hoeren', '#hoeren/112', '#stand', '#besondere', '#besondere/quls', '#besondere/naml', '#besondere/hasbunallah', '#besondere/baqara', '#lernen/kurs/besondere', '#schrift', '#schrift/alphabet', '#hadithe', '#hadithe/gebet', '#hadithe/gemerkt', '#hadithe/5351', '#hadithe/4563', '#statistik', '#notizen', '#notizen/neu-109-3', '#mehr', '#einrichten']) await open(page, hash);
+    for (const hash of ['#', '#lernen', '#lernen/methoden', '#lernen/luecken', '#lernen/luecken/buch/112', '#lernen/reihenfolge/nummer', '#lernen/reihenfolge/nummer/78', '#lernen/reihenfolge/nummer/112', '#lernen/reihenfolge/nummer/112/1-4', '#lernen/reihenfolge/juz', '#lernen/ganze/78', '#hoeren', '#hoeren/112', '#stand', '#besondere', '#besondere/quls', '#besondere/naml', '#besondere/hasbunallah', '#besondere/baqara', '#lernen/kurs/besondere', '#schrift', '#schrift/alphabet', '#namen', '#namen/1', '#hadithe', '#hadithe/gebet', '#hadithe/gemerkt', '#hadithe/5351', '#hadithe/4563', '#statistik', '#notizen', '#notizen/neu-109-3', '#mehr', '#einrichten']) await open(page, hash);
     // Kein deutscher Text aus der Tabelle darf stehen bleiben, auch nicht als Teil einer Zeile.
     for (const id of ['fatiha', 'quls', 'kafirun', 'kursi', 'baqara-ende', 'yunus', 'hasbunallah', 'naml', 'kahf', 'mulk', 'baqara']) { await open(page, '#besondere/' + id); assert.deepEqual(await page.evaluate(async () => { const {texts} = await import('./sprachen/tr.js'); const seen = document.getElementById('page').innerText; return Object.entries(texts).filter(([de, tr]) => de !== tr && de.length > 6 && !de.includes('{') && seen.includes(de)).map(([de]) => de); }), [], id); }
     await open(page, '#notizen'); assert.equal(await text(page, '.noteCard span'), 'Heute', 'eigene Notizen bleiben, wie sie sind');
