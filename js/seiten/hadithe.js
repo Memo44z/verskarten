@@ -78,7 +78,7 @@ function overview() {
       make('p', {}, 'Hier steht nur, was alle drei Prüfungen besteht:'),
       make('ol', {},
         make('li', {}, 'Der Hadith steht bei al-Bukhārī oder Muslim, den beiden zuverlässigsten Sammlungen der Sunna.'),
-        make('li', {}, 'HadeethEnc.com, eine Enzyklopädie mit Fachleuten für Hadith, stuft ihn als ṣaḥīḥ ein, also als authentisch.'),
+        make('li', {}, 'HadeethEnc.com, eine Hadith-Enzyklopädie unter Aufsicht einer Daʿwa-Vereinigung in Riad, stuft ihn als ṣaḥīḥ ein, also als authentisch.'),
         make('li', {}, 'Er findet sich mit demselben Überlieferer unter der genannten Nummer in einer zweiten, unabhängigen Ausgabe.')),
       make('p', {class: 'note'}, 'Hadith, Erklärung und Lehren stammen unverändert von HadeethEnc.com. Nur die kurzen Überschriften und die Auswahl sind von uns. Für Fragen zu deiner Praxis frag bitte eine Gelehrte oder einen Gelehrten, denn ein einzelner Hadith ist noch kein Urteil.')),
   ].filter(Boolean)};
@@ -119,4 +119,4 @@ function onePage(hadith) {
   })]};
 }
 const proof = (label, ...content) => make('li', {}, make('small', {}, label), make('span', {}, ...content));
-const source = () => make('p', {class: 'note'}, 'Unverändert von HadeethEnc.com');
+const source = () => make('p', {class: 'note'}, 'Unverändert von HadeethEnc.com. Die Rechtsschulen können den Hadith unterschiedlich auslegen.');
