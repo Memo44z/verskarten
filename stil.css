@@ -483,14 +483,15 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .sign .long{font-size:1.05rem;line-height:3.3;white-space:nowrap}
 .sign small{color:var(--muted);font-size:.82rem;line-height:1.3;direction:ltr;overflow-wrap:anywhere}
 .letterBoard{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.letter{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;column-gap:6px;min-height:66px;padding:0 2px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);touch-action:manipulation}
-.letter .arabic{grid-column:1/-1;justify-self:center;font-size:1.95rem;line-height:1.42}
+.letter{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;column-gap:6px;min-height:68px;padding:0 2px 5px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);touch-action:manipulation}
+.letter .arabic{grid-column:1/-1;justify-self:center;margin-top:-5px;font-size:1.75rem;line-height:1.78}
 .letter b{direction:ltr;color:var(--accent);font:600 1.05rem/1.2 var(--serif)}
 .letter small{color:var(--muted);font-size:.78rem;line-height:1.2}
-.letterInfo{display:flex;align-items:center;gap:14px;min-height:58px;margin:0 0 8px;padding:6px 14px;border-radius:14px;background:var(--soft);font-size:.98rem;line-height:1.35}
+/* Feste Höhe, damit die Tafel beim Antippen nicht springt */
+.letterInfo{display:flex;align-items:center;gap:12px;height:72px;margin:0 0 8px;padding:0 10px 0 14px;border-radius:14px;background:var(--soft);font-size:.9rem;line-height:1.3}
+.letterInfo>span{flex:1}
 .letterInfo>b{min-width:1.6em;text-align:center;color:var(--accent);font:600 1.7rem/1 var(--serif)}
 .letterInfo+.status:empty{display:none}
-.link{min-height:32px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline}
 .alphabetLink{display:flex;align-items:center;gap:14px;margin:14px 0 4px;padding:8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);text-decoration:none}
 .alphabetLink .arabic{font-size:1.6rem;line-height:1.8;white-space:nowrap}
 .alphabetLink>span:nth-child(2){flex:1}
@@ -502,7 +503,9 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .glyphTap[data-key]:after{content:none}
 .exampleName{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .exampleName+.example{padding-top:4px;border-top:0}
-@media (min-width:700px){.letterBoard{grid-template-columns:repeat(7,1fr);gap:10px}.letter{min-height:104px}.letter .arabic{font-size:2.5rem;line-height:1.75}}
+@media (max-width:699px) and (max-height:740px){.letterBoard{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.letter{column-gap:4px;min-height:59px;padding-bottom:3px}.letter .arabic{font-size:1.6rem;line-height:1.65}.letter small{font-size:.7rem}}
+@media (max-width:359px){.letterInfo{height:84px;gap:8px;padding:0 2px 0 8px;font-size:.84rem}.letterInfo>b{font-size:1.4rem}.letter small{font-size:.66rem}}
+@media (min-width:700px){.letterBoard{grid-template-columns:repeat(7,1fr);gap:10px}.letter{min-height:104px}.letter .arabic{margin:0;font-size:2.5rem;line-height:1.75}}
 .sign.g1{background:var(--gold-soft)}
 .sign.g2{background:var(--right)}
 

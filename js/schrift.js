@@ -194,8 +194,8 @@ export function letterBoard(onMore = null) {
   loadLetters().catch(() => {}); // Sonst wird die Tondatei beim ersten Antippen geholt.
   const info = make('p', {class: 'letterInfo', 'aria-live': 'polite'}, 'Tippe einen Buchstaben an, dann hörst du ihn.');
   const status = make('p', {class: 'note status', role: 'status'});
-  const show = sign => info.replaceChildren(make('b', {...latin}, spell(sign.sign)), make('span', {}, make('span', {translate: false}, nameOf(sign) + ': '), make('span', {}, sign.sound), ' ',
-    onMore && make('button', {class: 'link', onclick: () => onMore(sign)}, 'Genauer ansehen')));
+  const show = sign => info.replaceChildren(make('b', {...latin}, spell(sign.sign)), make('span', {}, make('span', {translate: false}, nameOf(sign) + ': '), make('span', {}, sign.sound)),
+    ...(onMore ? [make('button', {class: 'round', 'aria-label': 'Genauer ansehen', onclick: () => onMore(sign)}, drawing('weiter'))] : []));
   const grid = make('div', {class: 'letterBoard', dir: 'rtl'}, ...letters.map(sign => {
     const tap = ringOnTap(sign, status);
     return make('button', {class: 'letter', 'aria-label': nameOf(sign) + ', ' + spell(sign.sign), onclick: event => { tap(event); show(sign); }},
