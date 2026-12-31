@@ -337,7 +337,7 @@ const parts = {
     // Auswendig üben: Zeilen sind verdeckt, antippen deckt auf
     await page.click('text=Auswendig üben'); const lines = page.locator('.duaLine'); assert.ok(await lines.count() >= 6); assert.match(await lines.nth(0).innerText(), /^Allāhumma …$/); await lines.nth(0).click(); assert.match(await lines.nth(0).innerText(), /nastaʿīnuka/); await page.click('text=Alles verdecken'); assert.match(await lines.nth(0).innerText(), /…$/);
     // Merken
-    await page.click('text=Merken'); await page.click('text=Nächste Dua'); await page.waitForTimeout(60); await page.waitForSelector('.proof'); assert.match(await text(page, '.proof'), /Abū Dāwūd 1425 · at-Tirmidhī 464 · an-Nasāʾī 1745.*ṣaḥīḥ \(al-Albānī, Zubair ʿAlī Zaʾī\)/);
+    await page.click('text=Merken'); await page.click('text=Nächste Dua'); await page.waitForTimeout(60); await page.waitForSelector('.proof'); assert.match(await text(page, '.proof'), /Abū Dāwūd 1425 · at-Tirmidhī 464 · an-Nasāʾī 1745.*ṣaḥīḥ \(al-Albānī, Zubair ʿAlī Zaʾī\).*Frühere Gelehrte.*ṣaḥīḥ \(an-Nawawī\) · ḥasan \(at-Tirmidhī\)/);
     await open(page, '#duas'); await page.click('text=Gemerkte Duas'); await page.waitForTimeout(60); assert.equal(await page.locator('.wideList .row').count(), 1); await open(page, '#'); assert.equal(await page.locator('.stars').count(), 0, 'gemerkte Duas sind keine Methoden');
     // Jede Dua passt auf ein schmales Handy. Verse öffnen ihren ganzen Text.
     const ids = await page.evaluate(async () => (await import('./daten/duas.js')).duas.map(d => [d.id, Boolean(d.quran)])); assert.equal(ids.length, 57);

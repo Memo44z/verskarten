@@ -28,7 +28,8 @@ function placeText(dua) {
   return dua.src ? hadithsOf(dua).map(place => place.name).join(' · ') : 'ʿUmar · Ibn Masʿūd';
 }
 // Al-Bukhārī und Muslim nehmen nur Authentisches auf. Bei den anderen steht dabei, wer den Hadith wie einstuft.
-const gradeText = dua => dua.grade ? Object.entries(dua.grade).map(([grade, who]) => t(grade) + ' (' + who.map(name => t(name)).join(', ') + ')').join(' · ') : t('ṣaḥīḥ');
+const verdicts = grades => Object.entries(grades).map(([grade, who]) => t(grade) + ' (' + who.map(name => t(name)).join(', ') + ')').join(' · ');
+const gradeText = dua => dua.grade ? verdicts(dua.grade) : t('ṣaḥīḥ');
 const proof = (label, ...content) => make('li', {}, make('small', {}, label), make('span', {}, ...content));
 const places = found => found.flatMap((place, i) => [i ? ' · ' : '', link(place.href, place.name)]);
 const qunutProof = () => [ // Die Stellen sind in den Büchern selbst nachgelesen.
@@ -93,7 +94,8 @@ function overview() {
         make('li', {}, make('b', {}, 'al-Bukhārī oder Muslim: '), 'die beiden zuverlässigsten Sammlungen der Sunna.'),
         make('li', {}, make('b', {}, 'Die vier Sunan: '), 'Abū Dāwūd, at-Tirmidhī, an-Nasāʾī und Ibn Mājah, wenn al-Albānī den Hadith als ṣaḥīḥ oder ḥasan einstuft. Urteilt ein anderer Prüfer anders, steht es dabei.'),
         make('li', {}, make('b', {}, 'Prophetengefährten: '), 'nur beim hanafitischen Qunūt.')),
-      make('p', {}, 'ṣaḥīḥ heißt authentisch, ḥasan heißt gut belegt, ḍaʿīf heißt schwach. „li-ghairihī“ heißt: durch andere Überlieferungen gestützt.'),
+      make('p', {}, 'ṣaḥīḥ heißt authentisch, ḥasan heißt gut belegt, ḍaʿīf heißt schwach. „li-ghairihī“ heißt: durch andere Überlieferungen gestützt. „gharīb“ heißt: nur über einen Weg bekannt. Al-Ḥākim gilt beim Einstufen als großzügig.'),
+      make('p', {}, 'Zur Kontrolle wurde jede Dua mit weiteren Quellen verglichen: die Quranverse mit quran.com und Tanzil, die Hadithe mit gedruckten Ausgaben der sechs Sammlungen, die Vokalzeichen mit HadeethEnc.com und Ḥiṣn al-Muslim.'),
       make('p', {class: 'note'}, 'Der arabische Wortlaut ist aus der zuerst genannten Quelle übernommen, die anderen können in einzelnen Wörtern abweichen. Bedeutung und Auswahl sind von uns. Beten kannst du auch in deiner eigenen Sprache und mit eigenen Worten. Was im Pflichtgebet gilt, sagt dir am besten deine Hodscha oder dein Hodscha.')),
   ].filter(Boolean)};
 }
@@ -120,7 +122,8 @@ function onePage(dua) {
       panel('Beleg', make('ul', {class: 'proof'}, ...(dua.id === 'nastainuka' ? qunutProof() : [
         dua.quran && proof('Steht im Quran', make('a', {href: '#hoeren/' + dua.quran[0] + '/' + dua.quran[1] + '-' + dua.quran[2]}, suras[dua.quran[0] - 1].name + ' ' + verseName(dua.quran).slice(6))),
         dua.src && proof(dua.quran ? 'Dazu im Hadith' : 'Steht bei', ...places(hadithsOf(dua))),
-        dua.src && proof('Einstufung', make('span', {translate: false}, gradeText(dua)))].filter(Boolean))),
+        dua.src && proof('Einstufung', make('span', {translate: false}, gradeText(dua))),
+        dua.early && proof('Frühere Gelehrte', make('span', {translate: false}, verdicts(dua.early)))].filter(Boolean))),
         chain && make('details', {}, make('summary', {}, 'Ganzer Hadith (arabisch)'),
           make('p', {class: 'note'}, 'Der ganze Eintrag bei ' + hadithsOf(dua)[0].name + ' mit der Überliefererkette.'),
           make('p', {class: 'arabic chain', ...arabic}, chain)),
