@@ -18,7 +18,7 @@ import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.19.1';
+export const version = '5.19.2';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -79,6 +79,7 @@ export function morePage(way, go) {
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, für sechs Aufnahmen die Zeiten in Version 3.8 (CC BY 4.0), gekürzt und berichtigt. Für die anderen acht mit demselben Programm selbst berechnet.'),
       make('li', {}, make('b', {}, 'Bereich „Hadithe“: '), 'Text, Einstufung und Erklärung von ', make('a', {href: 'https://hadeethenc.com/' + language + '/home'}, 'HadeethEnc.com'), ', unverändert, Version ' + versions[language] + '. Nummern mit einer zweiten Ausgabe verglichen.'),
       make('li', {}, make('b', {}, 'Bereich „Duas“: '), 'Hadithe und Einstufungen aus der Sammlung ', make('a', {href: 'https://github.com/fawazahmed0/hadith-api'}, 'hadith-api'), ', der hanafitische Qunūt aus Nūr al-Īḍāḥ. Bedeutungen in eigenen Worten.'),
+      make('li', {}, make('b', {}, 'Allahs 99 Namen: '), 'Liste nach at-Tirmidhī 3507, jeder Name mit eigenem Beleg aus Quran oder Hadith, nur Ar-Raschīd allein aus der Liste. Bedeutungen in eigenen Worten.'),
       make('li', {}, make('b', {}, 'Hadithe auf der Startseite: '), 'Wortlaut und Übersetzung von ', make('a', {href: 'https://hadeethenc.com/de/home'}, 'HadeethEnc.com'), ', unverändert, teils als Auszug.'),
       make('li', {}, make('b', {}, 'Hadithe bei „Besondere Verse“: '), 'Zitate von HadeethEnc.com. Wo „in eigenen Worten“ steht, ist der Inhalt zusammengefasst. Jede Quelle ist verlinkt.'),
       make('li', {}, make('b', {}, 'Buchseiten: '), 'Seiteneinteilung und arabische Surennamen aus den ', make('a', {href: 'https://tanzil.net/docs/quran_metadata'}, 'Tanzil-Metadaten'), ' 1.0 (CC BY), eingeteilt wie im Medina-Mushaf. Vier Surennamen sind in der Schreibweise berichtigt. Rahmen und Gestaltung sind eigene Arbeit.'),

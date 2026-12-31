@@ -49,7 +49,7 @@ export const treasures = [
     ]},
   {id: 'kursi', name: 'Āyat al-Kursī', effect: 'Der gewaltigste Vers, Schutz in der Nacht', units: [[2, 255, 255]],
     reports: [
-      {when: 'Nach jedem Pflichtgebet', source: 'an-Nasāʾī, as-Sunan al-Kubrā 9848', grade: 'ṣaḥīḥ', link: 10950,
+      {when: 'Nach jedem Pflichtgebet', source: 'an-Nasāʾī, as-Sunan al-Kubrā 9848', grade: 'ḥasan', link: 10950, // HadeethEnc: ṣaḥīḥ, Ibn Ḥajar (Natāʾij al-Afkār): ḥasan
         ar: 'مَنْ قَرَأَ آيَةَ الْكُرْسِيِّ فِي دُبُرِ كُلِّ صَلَاةٍ مَكْتُوبَةٍ لَمْ يَمْنَعْهُ مِنْ دُخُولِ الْجَنَّةِ إِلَّا أَنْ يَمُوتَ',
         de: 'Wer den Thronvers (Ayat Al-Kursi) nach jedem vorgeschriebenen Gebet liest, den wird nichts am Eintritt in das Paradies hindern, außer, dass er stirbt.',
         tr: 'Her kim farz namazların akabinde “Ayete’l-Kürsî”yi okursa cennete girmesine tek engel ölüm olur.'},
