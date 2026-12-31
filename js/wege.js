@@ -12,11 +12,13 @@
 //    #besondere, #besondere/kursi   Verse mit besonderen Hadithen
 //    #namen, #namen/1, #namen/wiederholen   Allahs 99 Namen: Übersicht, Lektion, fällige Namen
 //    #hadithe, #hadithe/gebet, #hadithe/4560, #hadithe/gemerkt   Hadithe: Übersicht, Thema, ein Hadith, gemerkte
+//    #duas, #duas/alltag, #duas/reise, #duas/gemerkt   Duas: Übersicht, Thema, eine Dua, gemerkte
 //    #schrift, #schrift/alphabet, #schrift/b1, #schrift/wiederholen   Arabisch lesen: Übersicht, alle Buchstaben zum Antippen, Lektion, fällige Buchstaben
 //    #hoeren, #hoeren/114/1-5, #stand, #statistik, #notizen, #mehr, #einrichten
 //
 // Eine Seite höher heißt meistens: das letzte Stück weglassen. So funktioniert auch die Zurück-Geste.
 import {treasures} from '../daten/besondere.js';
+import {duas, duaTopics} from '../daten/duas.js';
 import {hadiths, topics} from '../daten/hadithe.js';
 import {lessons} from '../daten/schrift.js';
 import {nameLessons} from './namen.js';
@@ -52,6 +54,13 @@ export function readAddress(hash) {
     way.topic = topics.find(t => t.id === parts[0]);
     way.hadith = hadiths.find(h => String(h.id) === parts[0]);
     return (way.marked || way.topic || way.hadith) && parts.length === 1 ? way : null;
+  }
+  if (page === 'duas') {
+    if (!parts.length) return way;
+    if (parts[0] === 'gemerkt') way.marked = true;
+    way.topic = duaTopics.find(t => t.id === parts[0]);
+    way.dua = duas.find(d => d.id === parts[0]);
+    return (way.marked || way.topic || way.dua) && parts.length === 1 ? way : null;
   }
   if (page === 'namen') {
     if (!parts.length) return way;

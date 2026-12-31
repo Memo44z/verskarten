@@ -1,4 +1,5 @@
 // HEUTE: Die Startseite mit Serie, Tagesplan, Kurs und allen Bereichen.
+import {duas} from '../../daten/duas.js';
 import {hadiths} from '../../daten/hadithe.js';
 import {quotes} from '../../daten/worte.js';
 import {currentCourse, courseProgress, dayTotals, dueVerses, examPlaces, nextLesson, sectionTitle, streak, suras, totals} from '../lernen.js';
@@ -193,6 +194,7 @@ function areas(today) {
     tile('#besondere', 'stern', 'c5', 'Besondere Verse', 'Mit Hadithen'),
     tile('#schrift', 'schrift', 'c3', 'Arabisch lesen', letters ? letters + ' wiederholen' : read ? read + ' von ' + lessons.length : 'Ab Alif'),
     tile('#hadithe', 'hadith', 'c4', 'Hadithe', hadiths.length + ' mit Beleg'),
+    tile('#duas', 'dua', 'c1', 'Duas', duas.length + ' mit Quelle'),
     tile('#namen', 'favorit', 'c2', 'Allahs 99 Namen', namesDue ? namesDue + ' wiederholen' : namesKnown ? namesKnown + ' gelernt' : 'Mit Bedeutung'),
     tile('#stand', 'stand', 'c3', 'Aktueller Stand', due ? count(due, 'Vers wartet', 'Verse warten') : known ? count(known, 'Vers', 'Verse') + ' gelernt' : 'Wo du gerade stehst'),
     tile('#statistik', 'statistik', 'c2', 'Statistik', d.answers ? 'Heute ' + count(d.answers, 'Aufgabe', 'Aufgaben') : 'Tage, Treffer, Ziele'),

@@ -216,6 +216,35 @@ test('Hadithe: nur mit vollständigem Beleg, Texte in beiden Sprachen, keiner do
   }
   assert.deepEqual([ar, de, tr].map(x => Object.keys(x).length), [hadiths.length, hadiths.length, hadiths.length]);
 });
+test('Duas: jede mit Beleg, arabischer Wortlaut steht genau so in der Quelle', async () => {
+  const {duas, duaTopics} = await import('../daten/duas.js');
+  const json = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+  const [ar, de, tr] = ['ar', 'de', 'tr'].map(name => json('duas/' + name + '.json'));
+  const ids = duas.map(d => d.id);
+  assert.equal(new Set([...ids, ...duaTopics.map(topic => topic.id)]).size, ids.length + duaTopics.length, 'Kennungen dürfen sich nicht überschneiden');
+  assert.ok(ids.every(id => /^[a-z]{1,17}$/.test(id)), 'sonst lässt sich eine Dua nicht merken');
+  for (const file of [ar, de, tr]) assert.deepEqual(Object.keys(file).sort(), [...ids].sort());
+  const bare = text => text.normalize('NFD').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[^\u0621-\u064A ]/g, ' ').replace(/ +/g, ' ').trim();
+  for (const d of duas) {
+    const [text, latin, full] = ar[d.id];
+    assert.ok(d.de && d.tr && text && latin && [de, tr].every(own => own[d.id].length >= 2 && own[d.id].every(part => part.length > 5)), d.id);
+    assert.ok(!/\uFFFD/.test(text + (full || '')), 'beschädigtes Zeichen: ' + d.id);
+    assert.ok(d.quran || d.src || d.id === 'nastainuka', d.id + ' braucht eine Quelle');
+    if (d.quran) {
+      const [sura, from, to, word, words] = d.quran;
+      const verses = json('texte/' + String(sura).padStart(3, '0') + '.json').ar.slice(from - 1, to).join(' ').replace(/\u00A0/g, ' ');
+      assert.ok(verses.includes(text.replace(/\u00A0/g, ' ')), d.id + ' steht nicht so im Quran');
+      assert.ok(from <= to && (!word || (to === from && words > 1)), d.id);
+    }
+    if (!d.src) continue;
+    assert.ok(d.src.every(src => /^(bukhari|muslim|abudawud|tirmidhi|nasai|ibnmajah):\d+[a-z]?$/.test(src)), d.id);
+    if (d.id !== 'istikhara' && !d.quran) assert.ok(bare(full).includes(bare(text)), d.id + ' steht nicht so im Hadith'); // Dort ist die zweite Fassung des Überlieferers ausgelassen.
+    const strongest = /^(bukhari|muslim):/.test(d.src[0]);
+    assert.equal(Boolean(d.grade), !strongest, d.id);
+    if (d.grade) { const [first] = Object.entries(d.grade); assert.ok(/^(ṣaḥīḥ|ḥasan)/.test(first[0]) && first[1][0] === 'al-Albānī', d.id); }
+  }
+  assert.ok(duas.length >= 50 && duaTopics.every(topic => topic.list.length >= 4));
+});
 test('Versnummer: höchstens zehn Fragen, Unbekanntes zuerst, zählt getrennt vom Lernstand', async () => {
   const {merge, pack, cleanState} = await import('../js/speicher.js');
   reset();

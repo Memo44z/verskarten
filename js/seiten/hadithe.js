@@ -47,12 +47,7 @@ export function hadithPage(way) {
   }
   return overview();
 }
-const line = hadith => {
-  const item = row({href: pathOf(hadith), name: hadith[language], info: placeText(hadith), end: hasStar(starName(hadith)) ? '★' : '›'});
-  Object.assign(item.querySelector('span'), own);
-  item.querySelector('span').setAttribute('translate', 'no');
-  return item;
-};
+const line = hadith => row({href: pathOf(hadith), name: make('bdi', {...own}, hadith[language]), info: placeText(hadith), end: hasStar(starName(hadith)) ? '★' : '›'});
 
 // 1. ÜBERSICHT: Hadith des Tages, Suche, Themen und wie geprüft wurde
 function overview() {

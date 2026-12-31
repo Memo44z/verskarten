@@ -203,10 +203,10 @@ dialog p+.note{margin-top:10px}
 .tile .icon{margin-bottom:auto}
 .tile b{font:400 1.22rem/1.2 var(--serif);margin-top:10px}
 .tile small{font-size:.9rem;line-height:1.35;color:var(--muted)}
-.tile:nth-child(-n+5){grid-column:1/-1;flex-direction:row;flex-wrap:wrap;column-gap:14px;min-height:0;align-items:center}
-.tile:nth-child(-n+5) .icon{margin:0}
-.tile:nth-child(-n+5) b{margin:0;flex:1}
-.tile:nth-child(-n+5) small{flex:none}
+.tile:nth-child(-n+6){grid-column:1/-1;flex-direction:row;flex-wrap:wrap;column-gap:14px;min-height:0;align-items:center}
+.tile:nth-child(-n+6) .icon{margin:0}
+.tile:nth-child(-n+6) b{margin:0;flex:1}
+.tile:nth-child(-n+6) small{flex:none}
 
 /* 7. KURS: Lernpfad aus Sternen */
 .courseHead h2{font-size:1.7rem;margin:0}
@@ -569,6 +569,17 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .proof span{flex:1;min-width:12em}
 .arabic.chain{font-size:1.35rem;line-height:2}
 .hadiths .grid2{margin-top:14px}
+.duaLatin{margin:10px 0 0;font:1.16rem/1.6 var(--serif);max-width:44em}
+.duaWhen{display:flex;gap:9px;margin:6px 0 0;color:var(--muted)}
+.duaWhen .drawing{flex:none;width:21px;height:21px;margin-top:2px}
+.dua .listen{margin-top:14px}
+.dua .status{min-height:0;margin:6px 0 0}
+.dua .hadithText{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.duaHint{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.duaHint p+p{margin-top:8px}
+.duaLines{display:grid;gap:8px;margin:0 0 14px}
+.duaLine{min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font:1.1rem/1.5 var(--serif);text-align:start}
+.duaLine[aria-expanded=true]{border-color:var(--accent)}
 .action[aria-pressed=true] svg{fill:currentColor}
 .hadiths+.resume{margin:14px 0 0}
 #page>.panel+input[type=search],#page>.resume+input[type=search]{margin-top:16px}
