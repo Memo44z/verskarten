@@ -345,6 +345,21 @@ const parts = {
     for (const topic of ['qunut', 'quran', 'gebet', 'tag', 'alltag', 'sorge', 'leitung', 'anlass']) { await open(page, '#duas/' + topic); assert.ok(await page.locator('.wideList .row').count() >= 4 && await page.evaluate(() => document.documentElement.scrollWidth <= 320), topic); }
     await open(page, '#duas/quatsch'); assert.ok(await page.locator('.homeMain').isVisible()); assert.deepEqual(errors, []);
   },
+  // Etiketten: Was ḥasan, umstritten oder abgeleitet ist, steht lesbar in der Liste und auf der Seite
+  async etiketten({page, url}) {
+    const errors = []; page.on('pageerror', e => errors.push(e.message)); await page.setViewportSize({width: 320, height: 640}); await page.goto(url); await skipSetup(page);
+    const labels = () => page.locator('#page .badge').allInnerTexts(); const rowOf = name => page.locator('.row', {hasText: name}).first().locator('.badge').allInnerTexts(); const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= 320);
+    await open(page, '#duas/alltag'); assert.deepEqual(await rowOf('Nach dem Essen'), ['ḥasan · gut belegt']); assert.deepEqual(await rowOf('Wenn es regnet'), []); assert.ok(await fits());
+    for (const [id, label] of [['hayy', 'ḥasan · gut belegt'], ['qadr', 'Umstritten'], ['nastainuka', 'Von Prophetengefährten']]) { await open(page, '#duas/' + id); await page.waitForSelector('.proof'); assert.deepEqual(await labels(), [label], id); assert.ok((await text(page, '.badgeNote')).length > label.length + 20 && await fits(), id); }
+    for (const id of ['welten', 'vier', 'sujud']) { await open(page, '#duas/' + id); await page.waitForSelector('.proof'); assert.deepEqual(await labels(), [], id + ' ist voll belegt'); }
+    await open(page, '#besondere'); assert.deepEqual(await rowOf('Al-Mulk'), ['ḥasan · gut belegt']); assert.deepEqual(await rowOf('Die drei Quls'), ['Teils ḥasan']); assert.deepEqual(await rowOf('An-Naml'), ['Kein eigener Hadith']); assert.ok(await fits());
+    await open(page, '#besondere/kursi'); assert.deepEqual(await page.locator('.report').evaluateAll(l => l.map(x => x.querySelectorAll('.badge').length)), [1, 0, 0]); assert.match(await text(page, '.report'), /Kubrā 9848 \(ḥasan\)/);
+    await open(page, '#namen'); assert.equal(await page.locator('.nameTile .badge').count(), 21); assert.deepEqual(await page.locator('.nameTile .badge.liste').allInnerTexts(), ['Schwach belegt']); assert.ok(await fits()); await page.click('.nameTile:has(.badge.liste)'); await page.waitForSelector('dialog .badgeNote, .nameCard .badgeNote'); assert.match(await text(page, '.nameCard'), /Schwach belegt.*schwach überliefert/); await page.keyboard.press('Escape');
+    await open(page, '#schrift'); assert.deepEqual(await labels(), ['Eigene Arbeit']); await open(page, '#hadithe'); assert.deepEqual(await labels(), []);
+    // Startseite: Blättern, bis ein ḥasan-Hadith kommt
+    await open(page, '#'); let seen = 0; for (let i = 0; i < 40; i++) { const line = await text(page, '.quote-day figcaption'); assert.ok(!/\(ḥasan\)/.test(line)); if (/ḥasan · gut belegt/.test(line)) { seen++; assert.ok(await fits()); } await page.click('.quote-day button'); } assert.ok(seen >= 2);
+    assert.deepEqual(errors, []);
+  },
   // Der Haken: nicht durch Reingehen oder eine Runde, sondern nach zwei fehlerfreien Tagen
   async haken({page, url}) {
     await page.goto(url); await skipSetup(page); await page.waitForTimeout(80);

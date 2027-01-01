@@ -245,6 +245,20 @@ test('Duas: jede mit Beleg, arabischer Wortlaut steht genau so in der Quelle', a
   }
   assert.ok(duas.length >= 50 && duaTopics.every(topic => topic.list.length >= 4));
 });
+test('Etiketten: Alles, was nicht aus dem Quran oder ṣaḥīḥ ist, bekommt eines', async () => {
+  const {duaLevel, levels, nameLevel, treasureLevel} = await import('../js/belege.js');
+  const {duas} = await import('../daten/duas.js'); const {names} = await import('../daten/namen.js'); const {treasures} = await import('../daten/besondere.js');
+  const withLevel = (list, level, find) => list.filter(x => find(x) === level).map(x => x.id);
+  assert.deepEqual(withLevel(duas, 'uneinig', duaLevel).sort(), ['nutzwissen', 'qadr', 'subhanaka']);
+  assert.deepEqual(withLevel(duas, 'gefaehrten', duaLevel), ['nastainuka']);
+  assert.deepEqual(withLevel(duas, 'hasan', duaLevel).sort(), ['essennach', 'hayy', 'hinaus', 'hochzeit', 'iftar', 'janaza', 'krankenbesuch', 'morgen', 'schulden']);
+  for (const d of duas) if (!duaLevel(d)) assert.ok(d.quran || /^(bukhari|muslim):/.test(d.src[0]) || Object.keys(d.grade).every(grade => grade.includes('ṣaḥīḥ')), d.id + ' braucht ein Etikett');
+  assert.deepEqual(withLevel(names, 'liste', nameLevel), [98]);
+  assert.equal(withLevel(names, 'abgeleitet', nameLevel).length, names.filter(n => !['name', 'hadith', 'liste'].includes(n.proof)).length);
+  assert.deepEqual(Object.fromEntries(treasures.map(x => [x.id, treasureLevel(x)]).filter(([, level]) => level)), {quls: 'teils', kafirun: 'hasan', kursi: 'teils', naml: 'inhalt', mulk: 'hasan'});
+  const {texts} = await import('../sprachen/tr.js');
+  for (const {label, text} of Object.values(levels)) for (const part of [...label.split(' · '), text]) assert.ok(texts[part], 'fehlt auf Türkisch: ' + part);
+});
 test('Versnummer: höchstens zehn Fragen, Unbekanntes zuerst, zählt getrennt vom Lernstand', async () => {
   const {merge, pack, cleanState} = await import('../js/speicher.js');
   reset();

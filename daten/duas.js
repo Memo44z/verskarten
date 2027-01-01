@@ -39,7 +39,7 @@ export const duaTopics = [
   {id: 'tag', name: 'Morgens, abends, Schlaf', icon: 'heute', list: [
     {id: 'istighfar', de: 'Das beste Bittgebet um Vergebung', tr: 'Seyyidü’l-istiğfar', src: ['bukhari:6306']},
     {id: 'schutz', de: 'Schutz für den Tag, dreimal', tr: 'Gün için korunma, üç kere', src: ['abudawud:5088', 'tirmidhi:3388', 'ibnmajah:3869'], grade: {'ṣaḥīḥ': ['al-Albānī', 'Zubair ʿAlī Zaʾī']}, early: {'ṣaḥīḥ': ['al-Ḥākim'], 'ḥasan ṣaḥīḥ gharīb': ['at-Tirmidhī']}},
-    {id: 'morgen', de: 'Am Morgen', tr: 'Sabahleyin', src: ['abudawud:5068'], grade: {'ṣaḥīḥ': ['al-Albānī', 'Schuʿaib al-Arnāʾūṭ', 'Zubair ʿAlī Zaʾī']}, early: {'ṣaḥīḥ': ['an-Nawawī'], 'ḥasan': ['at-Tirmidhī']}},
+    {id: 'morgen', de: 'Am Morgen', tr: 'Sabahleyin', src: ['abudawud:5068'], grade: {'ṣaḥīḥ': ['al-Albānī', 'Schuʿaib al-Arnāʾūṭ', 'Zubair ʿAlī Zaʾī'], 'ḥasan': ['HadeethEnc.com']}, early: {'ṣaḥīḥ': ['an-Nawawī'], 'ḥasan': ['at-Tirmidhī']}},
     {id: 'abend', de: 'Schutz am Abend und an neuen Orten', tr: 'Akşam ve yeni yerlerde korunma', src: ['muslim:2709a']},
     {id: 'schlaf', de: 'Vor dem Schlafen', tr: 'Uyumadan önce', src: ['bukhari:6324']},
     {id: 'aufwachen', de: 'Beim Aufwachen', tr: 'Uyanınca', src: ['bukhari:6312', 'muslim:2711']},
@@ -79,7 +79,7 @@ export const duaTopics = [
     {id: 'qadr', de: 'In der Nacht der Bestimmung', tr: 'Kadir gecesinde', src: ['ibnmajah:3850', 'tirmidhi:3513'], grade: {'ṣaḥīḥ': ['al-Albānī'], 'ḥasan ṣaḥīḥ': ['Schuʿaib al-Arnāʾūṭ'], 'ḍaʿīf': ['Zubair ʿAlī Zaʾī']}, early: {'ṣaḥīḥ': ['al-Ḥākim', 'an-Nawawī'], 'ḥasan ṣaḥīḥ': ['at-Tirmidhī']}},
     {id: 'janaza', de: 'Für Verstorbene im Totengebet', tr: 'Cenaze namazında', src: ['ibnmajah:1498', 'tirmidhi:1024'], grade: {'ṣaḥīḥ': ['al-Albānī'], 'ḥasan': ['Zubair ʿAlī Zaʾī']}, early: {'ṣaḥīḥ': ['al-Ḥākim']}},
     {id: 'grab', de: 'Beim Besuch der Gräber', tr: 'Kabir ziyaretinde', src: ['muslim:975']},
-    {id: 'hochzeit', de: 'Glückwunsch zur Hochzeit', tr: 'Evlenene dua', src: ['abudawud:2130', 'tirmidhi:1091'], grade: {'ṣaḥīḥ': ['al-Albānī', 'Zubair ʿAlī Zaʾī'], 'ḥasan ṣaḥīḥ': ['Schuʿaib al-Arnāʾūṭ']}, early: {'ṣaḥīḥ': ['al-Ḥākim', 'adh-Dhahabī', 'an-Nawawī'], 'ḥasan ṣaḥīḥ': ['at-Tirmidhī']}},
+    {id: 'hochzeit', de: 'Glückwunsch zur Hochzeit', tr: 'Evlenene dua', src: ['abudawud:2130', 'tirmidhi:1091'], grade: {'ṣaḥīḥ': ['al-Albānī', 'Zubair ʿAlī Zaʾī'], 'ḥasan ṣaḥīḥ': ['Schuʿaib al-Arnāʾūṭ'], 'ḥasan': ['HadeethEnc.com']}, early: {'ṣaḥīḥ': ['al-Ḥākim', 'adh-Dhahabī', 'an-Nawawī'], 'ḥasan ṣaḥīḥ': ['at-Tirmidhī']}},
   ]},
 ];
 for (const topic of duaTopics) for (const dua of topic.list) dua.topic = topic;

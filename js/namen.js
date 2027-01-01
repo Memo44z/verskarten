@@ -1,5 +1,6 @@
 // ALLAHS NAMEN LERNEN: 20 kurze Lektionen mit je fünf Namen, danach Wiederholungen mit wachsenden Pausen.
 // Die Namen stehen in daten/namen.js, die Übersicht in seiten/namen.js.
+import {badgeNote, nameLevel} from './belege.js';
 import {alike, names} from '../daten/namen.js';
 import {suras} from '../daten/suren.js';
 import {forgetWatchers, onPlayer, play, stop} from './anhoeren.js';
@@ -61,8 +62,9 @@ export function nameCard(n) {
   const {place, hadith} = n;
   const [collection, number] = (hadith || '').split(':');
   const box = make('div', {class: 'learnCard nameCard'}, make('p', {class: 'arabic glyph' + (n.ar.length > 18 ? ' long' : ''), ...arabic}, n.ar),
-    make('p', {class: 'signName'}, make('b', {...latin}, nameText(n)), make('span', {class: 'note'}, 'Nr. ' + n.id)), make('p', {class: 'nameMeaning', ...own}, nameMeaning(n)));
-  const proof = make('div', {class: 'nameProof'}, make('p', {class: 'note'}, make('b', {}, proofText[n.proof])),
+    make('p', {class: 'signName'}, make('b', {...latin}, nameText(n)), make('span', {class: 'note'}, 'Nr. ' + n.id)), make('p', {class: 'nameMeaning', ...own}, nameMeaning(n)), make('p', {class: 'note'}, 'Bedeutung in eigenen Worten'));
+  const level = nameLevel(n);
+  const proof = make('div', {class: 'nameProof'}, badgeNote(level), level !== 'liste' && make('p', {class: 'note'}, make('b', {}, proofText[n.proof])),
     hadith && make('p', {class: 'note'}, make('span', {}, place && n.proof !== 'hadith' ? 'Auch im Hadith:' : 'Hadith:'), ' ', make('a', {href: 'https://sunnah.com/' + hadith, target: '_blank', rel: 'noopener'}, collections[collection] + ' ' + parseInt(number, 10))));
   box.append(proof);
   if (!place) return box;

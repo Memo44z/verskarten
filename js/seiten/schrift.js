@@ -1,4 +1,5 @@
 // ARABISCH LESEN: die Übersicht des Buchstabenkurses mit allen Lektionen und einer Tafel zum Nachschlagen.
+import {badgeNote} from '../belege.js';
 import {openWindow} from '../fenster.js';
 import {dueSigns, lessons, letterBoard, nameOf, nextReading, readingDone, readingLevel, shown, signCard, signs, signById, wasRead} from '../schrift.js';
 import {state} from '../speicher.js';
@@ -23,7 +24,8 @@ export function readingOverview(way, go) {
         due > 0 && make('a', {class: 'action wide', href: '#schrift/wiederholen'}, 'Wiederholen · ' + count(due, 'Zeichen', 'Zeichen')),
         make('a', {class: 'alphabetLink', href: '#schrift/alphabet'}, make('span', {class: 'arabic', lang: 'ar', dir: 'rtl', translate: false}, 'ا ب ت ث'), make('span', {}, make('b', {}, 'Das ganze Alphabet'), make('small', {}, 'Antippen und sofort hören')), '›'),
         next && make('a', {class: 'action wide' + (due ? ' secondary' : ''), href: '#schrift/' + next.id}, (done ? 'Weiter: ' : 'Starten: ') + next.name),
-        make('p', {class: 'note'}, 'Den Haken bekommst du, wenn du eine Lektion an zwei verschiedenen Tagen fehlerfrei schaffst.')),
+        make('p', {class: 'note'}, 'Den Haken bekommst du, wenn du eine Lektion an zwei verschiedenen Tagen fehlerfrei schaffst.'),
+        badgeNote('eigen')),
       canRead && prefs.script !== 'arabisch' && make('section', {class: 'panel'}, make('h2', {}, 'Du kannst jetzt lesen'),
         make('p', {}, 'Stell deine Übungen auf arabische Schrift um. So lernst du die Suren gleich aus dem Original. Zurück geht es jederzeit in den Einstellungen.'),
         make('button', {class: 'action wide', onclick: () => { setPref('script', 'arabisch'); go('#schrift'); }}, 'Auf arabische Schrift umstellen')),

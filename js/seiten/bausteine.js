@@ -8,8 +8,8 @@ import {count, drawing, icon, make} from '../werkzeug.js';
 export const panel = (heading, ...nodes) => make('section', {class: 'panel'}, heading && make('h2', {}, heading), ...nodes);
 export const thin = share => make('i', {class: 'thin', style: '--part:' + share});
 // Eine Zeile mit Symbol, Text und Pfeil, die irgendwohin führt
-export const row = ({href, onclick, mark, name, info, end = '›', className = ''}) =>
-  make(href ? 'a' : 'button', {class: 'row ' + className, href, onclick}, mark, make('span', {}, name, info && make('small', {}, info)), make('em', {}, end));
+export const row = ({href, onclick, mark, name, info, badge, end = '›', className = ''}) =>
+  make(href ? 'a' : 'button', {class: 'row ' + className, href, onclick}, mark, make('span', {}, name, info && make('small', {}, info), badge), make('em', {}, end));
 export const methodIcon = id => icon(id, colorOf(methodById(id)));
 
 // Balken „neu, angefangen, wird fest, sitzt“

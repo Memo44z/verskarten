@@ -1,4 +1,5 @@
 // ALLAHS 99 NAMEN: Übersicht mit Beleg, Lektionen und einer Tafel aller Namen zum Nachschlagen
+import {badge, badgeLegend, nameLevel} from '../belege.js';
 import {openWindow} from '../fenster.js';
 import {dueNames, isKnown, knownNames, nameCard, nameLessons, nameMeaning, names, nameText, nextNames} from '../namen.js';
 import {state} from '../speicher.js';
@@ -17,7 +18,7 @@ export function namesOverview() {
   const tiles = names.map(n => {
     const m = state.names[n.id];
     return make('button', {class: 'nameTile ' + (m ? m.due - m.last >= 7 ? 'g2' : 'g1' : ''), onclick: () => openWindow('Name ' + n.id, nameCard(n))},
-      make('small', {class: 'nth'}, String(n.id)), make('span', {class: 'arabic', ...arabic}, n.ar), make('b', {translate: false, lang: 'ar-Latn'}, nameText(n)), make('small', {...own}, nameMeaning(n)));
+      make('small', {class: 'nth'}, String(n.id)), make('span', {class: 'arabic', ...arabic}, n.ar), make('b', {translate: false, lang: 'ar-Latn'}, nameText(n)), make('small', {...own}, nameMeaning(n)), badge(nameLevel(n)));
   });
   const empty = make('p', {class: 'note', hidden: true}, 'Kein Name gefunden.');
   const search = make('input', {type: 'search', 'aria-label': 'Name suchen', placeholder: 'Suchen, z. B. Rahman oder König', autocomplete: 'off', oninput: () => {
@@ -57,6 +58,7 @@ export function namesOverview() {
       return item;
     })),
     make('h2', {class: 'below'}, 'Alle Namen'),
-    make('p', {class: 'note'}, 'Tippe einen an: Beleg, Vers und Ton.'), search, empty, make('div', {class: 'nameBoard'}, ...tiles),
+    make('p', {class: 'note'}, 'Tippe einen an: Beleg, Vers und Ton.'),
+    make('details', {class: 'panel fold'}, make('summary', {}, 'Was die Etiketten bedeuten'), badgeLegend(['abgeleitet', 'liste'])), search, empty, make('div', {class: 'nameBoard'}, ...tiles),
   ]};
 }

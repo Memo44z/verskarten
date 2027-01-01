@@ -1,4 +1,5 @@
 // EINSTELLUNGEN UND HILFE
+import {badge} from '../belege.js';
 import {versions} from '../../daten/hadithe.js';
 import {accountMail, isLinked} from '../abgleich.js';
 import {addToCalendar, googleLink} from '../erinnerung.js';
@@ -18,7 +19,7 @@ import {askForJuz} from './juz.js';
 import {syncPanel} from './konto.js';
 import {language, languages, t} from '../sprache.js';
 
-export const version = '5.19.2';
+export const version = '5.20.0';
 
 const select = (label, value, options, onchange) => make('label', {}, label, make('select', {onchange: event => onchange(event.target.value)},
   ...options.map(([v, text]) => make('option', {value: v, selected: String(v) === String(value)}, text))));
@@ -73,7 +74,7 @@ export function morePage(way, go) {
       make('li', {}, make('b', {}, 'Arabischer Text: '), make('a', {href: 'https://tanzil.net/'}, 'Tanzil Project'), ', Uthmani-Text Version 1.1, unverändert (CC BY 3.0).'),
       language === 'tr' ? make('li', {}, make('b', {}, 'Bedeutung auf Türkisch: '), 'Dr. Ali Özek und andere, Version 1.0.1 von ', make('a', {href: 'https://quranenc.com/en/browse/turkish_shahin'}, 'QuranEnc.com'), ', unverändert.')
       : make('li', {}, make('b', {}, 'Bedeutung auf Deutsch: '), 'Frank Bubenheim und Dr. Nadeem Elyas, Version 1.1.6 von ', make('a', {href: 'https://quranenc.com/en/browse/german_bubenheim'}, 'QuranEnc.com'), ', unverändert. Dort fehlen zurzeit viele schließende Anführungszeichen, darum auch hier.'),
-      make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft.'),
+      make('li', {}, make('b', {}, 'Umschrift: '), 'eigene Arbeit nach festen Regeln, noch nicht von einer Lehrkraft geprüft. ', badge('eigen')),
       make('li', {}, make('b', {}, 'Rezitationen: '), make('a', {href: 'https://www.mp3quran.net/'}, 'mp3quran.net'), '.'),
       make('li', {}, make('b', {}, 'Einzelne Buchstaben: '), 'gesprochen von Ibraheem alex, von ', make('a', {href: 'https://commons.wikimedia.org/wiki/File:%D8%AD%D8%B1%D9%88%D9%81_%D8%A7%D9%84%D8%A3%D8%A8%D8%AC%D8%AF%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_Arabic_alphabet.ogg'}, 'Wikimedia Commons'), ', Lizenz ', make('a', {href: 'laute/GFDL-1.3.txt'}, 'GFDL'), ', Pausen gekürzt.'),
       make('li', {}, make('b', {}, 'Zeitmarken der Wörter: '), make('a', {href: 'https://github.com/voltarostudio/quran-word-align'}, 'quran-word-align'), ' von Voltaro Studio, für sechs Aufnahmen die Zeiten in Version 3.8 (CC BY 4.0), gekürzt und berichtigt. Für die anderen acht mit demselben Programm selbst berechnet.'),

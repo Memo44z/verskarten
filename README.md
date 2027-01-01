@@ -12,6 +12,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Kurse:** Kurze Suren, Juz ʿAmma, bekannte Stellen, bekannte lange Suren, der ganze Quran, frei gewählte Juz oder freies Lernen mit jeder Sure. Einen Kurs kannst du jederzeit beenden und später fortsetzen.
 - **Besondere Verse:** Verse und Suren, über die authentische Hadithe berichten, mit Quelle, einzeln oder als Kurs.
 - **Duas:** 57 Bittgebete in acht Themen, vom Qunūt bis zur Reise, jedes mit Beleg, Umschrift, Bedeutung und einer kleinen Übung zum Auswendiglernen.
+- **Lesbare Etiketten:** Was nicht aus dem Quran oder ṣaḥīḥ ist, ist gekennzeichnet, zum Beispiel „ḥasan · gut belegt“, „Umstritten“ oder „Eigene Arbeit“. Die Regeln stehen in `js/belege.js`.
 - **Allahs 99 Namen:** Bedeutung, eigener Beleg für jeden Namen, Ton aus dem Quran, 20 kurze Lektionen und Wiederholungen.
 - **Hadithe:** ein eigener Bereich mit 71 authentischen Hadithen nach Themen, jeder mit Beleg, arabischem Wortlaut, Überliefererkette und Erklärung.
 - **Arabisch lesen:** ein Kurs in 29 Lektionen. Teil 1 führt vom Alif bis zu fünf ganzen Suren, Teil 2 zu allen Zeichen und den wichtigsten Regeln des gedruckten Mushaf. Alle rund 420 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.

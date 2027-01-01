@@ -1,4 +1,5 @@
 // HEUTE: Die Startseite mit Serie, Tagesplan, Kurs und allen Bereichen.
+import {badge, gradeLevel} from '../belege.js';
 import {duas} from '../../daten/duas.js';
 import {hadiths} from '../../daten/hadithe.js';
 import {quotes} from '../../daten/worte.js';
@@ -85,7 +86,9 @@ function quoteBox(today) {
     const q = quotes[at];
     const s = suras[q.sura - 1];
     text.replaceChildren(make('p', {class: 'arabic', lang: 'ar', dir: 'rtl'}, q.ar), make('p', {lang: language, translate: false}, q.hadith ? (language === 'tr' ? '“' + q.tr + '”' : '„' + q.de + '“') : q[language]));
-    source.replaceChildren(...(q.hadith
+    source.replaceChildren(...(q.hadith && gradeLevel(q.grade)
+      ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/' + language + '/browse/hadith/' + q.hadith}, q.source), q.excerpt ? ', Auszug' : '', ' ', badge(gradeLevel(q.grade))]
+      : q.hadith
       ? ['Hadith, ', make('a', {href: 'https://hadeethenc.com/' + language + '/browse/hadith/' + q.hadith}, q.source), ' (' + q.grade + ')' + (q.excerpt ? ', Auszug' : '')]
       : ['Quran, ', make('a', {href: listenPath({sura: s, from: q.verse, to: q.verse})}, s.name + ' ' + q.sura + ':' + q.verse)]));
   };

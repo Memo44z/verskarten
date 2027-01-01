@@ -1,6 +1,7 @@
 // DUAS: Bittgebete nach Anlass, jedes mit Beleg. Gebaut wie der Bereich „Hadithe“.
 import {duas, duaTopics} from '../../daten/duas.js';
 import {onPlayer, play} from '../anhoeren.js';
+import {badge, badgeLegend, badgeNote, duaLevel} from '../belege.js';
 import {toast} from '../fenster.js';
 import {suras} from '../lernen.js';
 import {hasStar, setStar, starred} from '../speicher.js';
@@ -63,7 +64,7 @@ export function duaPage(way) {
   if (way.marked) return {title: 'Gemerkte Duas', sub: count(marked().length, 'Dua', 'Duas'), nodes: [marked().length ? list(marked()) : make('p', {class: 'note'}, 'Noch leer. Tippe bei einer Dua auf „Merken“.')]};
   return overview();
 }
-const line = dua => row({href: pathOf(dua), name: make('bdi', {...own}, dua[language]), info: placeText(dua), end: hasStar(starName(dua)) ? '★' : '›'});
+const line = dua => row({href: pathOf(dua), name: make('bdi', {...own}, dua[language]), info: placeText(dua), badge: badge(duaLevel(dua)), end: hasStar(starName(dua)) ? '★' : '›'});
 const wording = dua => [make('p', {class: 'arabic', ...arabic}, texts.ar[dua.id][0]), make('p', {class: 'duaLatin', ...latin}, spell(texts.ar[dua.id][1]))];
 
 // 3. ÜBERSICHT
@@ -83,8 +84,8 @@ function overview() {
   const saved = marked().length;
   return {title: 'Duas', sub: 'Bittgebete, jedes mit Beleg', nodes: [
     make('section', {class: 'panel report'}, make('h2', {}, 'Dua des Tages'),
-      withTexts(() => [make('p', {class: 'note', ...own}, today[language]), ...wording(today), make('p', {class: 'links'}, make('a', {href: pathOf(today)}, 'Bedeutung und Beleg'))])),
-    row({href: '#duas/nastainuka', mark: icon('dua', 'c2'), name: 'Duʿāʾ al-Qunūt', info: 'Für das Witr-Gebet', className: 'resume'}),
+      withTexts(() => [make('p', {class: 'note', ...own}, today[language]), badge(duaLevel(today)), ...wording(today), make('p', {class: 'links'}, make('a', {href: pathOf(today)}, 'Bedeutung und Beleg'))])),
+    row({href: '#duas/nastainuka', mark: icon('dua', 'c2'), name: 'Duʿāʾ al-Qunūt', info: 'Für das Witr-Gebet', badge: badge('gefaehrten'), className: 'resume'}),
     saved > 0 && row({href: '#duas/gemerkt', mark: icon('merken', 'c4'), name: 'Gemerkte Duas', info: count(saved, 'Dua', 'Duas'), className: 'resume'}),
     search, empty, topicList, found,
     make('details', {class: 'panel fold'}, make('summary', {}, 'So ist alles belegt'),
@@ -94,6 +95,7 @@ function overview() {
         make('li', {}, make('b', {}, 'al-Bukhārī oder Muslim: '), 'die beiden zuverlässigsten Sammlungen der Sunna.'),
         make('li', {}, make('b', {}, 'Die vier Sunan: '), 'Abū Dāwūd, at-Tirmidhī, an-Nasāʾī und Ibn Mājah, wenn al-Albānī den Hadith als ṣaḥīḥ oder ḥasan einstuft. Urteilt ein anderer Prüfer anders, steht es dabei.'),
         make('li', {}, make('b', {}, 'Prophetengefährten: '), 'nur beim hanafitischen Qunūt.')),
+      badgeLegend(['hasan', 'uneinig', 'gefaehrten']),
       make('p', {}, 'ṣaḥīḥ heißt authentisch, ḥasan heißt gut belegt, ḍaʿīf heißt schwach. „li-ghairihī“ heißt: durch andere Überlieferungen gestützt. „gharīb“ heißt: nur über einen Weg bekannt. Al-Ḥākim gilt beim Einstufen als großzügig.'),
       make('p', {}, 'Zur Kontrolle wurde jede Dua mit weiteren Quellen verglichen: die Quranverse mit quran.com und Tanzil, die Hadithe mit gedruckten Ausgaben der sechs Sammlungen, die Vokalzeichen mit HadeethEnc.com und Ḥiṣn al-Muslim.'),
       make('p', {class: 'note'}, 'Der arabische Wortlaut ist aus der zuerst genannten Quelle übernommen, die anderen können in einzelnen Wörtern abweichen. Bedeutung und Auswahl sind von uns. Beten kannst du auch in deiner eigenen Sprache und mit eigenen Worten. Was im Pflichtgebet gilt, sagt dir am besten deine Hodscha oder dein Hodscha.')),
@@ -115,7 +117,7 @@ function onePage(dua) {
     const [meaning, when, hint] = texts.own[dua.id];
     const chain = texts.ar[dua.id][2];
     return [
-      make('section', {class: 'panel report dua'}, make('h2', {...own}, dua[language]), make('p', {class: 'duaWhen'}, drawing('uhr'), make('span', {...own}, when)), ...wording(dua),
+      make('section', {class: 'panel report dua'}, make('h2', {...own}, dua[language]), badgeNote(duaLevel(dua)), make('p', {class: 'duaWhen'}, drawing('uhr'), make('span', {...own}, when)), ...wording(dua),
         dua.quran && hearButton(dua),
         make('blockquote', {...own, class: 'hadithText'}, meaning), make('p', {class: 'note'}, 'Bedeutung in eigenen Worten'),
         hint && make('div', {class: 'duaHint', ...own}, ...hint.split('\n').map(part => make('p', {}, part)))),
