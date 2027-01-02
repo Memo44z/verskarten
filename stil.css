@@ -573,6 +573,7 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .badge{display:inline-block;padding:2px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--soft);color:var(--soft-ink);font:600 .84rem/1.5 system-ui,sans-serif;text-align:center}
 .badge.hasan,.badge.teils,.badge.gefaehrten{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
 .badge.uneinig,.badge.liste{border-color:var(--wrong-line);background:var(--wrong);color:var(--ink)}
+.badge.bekannt{border-color:var(--accent);color:var(--accent)}
 .row .badge{margin-top:6px}
 .badgeNote{margin:8px 0;color:var(--muted);font-size:.94rem}
 .badgeNote .badge{margin-right:4px}
@@ -654,6 +655,13 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .juzPick{position:relative;display:grid;align-content:center;justify-items:center;min-height:60px;padding:6px 4px;border:1px solid var(--edge);border-radius:14px;background:var(--card)}
 .juzPick b{font-size:1.15rem;line-height:1.25}
 .juzPick small{max-width:100%;color:var(--muted);font-size:.78rem;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.juzPick .juzName{color:var(--ink);font-weight:600}
+.juzCard{text-align:center}
+.juzCard>.arabic{text-align:center;font-size:1.9rem;line-height:1.9}
+.juzCard h2{margin:2px 0 8px}
+.juzCard .note{margin:10px 0 0}
+.switch+.note{margin:12px 0}
+.juzCard .note .arabic{font-size:1.2rem}
 .juzPick em{position:absolute;top:5px;right:8px;color:var(--accent);font-size:.8rem;font-style:normal;font-weight:700}
 .juzPick[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--right)}
 .setupButtons{position:sticky;bottom:env(safe-area-inset-bottom);display:flex;gap:11px;padding:10px 0;background:linear-gradient(transparent,var(--bg) 26%)}

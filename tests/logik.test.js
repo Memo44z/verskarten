@@ -533,6 +533,24 @@ test('Laute: Für jeden der 28 Buchstaben gibt es einen Platz in der Tondatei', 
   assert.match(readFileSync(new URL('../laute/QUELLE.txt', import.meta.url), 'utf8'), /Ibraheem alex[^]*GNU Free Documentation License/);
 });
 
+test('Namen der Juz: genau die ersten Wörter aus dem Quran', async () => {
+  const {juzNames} = await import('../daten/juz.js');
+  const verse = ([s, v]) => JSON.parse(readFileSync(new URL('../texte/' + String(s).padStart(3, '0') + '.json', import.meta.url), 'utf8')).ar[v - 1].replace(/^\u06DE[ \u00A0]*/, '');
+  const plainLatin = text => text.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase();
+  const check = ({name, ar, place}) => {
+    assert.ok(verse(place) === ar || verse(place).startsWith(ar + ' '), name + ' steht nicht am Anfang von ' + place.join(':'));
+    const [s, v] = place;
+    assert.ok(plainLatin(suras[s - 1].verses[v - 1]).startsWith(plainLatin(name.replace(/ah$/, 'a'))), 'Umschrift passt nicht: ' + name);
+  };
+  assert.equal(juzNames.length, 30);
+  juzNames.forEach((juz, i) => {
+    check(juz);
+    if (i) assert.deepEqual(juz.place, L.juzStarts[i], 'Juz ' + (i + 1)); else assert.deepEqual(juz.place, [2, 1]);
+    if (juz.also) { check(juz.also); const [s, v] = juz.place; assert.ok(juz.also.place[0] === s && Math.abs(juz.also.place[1] - v) <= 6 && juz.also.place[1] !== v, juz.also.name); }
+  });
+  assert.deepEqual(juzNames.map((juz, i) => juz.known ? i + 1 : 0).filter(Boolean), [28, 29, 30]);
+  assert.equal(juzNames.filter(juz => juz.also).length, 7);
+});
 test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {
   // Alle 30 zusammen: jeder Vers genau einmal
   const every = Array.from({length: 30}, (_, i) => i + 1);

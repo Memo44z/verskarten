@@ -1,4 +1,5 @@
 // LERNEN: Der Kurs als Lernpfad, alle Methoden, Listen der Suren und Juz, Abschnitte einer Sure.
+import {juzNames} from '../../daten/juz.js';
 import {methods, stages} from '../aufgaben.js';
 import {closeWindow, openWindow, toast} from '../fenster.js';
 import {groupOf} from '../gedaechtnis.js';
@@ -13,7 +14,7 @@ import {prefs, setPref} from '../vorlieben.js';
 import {leafPath, lessonPath, listenPath, methodPath} from '../wege.js';
 import {count, drawing, icon, make, minutesText, plain, whenText} from '../werkzeug.js';
 import {methodIcon, partInfo, row, sealBox, sealMark, sealRule, strengthBar, thin} from './bausteine.js';
-import {askForJuz} from './juz.js';
+import {askForJuz, juzCard, juzLabel, knownBadge} from './juz.js';
 import {noteList} from './notizen.js';
 
 const tabs = active => make('nav', {class: 'switch', 'aria-label': 'Kurs oder Methoden'},
@@ -190,7 +191,6 @@ export function examRow() {
 }
 
 // 3. LISTE aller Suren und Juz, für jede Methode und fürs Anhören
-const juzName = juz => juz === 30 ? 'Juz ʿAmma (30)' : 'Juz ' + juz;
 const lastSearch = {};
 export function listPage(way) {
   const {method} = way;
@@ -208,7 +208,7 @@ export function listPage(way) {
   const list = make('div', {class: 'list wideList'});
   if (way.juz) {
     list.append(...juzParts(way.juz).map(part => suraLine(part, 'Verse ' + part.from + '–' + part.to, way.base + '/juz-' + way.juz)));
-    return {title: juzName(way.juz), sub: name, nodes: [modeSwitch(way, '/juz-' + way.juz), list].filter(Boolean)};
+    return {title: 'Juz ' + way.juz, sub: name, nodes: [modeSwitch(way, '/juz-' + way.juz), juzCard(way.juz), list].filter(Boolean)};
   }
   const switcher = make('nav', {class: 'switch', 'aria-label': 'Suren oder Juz'},
     make('a', {href: way.base, 'aria-current': String(!way.juzTab)}, 'Suren'), make('a', {href: way.base + '/juz', 'aria-current': String(Boolean(way.juzTab))}, 'Juz'));
@@ -217,9 +217,11 @@ export function listPage(way) {
   if (way.juzTab) {
     list.append(...juzStarts.map((_, i) => {
       const parts = juzParts(i + 1);
-      return line(way.base + '/juz-' + (i + 1), i + 1, juzName(i + 1), count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
+      const item = line(way.base + '/juz-' + (i + 1), i + 1, ['Juz ' + (i + 1), ' · ', juzLabel(i + 1)], count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
+      if (juzNames[i].known) item.children[1].append(knownBadge());
+      return item;
     }));
-    return {...page, nodes: [switched, switcher, list].filter(Boolean)};
+    return {...page, nodes: [switched, switcher, make('p', {class: 'note'}, 'Ein Juz heißt nach seinen ersten Wörtern. Die meisten sagen einfach die Nummer. Nur ein paar Namen kennt fast jeder.'), list].filter(Boolean)};
   }
   const empty = make('p', {class: 'note'}, 'Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.');
   const show = () => {

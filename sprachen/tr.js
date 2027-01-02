@@ -9,7 +9,7 @@ export const texts = {
   // ZÄHLEN UND STELLEN
   'Vers': 'Ayet', 'Verse': 'Ayet', 'Sure': 'Sure', 'Suren': 'Sureler', 'Juz': 'Cüz',
   'Vers {n}': '{n}. ayet', 'Verse {n}–{m}': '{n}–{m}. ayetler', '{x}, Vers {n}': '{x}, {n}. ayet', '{x}, Verse {n}–{m}': '{x}, {n}–{m}. ayetler',
-  '{n} Vers': '{n} ayet', '{n} Verse': '{n} ayet', '{n} Sure': '{n} sure', '{n} Suren': '{n} sure', 'Juz {n}': '{n}. cüz', 'Juz ʿAmma (30)': 'Amme cüzü (30)',
+  '{n} Vers': '{n} ayet', '{n} Verse': '{n} ayet', '{n} Sure': '{n} sure', '{n} Suren': '{n} sure', 'Juz {n}': '{n}. cüz',
   '{n} von {m}': '{n}/{m}', '{n} Lektion': '{n} ders', '{n} Lektionen': '{n} ders', '{n} von {m} Lektion': '{n}/{m} ders', '{n} von {m} Lektionen': '{n}/{m} ders',
   '{n} Tag': '{n} gün', '{n} Tage': '{n} gün', '{n} Runde': '{n} tur', '{n} Runden': '{n} tur', '{n} Aufgabe': '{n} soru', '{n} Aufgaben': '{n} soru',
   '{n} Minuten': '{n} dakika', '{n} Min.': '{n} dk.', 'unter 1 Min.': '1 dakikadan az', '{x} Std.': '{x} sa.', '{n} Sek.': '{n} sn.', '{n}:{m} Min.': '{n}:{m} dk.',
@@ -60,6 +60,11 @@ export const texts = {
   'Ohne Etikett heißt: aus dem Quran oder ṣaḥīḥ. Sonst steht eines davon dabei:': 'Etiket yoksa: Kur’an’dan veya sahih. Yoksa bunlardan biri yazılıdır:',
   'Was die Etiketten bedeuten': 'Etiketler ne demek?',
   ', Auszug': ', bir bölümü',
+  // Namen der Juz
+  'So heißt dieser Juz nach dem Anfang von Al-Baqara. Davor steht Al-Fātiḥa als Eröffnung.': 'Bu cüz, Bakara’nın başına göre böyle adlandırılır. Ondan önce açılış olarak Fâtiha gelir.',
+  'Bekannter Name': 'Bilinen adı', 'So heißt dieser Juz nach seinen ersten Wörtern.': 'Bu cüz, ilk kelimelerine göre böyle adlandırılır.', 'In manchen Ausgaben beginnt er etwas anders und heißt dann:': 'Bazı baskılarda biraz farklı başlar ve o zaman adı şöyledir:',
+  'Ein Juz heißt nach seinen ersten Wörtern. Die meisten sagen einfach die Nummer. Nur ein paar Namen kennt fast jeder.': 'Bir cüz, ilk kelimelerine göre adlandırılır. Çoğu kişi yalnızca numarasını söyler. Sadece birkaç adı hemen herkes bilir.',
+  'Unter der Zahl steht der Name des Juz, also seine ersten Wörter, und darunter die Sure, in der er beginnt.': 'Sayının altında cüzün adı, yani ilk kelimeleri, onun altında da başladığı sure yazılıdır.',
   // Duas
   'Allahs 99 Namen:': 'Allah’ın 99 ismi:', 'Liste nach at-Tirmidhī 3507, jeder Name mit eigenem Beleg aus Quran oder Hadith, nur Ar-Raschīd allein aus der Liste. Bedeutungen in eigenen Worten.': 'Liste Tirmizî 3507’ye göredir, her ismin Kur’an’dan veya hadisten kendi delili vardır, yalnızca er-Reşîd listeden alınmıştır. Anlamlar kendi sözlerimizle.',
   'Frühere Gelehrte': 'Önceki âlimler', 'at-Tirmidhī': 'Tirmizî', 'al-Ḥākim': 'Hâkim', 'adh-Dhahabī': 'Zehebî', 'an-Nawawī': 'Nevevî', 'gharīb': 'garîb', 'ḥasan gharīb': 'hasen garîb', 'ḥasan ṣaḥīḥ gharīb': 'hasen sahih garîb',
@@ -95,7 +100,7 @@ export const texts = {
   'Du lernst jetzt frei.': 'Artık serbest öğreniyorsun.', 'Du lernst frei': 'Serbest öğreniyorsun', 'Kurs beenden': 'Kursu bitir', 'Im Kurs bleiben': 'Kursta kal', 'Kurs beenden und frei lernen': 'Kursu bitir ve serbest öğren', 'Kurs fortsetzen: {x}': 'Kursa devam et: {x}', 'Ohne Kurs': 'Kurssuz', 'Frei üben': 'Serbest çalışma', 'Eine Runde deiner Wahl': 'İstediğin bir tur',
   '{x} auf der Startseite zeigen': '{x}: ana sayfada göster', '{x} steht jetzt auf der Startseite.': '{x} artık ana sayfada.', '{x} steht nicht mehr auf der Startseite.': '{x} artık ana sayfada değil.', 'Tippe auf einen Stern, dann steht die Methode auf deiner Startseite.': 'Bir yıldıza dokun, yöntem ana sayfanda görünsün.', 'Deine Methoden': 'Yöntemlerin', 'Gib deinen liebsten Methoden einen Stern, dann stehen sie hier.': 'En sevdiğin yöntemlere yıldız ver, burada görünsünler.', 'Methoden aussuchen': 'Yöntem seç', 'Ändern': 'Değiştir',
   'Bestimmte Juz': 'Belirli cüzler', 'Such dir einen oder mehrere der 30 Teile des Quran aus.': 'Kur’an’ın 30 bölümünden birini veya birkaçını seç.', 'Meine Juz': 'Cüzlerim', 'Von {x} bis {y}.': '{x} – {y}.', 'Juz auswählen': 'Cüz seç', 'Diese Juz lernen': 'Bu cüzleri öğren', 'Lerne einen oder mehrere der 30 Teile des Quran.': 'Kur’an’ın 30 bölümünden birini veya birkaçını öğren.',
-  'Tippe einen oder mehrere an. Gelernt wird in dieser Reihenfolge, jeder Juz von vorn nach hinten.': 'Bir veya birkaç cüze dokun. Bu sırayla öğrenilir, her cüz baştan sona.', 'Der Anfang eines Juz liegt oft mitten in einer Sure. Unter der Zahl steht, in welcher.': 'Bir cüz çoğu zaman bir surenin ortasında başlar. Sayının altında hangi sure olduğu yazar.',
+  'Tippe einen oder mehrere an. Gelernt wird in dieser Reihenfolge, jeder Juz von vorn nach hinten.': 'Bir veya birkaç cüze dokun. Bu sırayla öğrenilir, her cüz baştan sona.', 
   'Kurs oder Methoden': 'Kurs veya yöntemler', 'Kurs': 'Kurs', 'Methoden': 'Yöntemler', 'Dein Kurs: {x}': 'Kursun: {x}', 'Kurs: {x}': 'Kurs: {x}', 'Diesen Kurs lernen': 'Bu kursu öğren', 'Anderer Kurs': 'Başka kurs', 'Lektion {n}: {x}, {y}': '{n}. ders: {x}, {y}', 'Los geht’s': 'Haydi', 'Ganze Sure': 'Tüm sure', 'Ganze Sure am Stück aufsagen': 'Tüm sureyi baştan sona ezbere oku', 'Ganze Sure am Stück aufsagen, geschafft': 'Tüm sureyi baştan sona ezbere oku, tamamlandı', '{n} Station geschafft': '{n} durak tamamlandı', '{n} Stationen geschafft': '{n} durak tamamlandı',
   'Neu. Dauert etwa {x}': 'Yeni. Yaklaşık {x} sürer', 'Nächste Wiederholung: {x}': 'Sonraki tekrar: {x}', 'Lektion wiederholen': 'Dersi tekrarla', 'Lektion starten': 'Derse başla',
 
