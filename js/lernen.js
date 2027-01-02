@@ -124,7 +124,7 @@ export function juzCourse(numbers) {
     const [first, last] = [parts[0].sura.name, parts[parts.length - 1].sura.name];
     juzCourses[key] = {
       id: 'juz', name: numbers.length === 1 ? 'Juz ' + numbers[0] : 'Meine Juz',
-      info: numbers.length > 1 ? numbers.map(n => 'Juz ' + n).join(' · ') : first === last ? first + ', ' + sectionTitle(parts[0]) : 'Von ' + first + ' bis ' + last + '.',
+      info: numbers.length > 1 ? [...numbers.slice(0, 6).map(n => 'Juz ' + n), ...(numbers.length > 6 ? ['und ' + (numbers.length - 6) + ' weitere'] : [])].join(' · ') : first === last ? first + ', ' + sectionTitle(parts[0]) : 'Von ' + first + ' bis ' + last + '.',
       // Eine Sure, die über die Grenze geht, kommt nur mit ihren Versen aus diesem Juz vor.
       units: parts.map(({sura: s, from, to}) => from === 1 && to === s.verses.length ? s.number : [s.number, from, to, s.name + ', ' + sectionTitle({from, to})]),
     };

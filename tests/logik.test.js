@@ -550,6 +550,11 @@ test('Namen der Juz: genau die ersten Wörter aus dem Quran', async () => {
   });
   assert.deepEqual(juzNames.map((juz, i) => juz.known ? i + 1 : 0).filter(Boolean), [28, 29, 30]);
   assert.equal(juzNames.filter(juz => juz.also).length, 7);
+  // Rangliste: jeder Juz genau einmal, Juz ʿAmma zuerst
+  const {juzLevels, juzRanking, levelOfJuz} = await import('../daten/juz.js');
+  assert.deepEqual([...juzRanking].sort((a, b) => a - b), Array.from({length: 30}, (_, i) => i + 1));
+  assert.deepEqual([juzRanking[0], juzRanking[29], levelOfJuz(30), levelOfJuz(2), juzLevels.length], [30, 2, 0, 4, 5]);
+  assert.match(L.juzCourse(juzRanking).info, /^Juz 30 · Juz 29 · .* · und 24 weitere$/);
 });
 test('Eigener Kurs: frei gewählte Juz in der gewählten Reihenfolge', () => {
   // Alle 30 zusammen: jeder Vers genau einmal

@@ -18,7 +18,7 @@ Eine kostenlose Lern-App im Browser, um den Quran Vers für Vers auswendig zu le
 - **Arabisch lesen:** ein Kurs in 29 Lektionen. Teil 1 führt vom Alif bis zu fünf ganzen Suren, Teil 2 zu allen Zeichen und den wichtigsten Regeln des gedruckten Mushaf. Alle rund 420 Übungswörter stammen aus dem Quran, jedes lässt sich einzeln anhören. Fällige Buchstaben kommen von selbst wieder dran.
 - **Haken, die etwas bedeuten:** Eine Sure oder besondere Stelle bekommt ihn erst, wenn du jeden Vers an zwei verschiedenen Tagen fehlerfrei frei aufgesagt hast.
 - **Zwei Ziele:** auswendig lernen oder lernen und verstehen. Beim zweiten fragen die Lektionen auch die Bedeutung ab.
-- **Namen der Juz:** Jeder Juz trägt den Namen nach seinen ersten Wörtern, auch den aus anderen Ausgaben (`daten/juz.js`).
+- **Namen der Juz:** Jeder Juz trägt den Namen nach seinen ersten Wörtern, auch den aus anderen Ausgaben, und einen Platz in der Rangliste von leicht bis schwer (`daten/juz.js`). Die Rangliste ist eine eigene Einschätzung.
 - **Neun Methoden** einzeln, für jede Sure und jeden Juz, dazu eine Prüfung. Mit einem Stern stehen deine liebsten auf der Startseite.
 - **Aktueller Stand, Statistik, Notizen.**
 - **Anhören:** 14 Aufnahmen mit freiem Versbereich, Wiederholungen, Pause zum Nachsprechen und Tempo. Der Player steht unten und läuft weiter, wenn du die Seite wechselst.

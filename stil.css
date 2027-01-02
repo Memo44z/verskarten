@@ -109,8 +109,9 @@ textarea{resize:vertical;line-height:1.5;font-size:1.05rem}
 .check{display:flex;align-items:center;gap:10px;min-height:46px;font-size:1rem;font-weight:400}
 .check input{flex:none;width:22px;height:22px;accent-color:var(--accent)}
 .switch{display:flex;gap:4px;padding:4px;margin-bottom:14px;border-radius:18px;background:var(--soft)}
-.switch a{flex:1;display:grid;place-items:center;min-height:46px;border-radius:14px;text-decoration:none;font-weight:600;color:var(--soft-ink)}
-.switch a[aria-current=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px #0003}
+.switch button{border:0;background:none}
+.switch a,.switch button{flex:1;display:grid;place-items:center;min-height:46px;border-radius:14px;text-decoration:none;font-weight:600;color:var(--soft-ink)}
+.switch a[aria-current=true],.switch button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px #0003}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 10px 7px 0;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 tbody tr+tr>*{border-top:1px solid var(--line)}
@@ -574,6 +575,13 @@ html:lang(tr) .whole button[aria-pressed=true]:after{content:" · takıldım"}
 .badge.hasan,.badge.teils,.badge.gefaehrten{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
 .badge.uneinig,.badge.liste{border-color:var(--wrong-line);background:var(--wrong);color:var(--ink)}
 .badge.bekannt{border-color:var(--accent);color:var(--accent)}
+.badge.stufe0,.badge.stufe1{border-color:var(--accent);background:var(--right);color:var(--ink)}
+.badge.stufe2{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+.badge.stufe3,.badge.stufe4{border-color:var(--wrong-line);background:var(--wrong);color:var(--ink)}
+.badges{display:flex;flex-wrap:wrap;gap:0 6px}
+.juzPick .badge{margin-top:4px;padding:0 6px;font-size:.7rem}
+.levelLine{margin:8px 0 0}
+.juzTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .row .badge{margin-top:6px}
 .badgeNote{margin:8px 0;color:var(--muted);font-size:.94rem}
 .badgeNote .badge{margin-right:4px}

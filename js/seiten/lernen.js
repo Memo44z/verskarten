@@ -1,5 +1,6 @@
 // LERNEN: Der Kurs als Lernpfad, alle Methoden, Listen der Suren und Juz, Abschnitte einer Sure.
-import {juzNames} from '../../daten/juz.js';
+import {badgeNote} from '../belege.js';
+import {juzLevels, juzNames, juzRanking} from '../../daten/juz.js';
 import {methods, stages} from '../aufgaben.js';
 import {closeWindow, openWindow, toast} from '../fenster.js';
 import {groupOf} from '../gedaechtnis.js';
@@ -14,7 +15,7 @@ import {prefs, setPref} from '../vorlieben.js';
 import {leafPath, lessonPath, listenPath, methodPath} from '../wege.js';
 import {count, drawing, icon, make, minutesText, plain, whenText} from '../werkzeug.js';
 import {methodIcon, partInfo, row, sealBox, sealMark, sealRule, strengthBar, thin} from './bausteine.js';
-import {askForJuz, juzCard, juzLabel, knownBadge} from './juz.js';
+import {askForJuz, juzCard, juzLabel, juzLevel, juzName, juzTitle, knownBadge} from './juz.js';
 import {noteList} from './notizen.js';
 
 const tabs = active => make('nav', {class: 'switch', 'aria-label': 'Kurs oder Methoden'},
@@ -192,6 +193,9 @@ export function examRow() {
 
 // 3. LISTE aller Suren und Juz, für jede Methode und fürs Anhören
 const lastSearch = {};
+// Die Juz von leicht bis schwer, in fünf Stufen mit Begründung
+const rankedJuz = juzLine => [badgeNote('eigen'), make('p', {class: 'note'}, 'Schwer macht einen Juz nicht seine Länge, sondern lange Verse und ähnliche Stellen. Was du oft hörst, ist für dich leichter. Hat deine Lehrkraft eine andere Reihenfolge, nimm ihre.'),
+  ...juzLevels.flatMap(level => [make('h2', {class: 'below'}, level.name), make('p', {class: 'note'}, level.why), make('div', {class: 'list wideList'}, ...level.list.map(juz => juzLine(juz, {level: false})))])];
 export function listPage(way) {
   const {method} = way;
   const name = method ? method.name : 'Anhören';
@@ -208,28 +212,40 @@ export function listPage(way) {
   const list = make('div', {class: 'list wideList'});
   if (way.juz) {
     list.append(...juzParts(way.juz).map(part => suraLine(part, 'Verse ' + part.from + '–' + part.to, way.base + '/juz-' + way.juz)));
-    return {title: 'Juz ' + way.juz, sub: name, nodes: [modeSwitch(way, '/juz-' + way.juz), juzCard(way.juz), list].filter(Boolean)};
+    return {title: juzTitle(way.juz), sub: name, nodes: [modeSwitch(way, '/juz-' + way.juz), juzCard(way.juz), list].filter(Boolean)};
   }
+  const juzLine = (juz, {level = true} = {}) => {
+    const parts = juzParts(juz);
+    const {known} = juzNames[juz - 1];
+    const item = line(way.base + '/juz-' + juz, juz, known ? juzTitle(juz) : ['Juz ' + juz, ' · ', juzLabel(juz)], count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
+    item.children[1].append(make('span', {class: 'badges'}, known && knownBadge(), level && juzLevel(juz)));
+    return item;
+  };
   const switcher = make('nav', {class: 'switch', 'aria-label': 'Suren oder Juz'},
     make('a', {href: way.base, 'aria-current': String(!way.juzTab)}, 'Suren'), make('a', {href: way.base + '/juz', 'aria-current': String(Boolean(way.juzTab))}, 'Juz'));
   const page = {title: name, sub: method ? method.info : 'Wähle eine Sure oder ein Juz'};
   const switched = modeSwitch(way, way.juzTab ? '/juz' : '');
   if (way.juzTab) {
-    list.append(...juzStarts.map((_, i) => {
-      const parts = juzParts(i + 1);
-      const item = line(way.base + '/juz-' + (i + 1), i + 1, ['Juz ' + (i + 1), ' · ', juzLabel(i + 1)], count(parts.length, 'Sure', 'Suren') + ' · ab ' + parts[0].sura.name + ' ' + parts[0].from, parts);
-      if (juzNames[i].known) item.children[1].append(knownBadge());
-      return item;
-    }));
-    return {...page, nodes: [switched, switcher, make('p', {class: 'note'}, 'Ein Juz heißt nach seinen ersten Wörtern. Die meisten sagen einfach die Nummer. Nur ein paar Namen kennt fast jeder.'), list].filter(Boolean)};
+    const box = make('div', {});
+    const buttons = [['nummer', 'Von 1 bis 30'], ['rang', 'Leicht bis schwer']].map(([id, label]) => make('button', {type: 'button', onclick: () => { setPref('juz', id); show(); }, data: {id}}, label));
+    const show = () => {
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.id === prefs.juz)));
+      box.replaceChildren(...(prefs.juz === 'rang' ? rankedJuz(juzLine) : [
+        make('p', {class: 'note'}, 'Ein Juz heißt nach seinen ersten Wörtern. Die meisten sagen einfach die Nummer. Nur ein paar Namen kennt fast jeder.'),
+        make('div', {class: 'list wideList'}, ...juzStarts.map((_, i) => juzLine(i + 1)))]));
+    };
+    show();
+    return {...page, nodes: [switched, switcher, make('div', {class: 'switch', role: 'group', 'aria-label': 'Reihenfolge der Juz'}, ...buttons), box].filter(Boolean)};
   }
   const empty = make('p', {class: 'note'}, 'Keine Sure gefunden. Probiere die Nummer oder einen Teil des Namens.');
   const show = () => {
     const query = plain(search.value);
     lastSearch[way.base] = search.value;
     const found = suras.filter(s => !query || String(s.number) === query || plain(s.name).includes(query));
-    list.replaceChildren(...found.map(s => suraLine(wholeSura(s), count(s.verses.length, 'Vers', 'Verse'), way.base)));
-    empty.hidden = found.length > 0;
+    // Auch „Amma“ oder „Juz 30“ findet etwas.
+    const asJuz = query.length < 3 ? [] : juzRanking.filter(juz => ['juz ' + juzName(juz), juzName(juz) + ' cüzü', 'juz ' + juz].some(text => plain(text).startsWith(query))).sort((a, b) => a - b);
+    list.replaceChildren(...asJuz.map(juz => juzLine(juz)), ...found.map(s => suraLine(wholeSura(s), count(s.verses.length, 'Vers', 'Verse'), way.base)));
+    empty.hidden = found.length + asJuz.length > 0;
   };
   const search = make('input', {type: 'search', value: lastSearch[way.base] || '', 'aria-label': 'Sure suchen', placeholder: 'Suchen, z. B. Nas oder 114', autocomplete: 'off', oninput: () => show()});
   show();

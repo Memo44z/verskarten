@@ -35,3 +35,16 @@ export const juzNames = [
   {name: 'Tabāraka', ar: 'تَبَٰرَكَ', place: [67, 1], known: true, tr: 'Tebâreke'},
   {name: 'ʿAmma', ar: 'عَمَّ', place: [78, 1], known: true, tr: 'Amme'},
 ];
+
+// RANGLISTE: von leicht bis schwer auswendig zu lernen. Eigene Einschätzung, keine Regel aus einer islamischen Quelle.
+// Gezählt am Qurantext: Wörter, Wörter pro Vers und wie viele Verse vier Wörter in Folge mit einem anderen Vers teilen.
+// Juz 30 hat 4 Wörter pro Vers und 7 % solche Verse, Juz 2 hat 23 und 80 %. Abgewogen wurde auch, ob eine Geschichte oder der Reim hilft.
+export const juzLevels = [
+  {name: 'Sehr leicht', why: 'Sehr kurze Verse mit starkem Reim.', list: [30, 29, 27]},
+  {name: 'Leicht', why: 'Eher kurze Verse und viele Geschichten.', list: [23, 19, 16, 17, 14, 15]},
+  {name: 'Mittel', why: 'Mittlere Verslänge. Bei 12 und 13 hilft die Geschichte von Yūsuf.', list: [26, 18, 25, 20, 12, 13, 24, 21, 22]},
+  {name: 'Schwer', why: 'Lange Verse und viele ähnliche Stellen.', list: [28, 1, 9, 10, 4, 8, 11]},
+  {name: 'Sehr schwer', why: 'Sehr lange Verse, viele Regeln und fast gleiche Formulierungen.', list: [5, 7, 6, 3, 2]},
+];
+export const juzRanking = juzLevels.flatMap(level => level.list);
+export const levelOfJuz = juz => juzLevels.findIndex(level => level.list.includes(juz));

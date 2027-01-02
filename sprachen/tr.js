@@ -60,11 +60,17 @@ export const texts = {
   'Ohne Etikett heißt: aus dem Quran oder ṣaḥīḥ. Sonst steht eines davon dabei:': 'Etiket yoksa: Kur’an’dan veya sahih. Yoksa bunlardan biri yazılıdır:',
   'Was die Etiketten bedeuten': 'Etiketler ne demek?',
   ', Auszug': ', bir bölümü',
+  // Rangliste der Juz
+  'Juz ʿAmma (30)': 'Amme cüzü (30)', 'Juz Tabāraka (29)': 'Tebâreke cüzü (29)', 'Juz Qad samiʿa (28)': 'Kad semi’a cüzü (28)', 'Von 1 bis 30': '1’den 30’a', 'Leicht bis schwer': 'Kolaydan zora', 'Reihenfolge der Juz': 'Cüzlerin sırası',
+  'Sehr leicht': 'Çok kolay', 'Leicht': 'Kolay', 'Mittel': 'Orta', 'Schwer': 'Zor', 'Sehr schwer': 'Çok zor', 'Platz {n} von 30, von leicht bis schwer': 'Kolaydan zora 30 cüz içinde {n}. sırada', 'Alle 30, von leicht bis schwer': '30 cüzün hepsi, kolaydan zora', 'Auswahl leeren': 'Seçimi temizle', 'und {n} weitere': 've {n} cüz daha',
+  'Sehr kurze Verse mit starkem Reim.': 'Çok kısa, kafiyeli ayetler.', 'Eher kurze Verse und viele Geschichten.': 'Oldukça kısa ayetler ve birçok kıssa.', 'Mittlere Verslänge. Bei 12 und 13 hilft die Geschichte von Yūsuf.': 'Orta uzunlukta ayetler. 12 ve 13’te Yusuf kıssası yardım eder.',
+  'Lange Verse und viele ähnliche Stellen.': 'Uzun ayetler ve birçok benzer yer.', 'Sehr lange Verse, viele Regeln und fast gleiche Formulierungen.': 'Çok uzun ayetler, birçok hüküm ve neredeyse aynı ifadeler.',
+  'Schwer macht einen Juz nicht seine Länge, sondern lange Verse und ähnliche Stellen. Was du oft hörst, ist für dich leichter. Hat deine Lehrkraft eine andere Reihenfolge, nimm ihre.': 'Bir cüzü zorlaştıran uzunluğu değil, uzun ayetler ve benzer yerlerdir. Sık duyduğun sana daha kolay gelir. Hocanın başka bir sırası varsa onunkini izle.',
   // Namen der Juz
   'So heißt dieser Juz nach dem Anfang von Al-Baqara. Davor steht Al-Fātiḥa als Eröffnung.': 'Bu cüz, Bakara’nın başına göre böyle adlandırılır. Ondan önce açılış olarak Fâtiha gelir.',
   'Bekannter Name': 'Bilinen adı', 'So heißt dieser Juz nach seinen ersten Wörtern.': 'Bu cüz, ilk kelimelerine göre böyle adlandırılır.', 'In manchen Ausgaben beginnt er etwas anders und heißt dann:': 'Bazı baskılarda biraz farklı başlar ve o zaman adı şöyledir:',
   'Ein Juz heißt nach seinen ersten Wörtern. Die meisten sagen einfach die Nummer. Nur ein paar Namen kennt fast jeder.': 'Bir cüz, ilk kelimelerine göre adlandırılır. Çoğu kişi yalnızca numarasını söyler. Sadece birkaç adı hemen herkes bilir.',
-  'Unter der Zahl steht der Name des Juz, also seine ersten Wörter, und darunter die Sure, in der er beginnt.': 'Sayının altında cüzün adı, yani ilk kelimeleri, onun altında da başladığı sure yazılıdır.',
+  'Unter der Zahl steht der Name des Juz, also seine ersten Wörter, und darunter die Sure, in der er beginnt. Leicht oder schwer ist unsere eigene Einschätzung.': 'Sayının altında cüzün adı, yani ilk kelimeleri, onun altında da başladığı sure yazılıdır. Kolay veya zor olması bizim kendi değerlendirmemizdir.',
   // Duas
   'Allahs 99 Namen:': 'Allah’ın 99 ismi:', 'Liste nach at-Tirmidhī 3507, jeder Name mit eigenem Beleg aus Quran oder Hadith, nur Ar-Raschīd allein aus der Liste. Bedeutungen in eigenen Worten.': 'Liste Tirmizî 3507’ye göredir, her ismin Kur’an’dan veya hadisten kendi delili vardır, yalnızca er-Reşîd listeden alınmıştır. Anlamlar kendi sözlerimizle.',
   'Frühere Gelehrte': 'Önceki âlimler', 'at-Tirmidhī': 'Tirmizî', 'al-Ḥākim': 'Hâkim', 'adh-Dhahabī': 'Zehebî', 'an-Nawawī': 'Nevevî', 'gharīb': 'garîb', 'ḥasan gharīb': 'hasen garîb', 'ḥasan ṣaḥīḥ gharīb': 'hasen sahih garîb',

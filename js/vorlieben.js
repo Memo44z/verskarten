@@ -15,10 +15,11 @@ export const choices = {
   quote: ['an', 'aus'],              // Vers oder Hadith auf der Startseite
   gaps: ['einfach', 'buch'],         // Lückentext: einfach oder realistisch als Buchseite
   order: ['karten', 'nummer'],       // Reihenfolge: Karten sortieren oder nach der Versnummer fragen
+  juz: ['nummer', 'rang'],           // Liste der Juz: nach der Nummer oder von leicht bis schwer
   reading: ['an', 'aus'],            // Umschrift neben der Buchseite
   voice: ['aus', 'an'],              // Verse in Lektionen von selbst vorlesen
 };
-export const prefs = {language, theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', quote: 'an', gaps: 'einfach', order: 'karten', reading: 'an', voice: 'aus', hijri: '0', method: 'reihenfolge', hints: []};
+export const prefs = {language, theme: 'auto', size: '1', script: 'umschrift', arabic: 'an', meaning: 'an', quote: 'an', gaps: 'einfach', order: 'karten', juz: 'nummer', reading: 'an', voice: 'aus', hijri: '0', method: 'reihenfolge', hints: []};
 
 export function loadPrefs() {
   const saved = readStore(key);
